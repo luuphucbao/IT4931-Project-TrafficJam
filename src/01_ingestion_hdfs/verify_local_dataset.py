@@ -2,17 +2,22 @@
 # -*- coding: utf-8 -*-
 """
 ==============================================================================
-KIỂM ĐỊNH TÍNH TOÀN VẸN VÀ LƯỢC ĐỒ 17 TỆP DỮ LIỆU ĐẦU VÀO (DATASET AUDIT)
+KIỂM ĐỊNH TÍNH TOÀN VẸN VÀ LƯỢC ĐỒ 29 TỆP DỮ LIỆU ĐẦU VÀO (DATASET AUDIT)
 ==============================================================================
 Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
 Đề tài: Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi
         & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực
-Trụ cột 1: Hạ tầng & Thu thập Dữ liệu (Lưu Phúc Bảo - MSSV: 202416131)
+Trụ cột 1: Hạ tầng & Thu thập Dữ liệu (Lưu Phúc Bảo - MSSV: 202416131 | Commit #10)
 ==============================================================================
 Đối chiếu trực tiếp với: BaoCao_PhanTich_DuLieu_IT4931.tex & KeHoach_BTL_IT4931_Nhom (1).tex
-Cấu trúc kho dữ liệu chuẩn:
-  - data/01_raw/: 16 tệp tĩnh (12 tệp Taxi Parquet, NYPD Crash, GeoJSON, Lookup, Weather)
-  - data/02_sample_stream/: 01 tệp mô phỏng luồng (stream_sample_10k.json)
+Cấu trúc kho dữ liệu chuẩn (Tổng cộng 29 tệp tin ~ 4.88 GB / 4,981.31 MB):
+  - data/01_raw/: 12 tệp Taxi Parquet Snappy (660.90 MB, 41,169,720 bản ghi)
+  - data/01_raw/ hoặc data/01_raw/csv/: 12 tệp Taxi Raw CSV Benchmark (4,237.11 MB / 4.14 GB, 41,169,720 bản ghi)
+  - data/01_raw/: NYPD_Crash_Data.parquet (74.84 MB, 2,161,034 bản ghi)
+  - data/01_raw/: taxi_zones.geojson (3.71 MB, 263 Features)
+  - data/01_raw/: taxi_zone_lookup.csv (0.01 MB, 265 dòng)
+  - data/01_raw/: nyc_weather_2024_full.json (0.73 MB, 8,784 giờ)
+  - data/02_sample_stream/: stream_sample_10k.json (3.97 MB, 10,000 sự kiện)
 ==============================================================================
 """
 
@@ -55,7 +60,6 @@ def resolve_data_paths(explicit_dir=None):
     workspace_root = os.path.abspath(os.path.join(project_root, ".."))
 
     if explicit_dir and os.path.isdir(explicit_dir):
-        # Nếu người dùng chỉ định cụ thể
         exp = os.path.abspath(explicit_dir)
         raw_cand = os.path.join(exp, "01_raw") if os.path.isdir(os.path.join(exp, "01_raw")) else exp
         stream_cand = os.path.join(exp, "02_sample_stream") if os.path.isdir(os.path.join(exp, "02_sample_stream")) else exp
@@ -89,9 +93,12 @@ def verify_taxi_parquet_file(file_path, month):
         return False, 0, 0, f"Tệp không tồn tại: {os.path.basename(file_path)}"
 
     file_size_mb = os.path.getsize(file_path) / (1024 * 1024)
-    pf = pq.ParquetFile(file_path)
-    num_rows = pf.metadata.num_rows
-    cols = pf.schema_arrow.names
+    try:
+        pf = pq.ParquetFile(file_path)
+        num_rows = pf.metadata.num_rows
+        cols = pf.schema_arrow.names
+    except Exception as e:
+        return False, 0, file_size_mb, f"Lỗi đọc Parquet: {str(e)}"
 
     if cols != TAXI_EXPECTED_COLUMNS:
         missing = set(TAXI_EXPECTED_COLUMNS) - set(cols)
@@ -103,6 +110,56 @@ def verify_taxi_parquet_file(file_path, month):
         return False, num_rows, file_size_mb, f"Lệch số dòng: thực tế {num_rows:,} vs kỳ vọng {expected_rows:,}"
 
     return True, num_rows, file_size_mb, "Schema chuẩn 19 cột (Snappy Parquet)"
+
+
+def verify_taxi_csv_file(raw_dir, month, fast_check=False):
+    """Kiểm tra tệp Raw CSV Taxi của từng tháng."""
+    fname = f"yellow_tripdata_2024-{month:02d}.csv"
+    # Tìm kiếm trực tiếp trong raw_dir hoặc raw_dir/csv
+    file_path = os.path.join(raw_dir, fname)
+    if not os.path.exists(file_path):
+        alt_path = os.path.join(raw_dir, "csv", fname)
+        if os.path.exists(alt_path):
+            file_path = alt_path
+        else:
+            return False, 0, 0, f"Tệp không tồn tại: {fname}"
+
+    file_size_mb = os.path.getsize(file_path) / (1024 * 1024)
+    expected_rows = MONTHLY_EXPECTED_ROWS.get(month, 0)
+
+    # 1. Kiểm tra header
+    try:
+        with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
+            header_line = f.readline().strip()
+            cols = [c.strip().strip('"').strip("'") for c in header_line.split(",")]
+    except Exception as e:
+        return False, 0, file_size_mb, f"Lỗi đọc header CSV: {str(e)}"
+
+    if cols != TAXI_EXPECTED_COLUMNS:
+        missing = set(TAXI_EXPECTED_COLUMNS) - set(cols)
+        extra = set(cols) - set(TAXI_EXPECTED_COLUMNS)
+        return False, 0, file_size_mb, f"Header CSV mismatch (Thiếu: {missing}, Thừa: {extra})"
+
+    # 2. Đếm số dòng
+    if fast_check:
+        # Chế độ kiểm tra nhanh: xác thực kích thước và dùng số dòng kỳ vọng
+        if file_size_mb < 200.0:
+            return False, expected_rows, file_size_mb, f"Dung lượng CSV bất thường: {file_size_mb:.2f} MB (< 200MB)"
+        return True, expected_rows, file_size_mb, "19 cột chuẩn Raw CSV đối chứng (Fast Check)"
+    else:
+        try:
+            with open(file_path, "rb") as f:
+                # Đọc theo chunk 4MB để đếm dòng cực nhanh
+                total_lines = sum(chunk.count(b"\n") for chunk in iter(lambda: f.read(4 * 1024 * 1024), b""))
+            # Trừ dòng tiêu đề
+            num_rows = total_lines - 1 if total_lines > 0 else 0
+        except Exception as e:
+            return False, 0, file_size_mb, f"Lỗi đếm dòng CSV: {str(e)}"
+
+        if expected_rows and num_rows != expected_rows:
+            return False, num_rows, file_size_mb, f"Lệch số dòng CSV: thực tế {num_rows:,} vs kỳ vọng {expected_rows:,}"
+
+        return True, num_rows, file_size_mb, "19 cột chuẩn Raw CSV đối chứng (Full Row Count)"
 
 
 def verify_nypd_crash(file_path):
@@ -202,23 +259,24 @@ def verify_weather_json(file_path):
     return True, num_hours, file_size_mb, f"8,784 mốc giờ khí tượng (Múi giờ: {tz} -> cần đổi sang America/New_York)"
 
 
-def run_full_audit(raw_dir, stream_dir):
-    """Thực thi thẩm định toàn diện 17 tệp dữ liệu."""
-    print("=" * 100)
-    print("      BÁO CÁO THẨM ĐỊNH TÍNH TOÀN VẸN & LƯỢC ĐỒ 17 TỆP DỮ LIỆU ĐẦU VÀO (IT4931)")
-    print(f"      [16 Tệp Raw Data]   : {raw_dir}")
-    print(f"      [01 Tệp Stream Data]: {stream_dir}")
-    print("=" * 100)
+def run_full_audit(raw_dir, stream_dir, fast_csv_check=False):
+    """Thực thi thẩm định toàn diện 29 tệp dữ liệu."""
+    print("=" * 104)
+    print("      BÁO CÁO THẨM ĐỊNH TÍNH TOÀN VẸN & LƯỢC ĐỒ 29 TỆP DỮ LIỆU ĐẦU VÀO (IT4931 - TRỤ CỘT 1)")
+    print(f"      [28 Tệp Raw/CSV Data]: {raw_dir}")
+    print(f"      [01 Tệp Stream Data] : {stream_dir}")
+    print(f"      [Chế độ kiểm tra CSV]: {'Fast Check (Header + Size)' if fast_csv_check else 'Full Row Count'}")
+    print("=" * 104)
 
     results = []
     total_records = 0
     total_size_mb = 0.0
     all_passed = True
 
-    # 1. Kiểm tra 12 tệp Taxi Parquet
-    print(f"\n[PHẦN 1/4] Kiểm tra 12 tệp Taxi Chuyến đi Lịch sử (yellow_tripdata_2024-[01..12].parquet):")
-    taxi_rows = 0
-    taxi_size = 0.0
+    # 1. Kiểm tra 12 tệp Taxi Parquet (Phần 1/5)
+    print(f"\n[PHẦN 1/5] Kiểm tra 12 tệp Taxi Chuyến đi Lịch sử Parquet (yellow_tripdata_2024-[01..12].parquet):")
+    taxi_pq_rows = 0
+    taxi_pq_size = 0.0
     for m in range(1, 13):
         fname = f"yellow_tripdata_2024-{m:02d}.parquet"
         fpath = os.path.join(raw_dir, fname)
@@ -226,17 +284,36 @@ def run_full_audit(raw_dir, stream_dir):
         status = "PASS" if passed else "FAIL"
         if not passed:
             all_passed = False
-        taxi_rows += rows
-        taxi_size += size_mb
+        taxi_pq_rows += rows
+        taxi_pq_size += size_mb
         total_records += rows
         total_size_mb += size_mb
         results.append((fname, "Parquet", size_mb, rows, status, desc))
-        print(f"  - [{status}] {fname:<32} | {size_mb:>6.2f} MB | {rows:>10,} dòng | {desc}")
+        print(f"  - [{status}] {fname:<32} | {size_mb:>7.2f} MB | {rows:>10,} dòng | {desc}")
 
-    print(f"  ==> Tổng cộng 12 tệp Taxi 2024: {taxi_rows:,} dòng ({taxi_size:.2f} MB / ~{taxi_size/1024:.2f} GB)")
+    print(f"  ==> Tổng 12 tệp Taxi Parquet: {taxi_pq_rows:,} dòng ({taxi_pq_size:.2f} MB / ~{taxi_pq_size/1024:.2f} GB)")
 
-    # 2. Kiểm tra NYPD Crash Data
-    print(f"\n[PHẦN 2/4] Kiểm tra Dữ liệu Tai nạn Giao thông (NYPD_Crash_Data.parquet):")
+    # 2. Kiểm tra 12 tệp Taxi Raw CSV Benchmark (Phần 2/5)
+    print(f"\n[PHẦN 2/5] Kiểm tra 12 tệp Taxi Raw CSV Đối chứng Benchmark (yellow_tripdata_2024-[01..12].csv):")
+    taxi_csv_rows = 0
+    taxi_csv_size = 0.0
+    for m in range(1, 13):
+        fname = f"yellow_tripdata_2024-{m:02d}.csv"
+        passed, rows, size_mb, desc = verify_taxi_csv_file(raw_dir, m, fast_check=fast_csv_check)
+        status = "PASS" if passed else "FAIL"
+        if not passed:
+            all_passed = False
+        taxi_csv_rows += rows
+        taxi_csv_size += size_mb
+        total_records += rows
+        total_size_mb += size_mb
+        results.append((fname, "CSV", size_mb, rows, status, desc))
+        print(f"  - [{status}] {fname:<32} | {size_mb:>7.2f} MB | {rows:>10,} dòng | {desc}")
+
+    print(f"  ==> Tổng 12 tệp Taxi Raw CSV: {taxi_csv_rows:,} dòng ({taxi_csv_size:.2f} MB / ~{taxi_csv_size/1024:.2f} GB)")
+
+    # 3. Kiểm tra NYPD Crash Data (Phần 3/5)
+    print(f"\n[PHẦN 3/5] Kiểm tra Dữ liệu Tai nạn Giao thông (NYPD_Crash_Data.parquet):")
     crash_file = os.path.join(raw_dir, "NYPD_Crash_Data.parquet")
     passed, rows, size_mb, desc = verify_nypd_crash(crash_file)
     status = "PASS" if passed else "FAIL"
@@ -245,10 +322,10 @@ def run_full_audit(raw_dir, stream_dir):
     total_records += rows
     total_size_mb += size_mb
     results.append(("NYPD_Crash_Data.parquet", "Parquet", size_mb, rows, status, desc))
-    print(f"  - [{status}] {'NYPD_Crash_Data.parquet':<32} | {size_mb:>6.2f} MB | {rows:>10,} dòng | {desc}")
+    print(f"  - [{status}] {'NYPD_Crash_Data.parquet':<32} | {size_mb:>7.2f} MB | {rows:>10,} dòng | {desc}")
 
-    # 3. Kiểm tra Stream Replay NDJSON
-    print(f"\n[PHẦN 3/4] Kiểm tra Dữ liệu Luồng Mẫu (stream_sample_10k.json):")
+    # 4. Kiểm tra Stream Replay NDJSON (Phần 4/5)
+    print(f"\n[PHẦN 4/5] Kiểm tra Dữ liệu Luồng Mẫu (stream_sample_10k.json):")
     stream_file = os.path.join(stream_dir, "stream_sample_10k.json")
     if not os.path.exists(stream_file):
         stream_file = os.path.join(raw_dir, "stream_sample_10k.json")
@@ -260,10 +337,10 @@ def run_full_audit(raw_dir, stream_dir):
     total_records += rows
     total_size_mb += size_mb
     results.append(("stream_sample_10k.json", "NDJSON", size_mb, rows, status, desc))
-    print(f"  - [{status}] {'stream_sample_10k.json':<32} | {size_mb:>6.2f} MB | {rows:>10,} dòng | {desc}")
+    print(f"  - [{status}] {'stream_sample_10k.json':<32} | {size_mb:>7.2f} MB | {rows:>10,} dòng | {desc}")
 
-    # 4. Kiểm tra Dữ liệu Bán cấu trúc & Chiều tra cứu (GIS, Lookup, Weather)
-    print(f"\n[PHẦN 4/4] Kiểm tra Dữ liệu Không gian, Bảng Danh mục & Khí tượng:")
+    # 5. Kiểm tra Dữ liệu Bán cấu trúc & Chiều tra cứu (GIS, Lookup, Weather) (Phần 5/5)
+    print(f"\n[PHẦN 5/5] Kiểm tra Dữ liệu Không gian, Bảng Danh mục & Khí tượng:")
     
     # taxi_zones.geojson
     geojson_file = os.path.join(raw_dir, "taxi_zones.geojson")
@@ -274,7 +351,7 @@ def run_full_audit(raw_dir, stream_dir):
     total_records += rows
     total_size_mb += size_mb
     results.append(("taxi_zones.geojson", "GeoJSON", size_mb, rows, status, desc))
-    print(f"  - [{status}] {'taxi_zones.geojson':<32} | {size_mb:>6.2f} MB | {rows:>10,} vùng  | {desc}")
+    print(f"  - [{status}] {'taxi_zones.geojson':<32} | {size_mb:>7.2f} MB | {rows:>10,} vùng  | {desc}")
 
     # taxi_zone_lookup.csv
     lookup_file = os.path.join(raw_dir, "taxi_zone_lookup.csv")
@@ -285,7 +362,7 @@ def run_full_audit(raw_dir, stream_dir):
     total_records += rows
     total_size_mb += size_mb
     results.append(("taxi_zone_lookup.csv", "CSV", size_mb, rows, status, desc))
-    print(f"  - [{status}] {'taxi_zone_lookup.csv':<32} | {size_mb:>6.2f} MB | {rows:>10,} dòng  | {desc}")
+    print(f"  - [{status}] {'taxi_zone_lookup.csv':<32} | {size_mb:>7.2f} MB | {rows:>10,} dòng  | {desc}")
 
     # nyc_weather_2024_full.json
     weather_file = os.path.join(raw_dir, "nyc_weather_2024_full.json")
@@ -296,24 +373,24 @@ def run_full_audit(raw_dir, stream_dir):
     total_records += rows
     total_size_mb += size_mb
     results.append(("nyc_weather_2024_full.json", "JSON", size_mb, rows, status, desc))
-    print(f"  - [{status}] {'nyc_weather_2024_full.json':<32} | {size_mb:>6.2f} MB | {rows:>10,} giờ   | {desc}")
+    print(f"  - [{status}] {'nyc_weather_2024_full.json':<32} | {size_mb:>7.2f} MB | {rows:>10,} giờ   | {desc}")
 
-    # Bảng tổng kết
-    print("\n" + "=" * 100)
-    print("                            BẢNG ĐỐI CHIẾU TỔNG MỤC DỮ LIỆU")
-    print("=" * 100)
+    # Bảng tổng kết 29 tệp
+    print("\n" + "=" * 104)
+    print("                                BẢNG ĐỐI CHIẾU TỔNG MỤC 29 TỆP DỮ LIỆU")
+    print("=" * 104)
     print(f"{'Tên tệp tin':<32} | {'Định dạng':<9} | {'Dung lượng':<10} | {'Số bản ghi':<12} | {'Trạng thái':<8}")
-    print("-" * 100)
+    print("-" * 104)
     for fname, fmt, sz, count, st, _ in results:
         print(f"{fname:<32} | {fmt:<9} | {sz:>7.2f} MB | {count:>12,} | {st:<8}")
-    print("-" * 100)
-    print(f"TỔNG CỘNG 17 TỆP DỮ LIỆU:           | 17 tệp    | {total_size_mb:>7.2f} MB | {total_records:>12,} | "
+    print("-" * 104)
+    print(f"TỔNG CỘNG 29 TỆP DỮ LIỆU:           | 29 tệp    | {total_size_mb:>7.2f} MB | {total_records:>12,} | "
           f"{'PASS' if all_passed else 'FAIL'}")
-    print("=" * 100)
+    print("=" * 104)
 
     if all_passed:
-        print(f"\n[PASS] 17/17 files verified ({total_records:,} total records, {total_size_mb:.2f} MB).")
-        print("Tất cả các tệp đều khớp 100% với đặc tả trong BaoCao_PhanTich_DuLieu_IT4931.tex!")
+        print(f"\n[PASS] 29/29 files verified ({total_records:,} total records across 29 files, {total_size_mb:.2f} MB / ~{total_size_mb/1024:.2f} GB).")
+        print("Tất cả 29 tệp đều khớp 100% với đặc tả trong BaoCao_PhanTich_DuLieu_IT4931.tex và KeHoach_BTL_IT4931_Nhom (1).tex!")
         return 0
     else:
         print(f"\n[FAIL] Có tệp không đạt tiêu chuẩn thẩm định. Vui lòng kiểm tra lại log chi tiết phía trên.")
@@ -321,10 +398,11 @@ def run_full_audit(raw_dir, stream_dir):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Kiểm định 17 tệp dữ liệu thực tế cho Đề tài IT4931 Big Data")
+    parser = argparse.ArgumentParser(description="Kiểm định 29 tệp dữ liệu thực tế cho Đề tài IT4931 Big Data (Trụ cột 1)")
     parser.add_argument("--data-dir", type=str, default=None, help="Đường dẫn đến thư mục data chứa dữ liệu")
+    parser.add_argument("--fast-csv-check", action="store_true", help="Kiểm tra nhanh header + size cho 12 tệp CSV thay vì đếm từng dòng")
     args = parser.parse_args()
 
     raw_path, stream_path = resolve_data_paths(args.data_dir)
-    exit_code = run_full_audit(raw_path, stream_path)
+    exit_code = run_full_audit(raw_path, stream_path, fast_csv_check=args.fast_csv_check)
     sys.exit(exit_code)

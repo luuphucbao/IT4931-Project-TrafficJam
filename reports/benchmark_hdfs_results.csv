@@ -1,0 +1,7 @@
+Metric,Raw CSV,Parquet Snappy,Advantage
+Total Storage 12 Months (GB),4.138,0.645,-84.4% Storage Footprint
+HDFS Logical Blocks (128MB),37.0,12.0,25 fewer logical blocks
+HDFS Physical Blocks (Rep=2),74.0,24.0,Reduces NameNode metadata heap stress
+Full Table Scan (s),0.2885,0.0181,15.97x Faster
+Projection & Filter Pushdown (s),0.3997,0.0216,18.49x Faster
+Sequential Write Time (s),1.0319,0.4836,2.13x Faster write completion

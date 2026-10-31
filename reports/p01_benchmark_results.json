@@ -1,0 +1,137 @@
+{
+  "timestamp": "2026-10-31 20:19:02",
+  "cluster_config": {
+    "hdfs_block_size_mb": 128.0,
+    "replication_factor": 2
+  },
+  "storage": {
+    "parquet_total_mb": 660.9,
+    "parquet_total_gb": 0.645,
+    "csv_total_mb": 4237.11,
+    "csv_total_gb": 4.138,
+    "aux_total_mb": 79.3,
+    "aux_logical_blocks": 4,
+    "compression_savings_pct": 84.4,
+    "storage_ratio_multiplier": 6.41,
+    "parquet_logical_blocks": 12,
+    "parquet_physical_blocks_rep2": 24,
+    "csv_logical_blocks": 37,
+    "csv_physical_blocks_rep2": 74,
+    "total_lake_logical_blocks": 53,
+    "total_lake_physical_blocks_rep2": 106,
+    "monthly_breakdown": [
+      {
+        "month": 1,
+        "parquet_mb": 47.65,
+        "csv_mb": 306.48,
+        "parquet_blocks": 1,
+        "csv_blocks": 3
+      },
+      {
+        "month": 2,
+        "parquet_mb": 48.02,
+        "csv_mb": 310.48,
+        "parquet_blocks": 1,
+        "csv_blocks": 3
+      },
+      {
+        "month": 3,
+        "parquet_mb": 57.3,
+        "csv_mb": 367.91,
+        "parquet_blocks": 1,
+        "csv_blocks": 3
+      },
+      {
+        "month": 4,
+        "parquet_mb": 56.39,
+        "csv_mb": 361.19,
+        "parquet_blocks": 1,
+        "csv_blocks": 3
+      },
+      {
+        "month": 5,
+        "parquet_mb": 59.66,
+        "csv_mb": 383.07,
+        "parquet_blocks": 1,
+        "csv_blocks": 3
+      },
+      {
+        "month": 6,
+        "parquet_mb": 57.09,
+        "csv_mb": 363.67,
+        "parquet_blocks": 1,
+        "csv_blocks": 3
+      },
+      {
+        "month": 7,
+        "parquet_mb": 49.88,
+        "csv_mb": 316.84,
+        "parquet_blocks": 1,
+        "csv_blocks": 3
+      },
+      {
+        "month": 8,
+        "parquet_mb": 48.7,
+        "csv_mb": 306.81,
+        "parquet_blocks": 1,
+        "csv_blocks": 3
+      },
+      {
+        "month": 9,
+        "parquet_mb": 58.34,
+        "csv_mb": 372.81,
+        "parquet_blocks": 1,
+        "csv_blocks": 3
+      },
+      {
+        "month": 10,
+        "parquet_mb": 61.37,
+        "csv_mb": 394.71,
+        "parquet_blocks": 1,
+        "csv_blocks": 4
+      },
+      {
+        "month": 11,
+        "parquet_mb": 57.85,
+        "csv_mb": 375.15,
+        "parquet_blocks": 1,
+        "csv_blocks": 3
+      },
+      {
+        "month": 12,
+        "parquet_mb": 58.67,
+        "csv_mb": 377.96,
+        "parquet_blocks": 1,
+        "csv_blocks": 3
+      }
+    ]
+  },
+  "execution": {
+    "full_scan": {
+      "parquet_rows": 2964624,
+      "csv_rows": 2964624,
+      "parquet_scan_seconds": 0.0181,
+      "csv_scan_seconds": 0.2885,
+      "scan_speedup": 15.97
+    },
+    "projection_and_pushdown": {
+      "parquet_filtered_rows": 461759,
+      "csv_filtered_rows": 461759,
+      "parquet_query_seconds": 0.0216,
+      "csv_query_seconds": 0.3997,
+      "query_speedup": 18.49
+    },
+    "write_throughput": {
+      "benchmark_rows": 1048576,
+      "parquet_write_seconds": 0.4836,
+      "csv_write_seconds": 1.0319,
+      "parquet_write_size_mb": 20.69,
+      "csv_write_size_mb": 108.85,
+      "parquet_write_mb_per_sec": 42.78,
+      "csv_write_mb_per_sec": 105.49,
+      "parquet_rows_per_sec": 2168057.0,
+      "csv_rows_per_sec": 1016171.0,
+      "write_time_speedup": 2.13
+    }
+  }
+}

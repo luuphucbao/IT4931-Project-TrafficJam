@@ -1,0 +1,503 @@
+{
+  "dataset": "NYC Yellow Taxi Cleaned 2024 (39.04M Trips)",
+  "timestamp_utc": "2026-10-31T14:05:15Z",
+  "total_hourly_borough_cells": 144,
+  "boroughs_analyzed": [
+    "Bronx",
+    "Brooklyn",
+    "EWR",
+    "Manhattan",
+    "Queens",
+    "Staten Island"
+  ],
+  "manhattan_congestion_highlights": {
+    "free_flow_speed_night_kmh": 28.64,
+    "minimum_speed_kmh": 13.26,
+    "minimum_speed_hour": 15,
+    "max_speed_reduction_index_pct": 53.7,
+    "peak_evening_sri_pct": 53.21,
+    "evening_trips_volume": 2404437
+  },
+  "period_breakdown": [
+    {
+      "borough": "Bronx",
+      "day_type": "Weekday",
+      "day_period": "Evening Peak (16:00-19:59)",
+      "total_trips": 9114,
+      "mean_speed_kmh": 18.69,
+      "mean_duration_min": 42.13,
+      "mean_distance_miles": 7.88,
+      "mean_fare_usd": 32.93
+    },
+    {
+      "borough": "Bronx",
+      "day_type": "Weekday",
+      "day_period": "Midday (10:00-15:59)",
+      "total_trips": 26370,
+      "mean_speed_kmh": 18.57,
+      "mean_duration_min": 46.12,
+      "mean_distance_miles": 8.45,
+      "mean_fare_usd": 34.21
+    },
+    {
+      "borough": "Bronx",
+      "day_type": "Weekday",
+      "day_period": "Morning Peak (07:00-09:59)",
+      "total_trips": 22629,
+      "mean_speed_kmh": 18.53,
+      "mean_duration_min": 43.66,
+      "mean_distance_miles": 7.93,
+      "mean_fare_usd": 33.56
+    },
+    {
+      "borough": "Bronx",
+      "day_type": "Weekday",
+      "day_period": "Off-Peak Night (20:00-06:59)",
+      "total_trips": 21978,
+      "mean_speed_kmh": 27.29,
+      "mean_duration_min": 32.63,
+      "mean_distance_miles": 8.33,
+      "mean_fare_usd": 32.58
+    },
+    {
+      "borough": "Bronx",
+      "day_type": "Weekend",
+      "day_period": "Evening Peak (16:00-19:59)",
+      "total_trips": 4806,
+      "mean_speed_kmh": 21.82,
+      "mean_duration_min": 29.39,
+      "mean_distance_miles": 6.57,
+      "mean_fare_usd": 30.21
+    },
+    {
+      "borough": "Bronx",
+      "day_type": "Weekend",
+      "day_period": "Midday (10:00-15:59)",
+      "total_trips": 10707,
+      "mean_speed_kmh": 21.81,
+      "mean_duration_min": 32.85,
+      "mean_distance_miles": 7.28,
+      "mean_fare_usd": 30.9
+    },
+    {
+      "borough": "Bronx",
+      "day_type": "Weekend",
+      "day_period": "Morning Peak (07:00-09:59)",
+      "total_trips": 5648,
+      "mean_speed_kmh": 26.69,
+      "mean_duration_min": 27.6,
+      "mean_distance_miles": 7.17,
+      "mean_fare_usd": 29.22
+    },
+    {
+      "borough": "Bronx",
+      "day_type": "Weekend",
+      "day_period": "Off-Peak Night (20:00-06:59)",
+      "total_trips": 9783,
+      "mean_speed_kmh": 30.64,
+      "mean_duration_min": 19.88,
+      "mean_distance_miles": 6.46,
+      "mean_fare_usd": 26.89
+    },
+    {
+      "borough": "Brooklyn",
+      "day_type": "Weekday",
+      "day_period": "Evening Peak (16:00-19:59)",
+      "total_trips": 50444,
+      "mean_speed_kmh": 15.8,
+      "mean_duration_min": 31.85,
+      "mean_distance_miles": 5.13,
+      "mean_fare_usd": 27.24
+    },
+    {
+      "borough": "Brooklyn",
+      "day_type": "Weekday",
+      "day_period": "Midday (10:00-15:59)",
+      "total_trips": 108100,
+      "mean_speed_kmh": 15.25,
+      "mean_duration_min": 38.38,
+      "mean_distance_miles": 5.97,
+      "mean_fare_usd": 29.36
+    },
+    {
+      "borough": "Brooklyn",
+      "day_type": "Weekday",
+      "day_period": "Morning Peak (07:00-09:59)",
+      "total_trips": 84554,
+      "mean_speed_kmh": 16.17,
+      "mean_duration_min": 38.69,
+      "mean_distance_miles": 6.15,
+      "mean_fare_usd": 30.23
+    },
+    {
+      "borough": "Brooklyn",
+      "day_type": "Weekday",
+      "day_period": "Off-Peak Night (20:00-06:59)",
+      "total_trips": 105698,
+      "mean_speed_kmh": 23.21,
+      "mean_duration_min": 25.15,
+      "mean_distance_miles": 5.89,
+      "mean_fare_usd": 27.36
+    },
+    {
+      "borough": "Brooklyn",
+      "day_type": "Weekend",
+      "day_period": "Evening Peak (16:00-19:59)",
+      "total_trips": 29383,
+      "mean_speed_kmh": 17.97,
+      "mean_duration_min": 25.11,
+      "mean_distance_miles": 4.79,
+      "mean_fare_usd": 26.52
+    },
+    {
+      "borough": "Brooklyn",
+      "day_type": "Weekend",
+      "day_period": "Midday (10:00-15:59)",
+      "total_trips": 44509,
+      "mean_speed_kmh": 18.47,
+      "mean_duration_min": 28.78,
+      "mean_distance_miles": 5.55,
+      "mean_fare_usd": 28.16
+    },
+    {
+      "borough": "Brooklyn",
+      "day_type": "Weekend",
+      "day_period": "Morning Peak (07:00-09:59)",
+      "total_trips": 19119,
+      "mean_speed_kmh": 23.89,
+      "mean_duration_min": 26.83,
+      "mean_distance_miles": 6.61,
+      "mean_fare_usd": 30.8
+    },
+    {
+      "borough": "Brooklyn",
+      "day_type": "Weekend",
+      "day_period": "Off-Peak Night (20:00-06:59)",
+      "total_trips": 97861,
+      "mean_speed_kmh": 24.14,
+      "mean_duration_min": 20.49,
+      "mean_distance_miles": 5.28,
+      "mean_fare_usd": 26.32
+    },
+    {
+      "borough": "EWR",
+      "day_type": "Weekday",
+      "day_period": "Evening Peak (16:00-19:59)",
+      "total_trips": 47,
+      "mean_speed_kmh": 32.63,
+      "mean_duration_min": 30.01,
+      "mean_distance_miles": 10.92,
+      "mean_fare_usd": 75.78
+    },
+    {
+      "borough": "EWR",
+      "day_type": "Weekday",
+      "day_period": "Midday (10:00-15:59)",
+      "total_trips": 62,
+      "mean_speed_kmh": 33.43,
+      "mean_duration_min": 25.83,
+      "mean_distance_miles": 9.24,
+      "mean_fare_usd": 75.4
+    },
+    {
+      "borough": "EWR",
+      "day_type": "Weekday",
+      "day_period": "Morning Peak (07:00-09:59)",
+      "total_trips": 16,
+      "mean_speed_kmh": 31.48,
+      "mean_duration_min": 47.7,
+      "mean_distance_miles": 15.18,
+      "mean_fare_usd": 86.69
+    },
+    {
+      "borough": "EWR",
+      "day_type": "Weekday",
+      "day_period": "Off-Peak Night (20:00-06:59)",
+      "total_trips": 36,
+      "mean_speed_kmh": 38.43,
+      "mean_duration_min": 25.88,
+      "mean_distance_miles": 11.64,
+      "mean_fare_usd": 70.31
+    },
+    {
+      "borough": "EWR",
+      "day_type": "Weekend",
+      "day_period": "Evening Peak (16:00-19:59)",
+      "total_trips": 21,
+      "mean_speed_kmh": 37.1,
+      "mean_duration_min": 27.32,
+      "mean_distance_miles": 10.16,
+      "mean_fare_usd": 63.46
+    },
+    {
+      "borough": "EWR",
+      "day_type": "Weekend",
+      "day_period": "Midday (10:00-15:59)",
+      "total_trips": 32,
+      "mean_speed_kmh": 38.06,
+      "mean_duration_min": 27.51,
+      "mean_distance_miles": 12.9,
+      "mean_fare_usd": 102.17
+    },
+    {
+      "borough": "EWR",
+      "day_type": "Weekend",
+      "day_period": "Morning Peak (07:00-09:59)",
+      "total_trips": 10,
+      "mean_speed_kmh": 48.03,
+      "mean_duration_min": 28.18,
+      "mean_distance_miles": 15.96,
+      "mean_fare_usd": 91.59
+    },
+    {
+      "borough": "EWR",
+      "day_type": "Weekend",
+      "day_period": "Off-Peak Night (20:00-06:59)",
+      "total_trips": 14,
+      "mean_speed_kmh": 49.75,
+      "mean_duration_min": 24.46,
+      "mean_distance_miles": 11.71,
+      "mean_fare_usd": 94.49
+    },
+    {
+      "borough": "Manhattan",
+      "day_type": "Weekday",
+      "day_period": "Evening Peak (16:00-19:59)",
+      "total_trips": 6873136,
+      "mean_speed_kmh": 13.77,
+      "mean_duration_min": 15.0,
+      "mean_distance_miles": 2.17,
+      "mean_fare_usd": 15.59
+    },
+    {
+      "borough": "Manhattan",
+      "day_type": "Weekday",
+      "day_period": "Midday (10:00-15:59)",
+      "total_trips": 8173094,
+      "mean_speed_kmh": 13.07,
+      "mean_duration_min": 16.44,
+      "mean_distance_miles": 2.36,
+      "mean_fare_usd": 16.9
+    },
+    {
+      "borough": "Manhattan",
+      "day_type": "Weekday",
+      "day_period": "Morning Peak (07:00-09:59)",
+      "total_trips": 3175760,
+      "mean_speed_kmh": 15.71,
+      "mean_duration_min": 13.95,
+      "mean_distance_miles": 2.37,
+      "mean_fare_usd": 15.74
+    },
+    {
+      "borough": "Manhattan",
+      "day_type": "Weekday",
+      "day_period": "Off-Peak Night (20:00-06:59)",
+      "total_trips": 6963633,
+      "mean_speed_kmh": 18.59,
+      "mean_duration_min": 13.06,
+      "mean_distance_miles": 2.61,
+      "mean_fare_usd": 15.67
+    },
+    {
+      "borough": "Manhattan",
+      "day_type": "Weekend",
+      "day_period": "Evening Peak (16:00-19:59)",
+      "total_trips": 2418005,
+      "mean_speed_kmh": 14.42,
+      "mean_duration_min": 15.33,
+      "mean_distance_miles": 2.3,
+      "mean_fare_usd": 16.31
+    },
+    {
+      "borough": "Manhattan",
+      "day_type": "Weekend",
+      "day_period": "Midday (10:00-15:59)",
+      "total_trips": 3161618,
+      "mean_speed_kmh": 16.22,
+      "mean_duration_min": 14.08,
+      "mean_distance_miles": 2.48,
+      "mean_fare_usd": 16.05
+    },
+    {
+      "borough": "Manhattan",
+      "day_type": "Weekend",
+      "day_period": "Morning Peak (07:00-09:59)",
+      "total_trips": 591280,
+      "mean_speed_kmh": 22.92,
+      "mean_duration_min": 11.05,
+      "mean_distance_miles": 2.95,
+      "mean_fare_usd": 15.8
+    },
+    {
+      "borough": "Manhattan",
+      "day_type": "Weekend",
+      "day_period": "Off-Peak Night (20:00-06:59)",
+      "total_trips": 3542545,
+      "mean_speed_kmh": 18.25,
+      "mean_duration_min": 13.23,
+      "mean_distance_miles": 2.57,
+      "mean_fare_usd": 15.73
+    },
+    {
+      "borough": "Queens",
+      "day_type": "Weekday",
+      "day_period": "Evening Peak (16:00-19:59)",
+      "total_trips": 642899,
+      "mean_speed_kmh": 30.71,
+      "mean_duration_min": 43.08,
+      "mean_distance_miles": 12.9,
+      "mean_fare_usd": 54.39
+    },
+    {
+      "borough": "Queens",
+      "day_type": "Weekday",
+      "day_period": "Midday (10:00-15:59)",
+      "total_trips": 809791,
+      "mean_speed_kmh": 28.16,
+      "mean_duration_min": 43.99,
+      "mean_distance_miles": 12.06,
+      "mean_fare_usd": 52.52
+    },
+    {
+      "borough": "Queens",
+      "day_type": "Weekday",
+      "day_period": "Morning Peak (07:00-09:59)",
+      "total_trips": 243587,
+      "mean_speed_kmh": 27.51,
+      "mean_duration_min": 44.67,
+      "mean_distance_miles": 11.83,
+      "mean_fare_usd": 51.17
+    },
+    {
+      "borough": "Queens",
+      "day_type": "Weekday",
+      "day_period": "Off-Peak Night (20:00-06:59)",
+      "total_trips": 830160,
+      "mean_speed_kmh": 43.51,
+      "mean_duration_min": 28.97,
+      "mean_distance_miles": 12.72,
+      "mean_fare_usd": 50.69
+    },
+    {
+      "borough": "Queens",
+      "day_type": "Weekend",
+      "day_period": "Evening Peak (16:00-19:59)",
+      "total_trips": 253464,
+      "mean_speed_kmh": 33.15,
+      "mean_duration_min": 39.44,
+      "mean_distance_miles": 13.11,
+      "mean_fare_usd": 53.86
+    },
+    {
+      "borough": "Queens",
+      "day_type": "Weekend",
+      "day_period": "Midday (10:00-15:59)",
+      "total_trips": 288802,
+      "mean_speed_kmh": 33.12,
+      "mean_duration_min": 37.81,
+      "mean_distance_miles": 12.43,
+      "mean_fare_usd": 51.91
+    },
+    {
+      "borough": "Queens",
+      "day_type": "Weekend",
+      "day_period": "Morning Peak (07:00-09:59)",
+      "total_trips": 67893,
+      "mean_speed_kmh": 44.91,
+      "mean_duration_min": 25.97,
+      "mean_distance_miles": 11.75,
+      "mean_fare_usd": 48.29
+    },
+    {
+      "borough": "Queens",
+      "day_type": "Weekend",
+      "day_period": "Off-Peak Night (20:00-06:59)",
+      "total_trips": 351278,
+      "mean_speed_kmh": 43.12,
+      "mean_duration_min": 27.95,
+      "mean_distance_miles": 12.37,
+      "mean_fare_usd": 49.58
+    },
+    {
+      "borough": "Staten Island",
+      "day_type": "Weekday",
+      "day_period": "Evening Peak (16:00-19:59)",
+      "total_trips": 70,
+      "mean_speed_kmh": 34.7,
+      "mean_duration_min": 35.58,
+      "mean_distance_miles": 12.4,
+      "mean_fare_usd": 49.02
+    },
+    {
+      "borough": "Staten Island",
+      "day_type": "Weekday",
+      "day_period": "Midday (10:00-15:59)",
+      "total_trips": 101,
+      "mean_speed_kmh": 34.18,
+      "mean_duration_min": 33.71,
+      "mean_distance_miles": 10.95,
+      "mean_fare_usd": 40.99
+    },
+    {
+      "borough": "Staten Island",
+      "day_type": "Weekday",
+      "day_period": "Morning Peak (07:00-09:59)",
+      "total_trips": 156,
+      "mean_speed_kmh": 26.4,
+      "mean_duration_min": 38.35,
+      "mean_distance_miles": 9.68,
+      "mean_fare_usd": 37.98
+    },
+    {
+      "borough": "Staten Island",
+      "day_type": "Weekday",
+      "day_period": "Off-Peak Night (20:00-06:59)",
+      "total_trips": 282,
+      "mean_speed_kmh": 42.31,
+      "mean_duration_min": 27.6,
+      "mean_distance_miles": 12.42,
+      "mean_fare_usd": 41.36
+    },
+    {
+      "borough": "Staten Island",
+      "day_type": "Weekend",
+      "day_period": "Evening Peak (16:00-19:59)",
+      "total_trips": 56,
+      "mean_speed_kmh": 34.83,
+      "mean_duration_min": 32.8,
+      "mean_distance_miles": 12.05,
+      "mean_fare_usd": 51.28
+    },
+    {
+      "borough": "Staten Island",
+      "day_type": "Weekend",
+      "day_period": "Midday (10:00-15:59)",
+      "total_trips": 71,
+      "mean_speed_kmh": 32.17,
+      "mean_duration_min": 29.68,
+      "mean_distance_miles": 10.03,
+      "mean_fare_usd": 35.32
+    },
+    {
+      "borough": "Staten Island",
+      "day_type": "Weekend",
+      "day_period": "Morning Peak (07:00-09:59)",
+      "total_trips": 34,
+      "mean_speed_kmh": 44.61,
+      "mean_duration_min": 26.76,
+      "mean_distance_miles": 11.85,
+      "mean_fare_usd": 40.16
+    },
+    {
+      "borough": "Staten Island",
+      "day_type": "Weekend",
+      "day_period": "Off-Peak Night (20:00-06:59)",
+      "total_trips": 206,
+      "mean_speed_kmh": 40.55,
+      "mean_duration_min": 26.83,
+      "mean_distance_miles": 11.39,
+      "mean_fare_usd": 35.56
+    }
+  ]
+}

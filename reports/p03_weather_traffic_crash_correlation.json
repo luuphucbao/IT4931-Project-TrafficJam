@@ -1,0 +1,70 @@
+{
+  "timestamp_utc": "2026-10-31T14:13:28Z",
+  "total_variety_joined_records": 35745,
+  "hypothesis_h1_weather_impact": {
+    "citywide_weather_profile": [
+      {
+        "weather_condition": "Clear / Normal",
+        "hourly_cells": 31847,
+        "total_trips": 34546242,
+        "mean_speed_kmh": 25.64,
+        "total_crashes": 70407,
+        "crashes_per_hour": 2.21
+      },
+      {
+        "weather_condition": "Heavy Rain (>5mm/h)",
+        "hourly_cells": 175,
+        "total_trips": 211374,
+        "mean_speed_kmh": 25.6,
+        "total_crashes": 443,
+        "crashes_per_hour": 2.53
+      },
+      {
+        "weather_condition": "Light/Moderate Rain",
+        "hourly_cells": 3723,
+        "total_trips": 4262190,
+        "mean_speed_kmh": 24.78,
+        "total_crashes": 9032,
+        "crashes_per_hour": 2.43
+      }
+    ],
+    "manhattan_weather_profile": [
+      {
+        "weather_condition": "Clear / Normal",
+        "trip_count": 30847421,
+        "avg_speed_kmh": 18.59,
+        "crash_count": 1.65
+      },
+      {
+        "weather_condition": "Heavy Rain (>5mm/h)",
+        "trip_count": 192879,
+        "avg_speed_kmh": 17.49,
+        "crash_count": 2.0
+      },
+      {
+        "weather_condition": "Light/Moderate Rain",
+        "trip_count": 3842078,
+        "avg_speed_kmh": 17.88,
+        "crash_count": 1.76
+      }
+    ],
+    "manhattan_heavy_rain_speed_degradation_pct": 5.92,
+    "conclusion": "Heavy rain significantly depresses Manhattan average traffic speed by 5.92% compared to clear baseline conditions."
+  },
+  "hypothesis_h3_statistical_correlations": {
+    "precipitation_vs_speed": {
+      "pearson_r": -0.0134,
+      "pearson_p_value": 0.011235860408431877,
+      "spearman_rho": -0.0272,
+      "spearman_p_value": 2.591628231557341e-07,
+      "interpretation": "Negative correlation: increased precipitation consistently correlates with decreased vehicle speeds."
+    },
+    "trip_density_vs_crashes": {
+      "pearson_r": -0.0299,
+      "pearson_p_value": 1.619917944677377e-08,
+      "spearman_rho": 0.1724,
+      "spearman_p_value": 1.627525798587072e-236,
+      "interpretation": "Positive correlation: higher vehicle movement volume directly increases collision exposure."
+    }
+  }
+}

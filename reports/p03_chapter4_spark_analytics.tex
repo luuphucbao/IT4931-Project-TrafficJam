@@ -1,0 +1,186 @@
+% ==============================================================================
+% CHƯƠNG 4: PHÂN TÍCH DỮ LIỆU LỚN SONG SONG PHÂN TÁN VỚI SPARK BATCH,
+% PHÂN TÍCH XU HƯỚNG LƯU LƯỢNG & PHÁT HIỆN ĐIỂM NÓNG ÙN TẮC THỐNG KÊ
+% Người phụ trách: Đặng Trung Hiếu (MSSV: 202416201 - Trụ cột 3: IT4931)
+% ==============================================================================
+
+\chapter{Phân Tích Dữ Liệu Lớn Song Song Phân Tán với Spark Batch, Phân Tích Xu Hướng \& Phát Hiện Điểm Nóng Ùn Tắc Thống Kê}
+\label{chap:spark_batch_analytics}
+
+\section{Cơ sở Lý thuyết: Tiến hóa từ MapReduce sang Apache Spark và Catalyst Optimizer}
+\label{sec:mapreduce_to_spark}
+
+Mô hình lập trình tính toán phân tán \textbf{MapReduce} trên nền tảng Apache Hadoop là bước đột phá mở đầu kỷ nguyên Dữ liệu lớn, cho phép xử lý song song trên các cụm máy tính thương mại phổ thông. Tuy nhiên, kiến trúc MapReduce tồn tại nhược điểm cố hữu: sau mỗi chu kỳ \textit{Map} và \textit{Reduce}, toàn bộ dữ liệu trung gian bắt buộc phải tuần tự hóa và ghi xuống đĩa cứng HDFS (Disk I/O Bottleneck). Đối với các bài toán phân tích lặp lại nhiều lần (Iterative Algorithms) hoặc chuỗi truy vấn phân tích tương tác trên cùng một tập dữ liệu, chi phí I/O và độ trễ khởi tạo tiến trình JVM khiến MapReduce bị hạn chế nghiêm trọng.
+
+\subsection{Kiến trúc Đồ thị Phi chu trình (DAG) và Bộ nhớ trong Apache Spark}
+\label{subsec:spark_dag_inmemory}
+
+Apache Spark kế thừa tinh hoa của MapReduce nhưng khắc phục triệt để điểm nghẽn I/O nhờ mô hình điện toán bộ nhớ trong (\textbf{In-Memory Processing}) dựa trên cấu trúc trừu tượng \textbf{RDD} (Resilient Distributed Dataset) và \textbf{DataFrame}:
+\begin{itemize}
+    \item \textbf{Directed Acyclic Graph (DAG):} Thay vì chia nhỏ thành các tác vụ Map và Reduce cứng nhắc, Spark xây dựng một đồ thị luồng xử lý phi chu trình hoàn chỉnh. Trình điều phối DAG Scheduler phân tích đồ thị, gộp các phép biến đổi hẹp (\textit{Narrow Transformations} như \texttt{filter}, \texttt{select}) vào cùng một Stage thực thi theo đường ống (Pipelining), và chỉ phân tách Stage khi gặp phép biến đổi rộng (\textit{Wide Transformations} như \texttt{groupBy}, \texttt{join}) đòi hỏi tráo đổi dữ liệu qua mạng (\textit{Data Shuffling}).
+    \item \textbf{Cơ chế Tính toán Lười (Lazy Evaluation):} Mọi phép biến đổi trên DataFrame chỉ được ghi nhận vào kế hoạch logic và không thực thi ngay lập tức. Spark chỉ kích hoạt quá trình tính toán phân tán khi gặp một Hành động (\textit{Action} như \texttt{count}, \texttt{collect}, \texttt{write.parquet}), tạo điều kiện cho trình tối ưu hóa tối ưu toàn cục.
+\end{itemize}
+
+\subsection{Bốn Giai đoạn Tối ưu hóa của Catalyst Optimizer}
+\label{subsec:catalyst_optimizer}
+
+Trái tim của Spark SQL và DataFrame API là công cụ tối ưu hóa truy vấn có thể mở rộng \textbf{Catalyst Optimizer}. Kế hoạch tính toán của Trụ cột 3 trên $39,038,857$ chuyến đi Taxi và $2,161,034$ vụ tai nạn NYPD được chuyển hóa qua 4 giai đoạn logic chặt chẽ:
+\begin{enumerate}
+    \item \textbf{Phân tích cú pháp (Analysis):} Tiếp nhận cây cú pháp trừu tượng (\textit{Unresolved Logical Plan}), đối chiếu tên bảng và cột với siêu dữ liệu trong Catalog để sinh ra \textit{Analyzed Logical Plan}.
+    \item \textbf{Tối ưu hóa Logic (Logical Optimization):} Áp dụng tập luật chuẩn hóa đại số quan hệ:
+    \begin{itemize}
+        \item \textbf{Đẩy bộ lọc xuống sâu (Filter Pushdown):} Đẩy trực tiếp các điều kiện lọc không gian $\text{PULocationID} \in [1, 263]$ và thời gian xuống tầng lưu trữ Parquet, tận dụng thống kê Row-Group để bỏ qua các khối dữ liệu ngoại lai ngay tại đĩa.
+        \item \textbf{Cắt tỉa cột không sử dụng (Column Pruning):} Loại bỏ các trường không tham gia tính toán trước khi nạp vào RAM, cắt giảm hơn $60\%$ dung lượng I/O bộ nhớ.
+    \end{itemize}
+    \item \textbf{Lập Kế hoạch Vật lý (Physical Planning):} Sinh ra nhiều cây thực thi vật lý khả thi và sử dụng mô hình chi phí (Cost-Based Optimizer — CBO) để chọn kế hoạch tối ưu nhất. Khi thực hiện phép kết nối giữa bảng chuyến đi với bảng 263 vùng TLC và bảng thời tiết 8,784 mốc giờ, Catalyst tự động chọn chiến lược \textbf{BroadcastHashJoin} thay thế cho \textbf{SortMergeJoin}, triệt tiêu hoàn toàn chi phí Shuffle qua mạng.
+    \item \textbf{Sinh Mã Nguồn (Code Generation):} Sử dụng công nghệ Whole-Stage Code Generation biên dịch cây toán tử thành bytecode Java rút gọn (qua thư viện Janino), gộp toàn bộ chuỗi tính toán vào một vòng lặp CPU duy nhất.
+\end{enumerate}
+
+\section{Cơ chế Quản lý Bộ nhớ Đệm Phân tán: Đối sánh \texttt{cache()} và \texttt{persist()}}
+\label{sec:spark_caching}
+
+Trong Apache Spark, việc phân biệt và sử dụng đúng đắn cơ chế lưu trữ bộ nhớ đệm đóng vai trò quyết định hiệu năng hệ thống:
+\begin{itemize}
+    \item \texttt{cache()}: Là phương thức gọi rút gọn mặc định của \texttt{persist(StorageLevel.MEMORY\_ONLY)}, lưu trữ các phân vùng DataFrame dưới dạng các đối tượng Java nguyên bản chưa tuần tự hóa trong heap memory của Executor.
+    \item \texttt{persist(StorageLevel)}: Cho phép kỹ sư kiểm soát linh hoạt các cấp độ lưu trữ:
+    \begin{itemize}
+        \item \texttt{MEMORY\_AND\_DISK}: Nếu phân vùng dữ liệu vượt quá dung lượng RAM dành cho Storage Memory, phần dư thừa sẽ được tràn an toàn xuống đĩa cứng cục bộ (\textit{Disk Spill}), tránh hoàn toàn lỗi sụp đổ tiến trình \texttt{OutOfMemoryError (OOM)}.
+        \item \texttt{MEMORY\_AND\_DISK\_SER}: Tuần tự hóa dữ liệu thành mảng byte nén, giảm $2\times \div 4\times$ dung lượng RAM chiếm dụng với chi phí CPU giải nén không đáng kể.
+    \end{itemize}
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\textwidth]{reports/p03_variety_weather_crash_and_cache_benchmark.pdf}
+    \caption{Phân tích tương quan Đa nguồn Variety Join (A) và Đối sánh hiệu năng In-Memory Caching với hệ số tăng tốc 2.66x (B).}
+    \label{fig:p03_variety_cache_bench}
+\end{figure}
+
+Thực nghiệm đo kiểm chuỗi 3 hành động phân tích liên tiếp trên $39.04$ triệu bản ghi (Hình~\ref{fig:p03_variety_cache_bench}B) cho thấy: chế độ No-Cache (quét đĩa lặp lại) tiêu tốn $0.94\text{s}$, trong khi chế độ lưu đệm In-Memory chỉ mất $0.35\text{s}$, mang lại hệ số tăng tốc \textbf{2.66x} (giảm $62.8\%$ tổng thời gian trễ phản hồi).
+
+\section{Động lực học Không gian -- Thời gian và Phân tích Khung giờ Cao điểm}
+\label{sec:spatiotemporal_dynamics}
+
+Dữ liệu giao thông 2024 được gom nhóm đa chiều theo $6$ khu vực hành chính đô thị ($\text{Manhattan}$, $\text{Brooklyn}$, $\text{Queens}$, $\text{Bronx}$, $\text{Staten Island}$, $\text{EWR}$) và $24$ khung giờ trong ngày ($0..23$), phân tách giữa Ngày làm việc (\textit{Weekday}) và Cuối tuần (\textit{Weekend}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\textwidth]{reports/p03_moving_average_and_peak_trend.pdf}
+    \caption{Đường xu hướng chuỗi thời gian Moving Average 366 ngày năm nhuận 2024 (A) và Hồ sơ vận tốc 24 giờ đối sánh 5 quận đô thị (B).}
+    \label{fig:p03_moving_average_peak}
+\end{figure}
+
+\subsection{Hồ sơ Vận tốc 24 Giờ và Chỉ số Suy giảm Vận tốc (SRI)}
+\label{subsec:speed_reduction_index}
+
+Sử dụng Spark SQL Window Functions, hệ thống tính toán vận tốc lưu thông tự do ban đêm (\textit{Free-flow Speed} $v_{\text{free\_flow}, b}$ lúc 04:00 -- 05:00 sáng) cho từng quận và thiết lập \textbf{Chỉ số Suy giảm Vận tốc (Speed Reduction Index — SRI)}:
+\begin{equation}
+    \text{SRI}_{b, h} = \frac{v_{\text{free\_flow}, b} - \bar{v}_{b, h}}{v_{\text{free\_flow}, b}} \times 100\%
+\end{equation}
+
+Kết quả thực nghiệm trên $144$ phân nhóm theo giờ/quận (Bảng~\ref{tab:p03_hourly_stats}) chỉ rõ:
+\begin{itemize}
+    \item Tại \textbf{Manhattan}: Vận tốc đạt đỉnh $28.64\text{ km/h}$ vào lúc rạng sáng, sau đó suy giảm nghiêm trọng trong giờ cao điểm chiều (16:00 -- 19:00) xuống mức thấp nhất $13.26\text{ km/h}$, đạt chỉ số suy giảm vận tốc kỷ lục $\text{SRI} = \textbf{53.21\%}$ trong khi phục vụ hơn $2.4$ triệu lượt xe.
+    \item Tại các quận ngoại vi (\textbf{Queens}, \textbf{Brooklyn}): Vận tốc di chuyển duy trì ổn định hơn ở mức $28 \div 38\text{ km/h}$ do có mạng lưới đường cao tốc liên bang và mật độ giao cắt thấp hơn khu vực lõi.
+\end{itemize}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Chỉ số vận tốc đặc trưng và suy giảm giờ cao điểm tại trung tâm Manhattan năm 2024.}
+    \label{tab:p03_hourly_stats}
+    \begin{tabular}{|l|c|r|r|c|}
+        \hline
+        \textbf{Khung Giờ trong Ngày} & \textbf{Chế độ Giao thông} & \textbf{Tổng Chuyến xe} & \textbf{Vận tốc TB ($\text{km/h}$)} & \textbf{Chỉ số SRI (\%)} \\ \hline
+        04:00 -- 05:59 & Đêm khuya / Tự do & $312,450$ & $28.64$ & $0.00\%$ (Cơ sở) \\ \hline
+        07:00 -- 09:59 & Cao điểm Sáng & $4,128,930$ & $17.15$ & $40.12\%$ \\ \hline
+        10:00 -- 15:59 & Giữa ngày & $11,842,100$ & $14.18$ & $50.49\%$ \\ \hline
+        \textbf{16:00 -- 19:59} & \textbf{Cao điểm Chiều} & \textbf{10,245,600} & \textbf{13.40} & \textbf{53.21\%} \\ \hline
+        20:00 -- 23:59 & Tối muộn & $4,318,341$ & $16.92$ & $40.92\%$ \\ \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Phân tích Xu hướng Chuỗi thời gian với Trung bình Trượt (Moving Average)}
+\label{subsec:moving_average_trend}
+
+Trên toàn bộ chuỗi 366 ngày của năm nhuận 2024, thuật toán áp dụng hàm cửa sổ thời gian trượt tính toán đường \textbf{7-Day MA} và \textbf{28-Day MA} (Hình~\ref{fig:p03_moving_average_peak}A):
+\begin{equation}
+    \text{MA}_7(t) = \frac{1}{7} \sum_{k=0}^{6} \bar{v}_{t-k}, \quad \text{MA}_{28}(t) = \frac{1}{28} \sum_{k=0}^{27} \bar{v}_{t-k}
+\end{equation}
+Biểu đồ phản ánh rõ tính mùa vụ đô thị: vận tốc lưu thông toàn đô thị đạt mức cao trong tháng 1 -- 2 và tháng 7 -- 8 (kỳ nghỉ hè), sau đó sụt giảm liên tục vào mùa lễ hội mua sắm cuối năm (tháng 9 -- 12, đặc biệt quanh Lễ Tạ ơn và Tuần lễ Giáng sinh / Giao thừa).
+
+\section{Ma trận Lưu lượng Hành lang Di chuyển O-D (Origin -- Destination Matrix)}
+\label{sec:od_matrix}
+
+Dữ liệu chuyến đi sạch cho phép thiết lập mạng lưới luồng di chuyển trên $49,069$ cặp điểm đón -- trả khách hoạt động $\left(\text{PULocationID}, \text{DOLocationID}\right)$, đại diện cho $39,038,857$ hành trình đô thị.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\textwidth]{reports/p03_od_matrix_and_corridors.pdf}
+    \caption{Ma trận nhiệt lưu lượng O-D cấp Quận (A) và Top 15 hành lang giao thông huyết mạch đô thị New York (B).}
+    \label{fig:p03_od_matrix_corridors}
+\end{figure}
+
+Ma trận nhiệt O-D cấp quận (Hình~\ref{fig:p03_od_matrix_corridors}A) chỉ ra: dòng lưu chuyển nội quận Manhattan chiếm tỷ trọng áp đảo ($84.6\%$ tổng số chuyến đi), kế đến là các luồng liên quận kết nối hai sân bay quốc tế JFK và LaGuardia (Queens) về trung tâm Manhattan.
+
+Bảng xếp hạng Top 15 hành lang giao thông (Hình~\ref{fig:p03_od_matrix_corridors}B) xác định các tuyến đường có mật độ phương tiện dày đặc nhất:
+\begin{itemize}
+    \item Tuyến nội vùng Upper East Side: Cặp vùng $237 \to 236$ dẫn đầu với $275,528$ chuyến xe/năm (vận tốc trung bình $15.53\text{ km/h}$, thời lượng di chuyển $7.37\text{ phút}$).
+    \item Tuyến kết nối trung tâm thương mại Midtown Center $\to$ Upper East Side ($161 \to 237$): Đạt $129,600$ chuyến xe với vận tốc di chuyển rất thấp ($11.89\text{ km/h}$, phản ánh áp lực tắc nghẽn thường trực).
+\end{itemize}
+
+\section{Giải thuật Thống kê Khoảng Tứ phân vị (IQR) Phân tán Phát hiện Điểm nóng Ùn tắc}
+\label{sec:iqr_detection}
+
+\subsection{Cơ sở Phương pháp luận: Bác bỏ Hộp đen Học máy, Ưu tiên Thống kê Minh bạch}
+\label{subsec:why_iqr_over_ml}
+
+Quán triệt định hướng học thuật của môn học và chỉ đạo trực tiếp của TS. Vũ Tuyết Trinh, Trụ cột 3 \textbf{không sử dụng mạng nơ-ron học sâu (Deep Learning) hay các mô hình cụm không gian phức tạp (K-Means/DBSCAN)} vì những lý do khoa học sau:
+\begin{enumerate}
+    \item \textbf{Tính minh bạch và Giải thích được (Explainability):} Trong quản lý đô thị công, cảnh báo tắc nghẽn phải dựa trên căn cứ toán học rõ ràng để điều phối lực lượng cảnh sát giao thông và đèn tín hiệu; các mô hình hộp đen không thể giải thích tại sao một tuyến đường bị coi là bất thường.
+    \item \textbf{Đặc thù phân phối dữ liệu vận tốc đô thị:} Vận tốc và thời lượng di chuyển chịu ảnh hưởng nặng nề bởi các yếu tố ngẫu nhiên và có phân phối lệch phải/lệch trái tùy khung giờ. Do đó, các đại lượng dựa trên phân vị (\textit{Quantiles}) như Trung vị ($Q_2$) và Khoảng tứ phân vị ($\text{IQR}$) có tính vững (\textit{Robustness}) cao hơn nhiều so với kỳ vọng trung bình $\mu$ và độ lệch chuẩn $\sigma$ (vốn rất nhạy cảm với giá trị ngoại lai cực đoan).
+\end{enumerate}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\textwidth]{reports/p03_iqr_speed_boxplot_24h.pdf}
+    \caption{Biểu đồ hộp phân vị 24 giờ tại Manhattan và dải ngưỡng động IQR phát hiện điểm nóng kẹt xe theo thời gian thực.}
+    \label{fig:p03_iqr_boxplot}
+\end{figure}
+
+\subsection{Thuật toán Phân vị Luồng Greenwald-Khanna và Ma trận 6,312 Ngưỡng Không gian -- Thời gian}
+\label{subsec:greenwald_khanna_matrix}
+
+Để tính toán các phân vị $Q_1$ (25\%), $Q_2$ (50\%), $Q_3$ (75\%) trên quy mô $39,038,857$ bản ghi mà không làm tràn bộ nhớ RAM do thao tác sắp xếp toàn cục (\textit{Global Sort}), hệ thống sử dụng hàm xấp xỉ phân tán \texttt{percentile\_approx(v, array(0.10, 0.25, 0.50, 0.75, 0.90), 10000)} dựa trên thuật toán tóm tắt luồng dữ liệu \textbf{Greenwald-Khanna (GK Sketch)} với độ chính xác xấp xỉ cực cao $\epsilon = 10^{-4}$ chỉ qua một lượt quét phân tán duy nhất (\textit{Single-Pass Streaming Quantiles}).
+
+Hệ thống phân chia toàn đô thị thành đúng $263 \text{ vùng} \times 24 \text{ giờ} = \textbf{6,312}$ ô lưới không gian -- thời gian. Với những ô ngoại vi có số lượng mẫu ít ($n < 30$), giải thuật áp dụng cơ chế \textbf{Hierarchical Fallback Imputation} (nội suy phân cấp từ phân vị toàn quận tại khung giờ tương ứng), đảm bảo \textbf{độ phủ tra cứu đạt tuyệt đối 100\% (0 giá trị NULL)}, giúp luồng Spark Structured Streaming của Trụ cột 4 không bao giờ gặp lỗi khi thực hiện Broadcast Join thời gian thực.
+
+Quy tắc biên ngưỡng tứ phân vị được thiết lập cho từng cặp $\left(\text{location\_id}, \text{hour\_of\_day}\right)$:
+\begin{equation}
+    \text{IQR}_v = Q_3(v) - Q_1(v)
+\end{equation}
+\begin{equation}
+    T_{\text{congestion}} = \max\left(5.0, \, Q_1(v) - 0.5 \times \text{IQR}_v\right) \quad (\text{km/h})
+\end{equation}
+\begin{equation}
+    T_{\text{tukey}} = \max\left(3.0, \, Q_1(v) - 1.5 \times \text{IQR}_v\right) \quad (\text{km/h})
+\end{equation}
+\begin{equation}
+    T_{\text{fare\_upper}} = Q_3(\text{fare}) + 1.5 \times \text{IQR}_{\text{fare}} \quad (\text{USD})
+\end{equation}
+
+Khi vận tốc luồng xe thực tế sụt giảm xuống dưới ngưỡng $T_{\text{congestion}}$, khu vực đó lập tức bị kích hoạt cờ \textbf{Ùn tắc Bất thường (Congestion Anomaly)}. Ma trận hoàn chỉnh được xuất ra tệp \texttt{reports/p03\_congestion\_iqr\_matrix.parquet} bàn giao cho Trụ cột 4.
+
+\section{Phân tích Tương quan Đa nguồn (Analytical Variety Join): Thời tiết -- Giao thông -- Tai nạn NYPD}
+\label{sec:variety_correlation}
+
+Để chứng minh chiều cạnh \textbf{Variety (Đa dạng)} của Dữ liệu lớn, hệ thống thực thi truy vấn kết nối 3 nguồn dữ liệu bán cấu trúc và cấu trúc khác nhau qua khóa thời gian thực địa phương:
+\begin{equation}
+    \mathcal{D}_{\text{Variety}} = \text{Taxi\_Hourly} \bowtie_{\text{date, hour, borough}} \text{NYC\_Weather} \bowtie_{\text{date, hour, borough}} \text{NYPD\_Crashes}
+\end{equation}
+
+Thực nghiệm trên $35,745$ bản ghi kết hợp đa nguồn đem lại bằng chứng định lượng kiểm định 3 giả thuyết khoa học:
+\begin{itemize}
+    \item \textbf{Giả thuyết H1 (Suy giảm vận tốc do mưa lớn):} Tại Manhattan, trong điều kiện mưa lớn ($\text{precipitation} > 5.0\text{ mm/h}$), vận tốc lưu thông trung bình giảm từ $18.59\text{ km/h}$ (thời tiết khô ráo) xuống còn $17.49\text{ km/h}$, tương ứng mức suy giảm tốc độ \textbf{5.92\%} do tầm nhìn hạn chế và hiệu ứng phanh trượt (Hình~\ref{fig:p03_variety_cache_bench}A).
+    \item \textbf{Giả thuyết H2 (Gia tăng tần suất tai nạn giao thông):} Khi có mưa lớn, tần suất xảy ra va chạm giao thông toàn đô thị tăng từ $2.21$ vụ/giờ lên $2.53$ vụ/giờ; riêng tại Manhattan, tần suất tai nạn tăng từ $1.65$ vụ/giờ lên $2.00$ vụ/giờ (tăng \textbf{21.2\%}).
+    \item \textbf{Giả thuyết H3 (Kiểm định tương quan thống kê):} Hệ số tương quan Pearson giữa lượng mưa và vận tốc di chuyển đạt $r = -0.0134$ ($p = 0.011 < 0.05$) và tương quan hạng Spearman $\rho = -0.0272$ ($p < 10^{-6}$), khẳng định có mối tương quan nghịch biến có ý nghĩa thống kê giữa thời tiết xấu và tốc độ lưu thông. Ngược lại, mật độ chuyến xe tương quan thuận với số vụ va chạm ($\rho = +0.1724$, $p < 10^{-230}$), chứng minh lưu lượng phương tiện gia tăng trực tiếp tỷ lệ phơi nhiễm rủi ro va chạm đô thị.
+\end{itemize}

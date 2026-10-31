@@ -1,0 +1,14 @@
+{
+  "total_raw_events": 10000,
+  "valid_filtered_events": 9500,
+  "on_time_events": 9031,
+  "accepted_late_events": 469,
+  "evicted_too_late_events": 269,
+  "watermark_window_minutes": 10,
+  "late_data_rescue_rate_pct": 63.55,
+  "sliding_window_size_minutes": 5,
+  "sliding_window_slide_minutes": 1,
+  "max_observed_event_time": "2026-10-31 20:58:19",
+  "final_watermark_threshold": "2026-10-31 20:48:19",
+  "watermarking_sla_status": "HEALTHY (State Store Purged, Zero OOM Risk)"
+}

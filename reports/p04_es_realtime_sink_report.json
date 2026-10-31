@@ -1,0 +1,12 @@
+{
+  "es_host": "http://localhost:9200",
+  "index_name": "traffic_realtime_alerts",
+  "total_evaluated_window_slices": 4540,
+  "total_congested_alerts": 584,
+  "critical_alerts_count": 583,
+  "warning_alerts_count": 1,
+  "normal_slices_count": 3956,
+  "sync_status": "OFFLINE_SAVED",
+  "synced_documents": 0,
+  "response_message": "Elasticsearch unreachable: HTTPConnectionPool(host='localhost', port=9200): Max retries exceeded with url: / (Caused by ConnectTimeoutError(<HTTPCo. Saved to Parquet/JSON."
+}

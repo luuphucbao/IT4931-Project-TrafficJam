@@ -1,0 +1,14 @@
+{
+  "benchmark_name": "Lambda Serving Layer & Geohash Grid Latency Test",
+  "timestamp": "2026-10-31T21:40:44.058672",
+  "total_nypd_crashes_evaluated": 1921285,
+  "total_geohash_grid_clusters": 974,
+  "total_unified_zones": 263,
+  "latency_raw_gps_scan_ms": 20.31,
+  "latency_server_geohash_grid_ms": 83.9,
+  "latency_cached_serving_query_ms": 5.09,
+  "target_dashboard_sla_ms": 100.0,
+  "sla_met_sub_100ms": true,
+  "speedup_factor_vs_raw_scan": 4.0,
+  "evaluation_verdict": "EXCELLENT: Cached serving query takes 5.09ms (< 100ms SLA, 4.0x faster than raw scan)."
+}

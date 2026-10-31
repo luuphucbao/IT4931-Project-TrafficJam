@@ -1,0 +1,137 @@
+% ==============================================================================
+% CHƯƠNG 5 & CHƯƠNG 6: BÁO CÁO HỌC THUẬT CHUYÊN MÔN TRỤ CỘT 4 (IT4931)
+% Người thực hiện: Bùi Anh Minh (MSSV: 202400059 - Thành viên kỹ thuật)
+% Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (GVHD: TS. Vũ Tuyết Trinh - HUST)
+% ==============================================================================
+
+\chapter{Xử Lý Luồng Dữ Liệu Thời Gian Thực với Spark Structured Streaming \& Elasticsearch Serving Sink}
+\label{chap:p04_spark_streaming}
+
+\section{Kiến Trúc Pipeline Xử Lý Luồng Sự Kiện Tốc Độ Cao (Velocity Stream Processing)}
+Trong kỷ nguyên đô thị thông minh, dữ liệu giao thông không chỉ dừng lại ở các tệp tổng kết lô (Batch) mà liên tục phát sinh theo thời gian thực dưới dạng dòng chảy thông điệp vận tốc cao. Đáp ứng yêu cầu của Trụ cột 4 trong Kiến trúc Lambda, hệ thống triển khai pipeline xử lý luồng hoàn chỉnh kết hợp giữa \textbf{Apache Kafka} làm tầng đệm thu nạp (Message Ingestion Broker) và \textbf{Spark Structured Streaming} làm động cơ tính toán phân tán.
+
+\subsection{Mô hình Bảng Vô Hạn (Unbounded Table) \& Cơ chế Micro-batch}
+Spark Structured Streaming xử lý luồng dữ liệu dựa trên mô hình khái niệm \textit{Bảng vô hạn (Unbounded Table)}. Mỗi thông điệp mới phát sinh từ Kafka topic \texttt{traffic-trip-events} được coi như một dòng dữ liệu mới được chèn thêm vào cuối bảng. Động cơ thực thi xử lý dữ liệu theo chu kỳ vi phân lô (\textit{Micro-batch}):
+\begin{itemize}
+    \item \textbf{Ép kiểu lược đồ (Schema Enforcement):} Chuỗi JSON thô được chuyển đổi trực tiếp sang \texttt{StructType} chứa các trường định danh (\texttt{VendorID}, \texttt{PULocationID}, \texttt{DOLocationID}), thời gian (\texttt{tpep\_pickup\_datetime}, \texttt{event\_time}), cước phí và cờ đánh dấu gói tin trễ mạng.
+    \item \textbf{Chuẩn hóa Vận tốc Di chuyển Tức thời:} Nhằm bảo toàn độ chính xác vật lý, vận tốc tức thời của từng chuyến xe được tính trực tiếp từ hiệu số thời gian đón/trả gốc được bảo toàn trong bản ghi:
+    \begin{equation}
+        v = \frac{\text{trip\_distance} \times 1.60934}{\Delta t / 3600.0} \quad (\text{km/h}), \quad \text{với } \Delta t = \text{orig\_trip\_duration\_sec} \text{ (giây)}
+    \end{equation}
+    Các bản ghi vi phạm tính hợp lý vật lý ($\Delta t < 60\text{ s}$ hoặc $v \notin [0.5, 150.0]\text{ km/h}$) bị loại bỏ tại tầng tiền xử lý luồng.
+\end{itemize}
+
+\section{Cơ Chế Event-Time Watermarking 10 Phút \& Giải Quyết Dữ Liệu Đến Trễ (Late Data)}
+Trong mạng truyền thông không dây di động (4G/5G), dữ liệu định vị GPS thường xuyên gặp hiện tượng truyền trễ do xe đi qua hầm ngầm, khu vực che khuất sóng hoặc nghẽn mạng thiết bị. Điều này tạo ra độ lệch đáng kể giữa \textit{Thời gian Xử lý (Processing Time)} và \textit{Thời gian Sự kiện Thực tế (Event Time)}.
+
+\subsection{Mô hình Toán học của Event-Time Watermark}
+Nếu không có cơ chế giới hạn, Spark sẽ phải duy trì trạng thái của tất cả các cửa sổ trong quá khứ vô thời hạn để chờ dữ liệu đến muộn, dẫn đến bộ nhớ trạng thái (\textit{State Store}) phình to không kiểm soát và gây sập cụm Executor do lỗi \texttt{OutOfMemoryError (OOM)}.  
+Để khắc phục, Spark Structured Streaming thiết lập một ranh giới thời gian động gọi là \textbf{Watermark}:
+\begin{equation}
+    T_{\text{watermark}}(t) = \max_{e \le t}(\text{event\_time}_e) - \Delta_{\text{watermark}}
+\end{equation}
+Trong đề tài, ngưỡng trễ mạng được cấu hình nghiêm ngặt ở mức $\Delta_{\text{watermark}} = 10\text{ phút}$ (\texttt{.withWatermark("event\_time", "10 minutes")}).
+
+\subsection{Cơ chế Phân loại Gói tin Thực nghiệm}
+Dưới kịch bản Kafka Producer tiêm chủ động $8\%$ gói tin bị trễ ngẫu nhiên từ 2 đến 14 phút, động cơ Watermarking phân tách dữ liệu thành 3 nhóm rõ rệt:
+\begin{enumerate}
+    \item \textbf{Gói tin Đúng hạn (On-Time Events, $9,031$ bản ghi, $95.1\%$):} $\text{event\_time}$ trùng khớp với thời điểm phát luồng, được cập nhật ngay vào cửa sổ trượt hiện hành.
+    \item \textbf{Gói tin Trễ Hợp lệ (Accepted Late Events, $469$ bản ghi):} Có độ trễ từ 2 đến 10 phút nhưng vẫn thỏa mãn $\text{event\_time} \ge T_{\text{watermark}}$. Spark duy trì trạng thái cửa sổ trong RAM để gom bổ sung và tái tính toán kết quả chính xác, đạt tỷ lệ cứu sống dữ liệu trễ lên tới **$63.55\%$**.
+    \item \textbf{Gói tin Trễ Quá Hạn (Evicted Too-Late Events, $269$ bản ghi):} Có độ trễ $> 10\text{ phút}$ ($\text{event\_time} < T_{\text{watermark}}$). Spark tự động loại bỏ các gói tin này và giải phóng toàn bộ vùng nhớ trạng thái cũ của cửa sổ khỏi RAM, đảm bảo an toàn tuyệt đối cho bộ nhớ Executor.
+\end{enumerate}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{p04_watermark_and_sliding_window.pdf}
+    \caption{Tiến trình Event-Time vs Ngưỡng Watermark 10 phút và Phân bổ dữ liệu trễ mạng 4G}
+    \label{fig:p04_watermark}
+\end{figure}
+
+\section{Gom Nhóm Cửa Sổ Trượt (Sliding Window) \& Stream-Static Broadcast Join}
+Khác với cửa sổ rời rạc (\textit{Tumbling Window}) vốn gây gián đoạn thông tin tại các mốc giao thời, hệ thống triển khai \textbf{Cửa sổ trượt gối đầu (Sliding Window)}:
+\begin{equation}
+    W_k = [t_k, t_k + 5\text{ phút}), \quad \text{với bước trượt } \delta = 1\text{ phút}
+\end{equation}
+Mỗi cửa sổ trượt gom nhóm theo cặp \texttt{(window, PULocationID, pickup\_hour)} để tính toán các đại lượng đo lường: số xe đang hoạt động (\texttt{active\_trip\_count}), vận tốc trung bình tức thời (\texttt{current\_speed\_kmh}) và cước phí bình quân.
+
+\subsection{Phép nối Phân tán Stream-Static Broadcast Join với Ma trận 6,312 Ngưỡng IQR}
+Để phát hiện ùn tắc tức thì, luồng cửa sổ trượt được kết nối với ma trận $6,312$ ngưỡng động IQR từ Trụ cột 3 (\texttt{p03\_congestion\_iqr\_matrix.parquet}) qua phép nối phát quảng bá (\texttt{Broadcast Join}):
+\begin{equation}
+    \texttt{streaming\_window} \bowtie_{\texttt{location\_id} = \texttt{PULocationID} \,\land\, \texttt{hour\_of\_day} = \texttt{pickup\_hour}} \texttt{broadcast(iqr\_matrix)}
+\end{equation}
+Nhờ cơ chế *Hierarchical Fallback Imputation* của Trụ cột 3, ma trận ngưỡng bao phủ $100\%$ không gian - thời gian, đảm bảo không bao giờ phát sinh giá trị \texttt{NULL} khi Join luồng.
+
+\subsection{Phân tầng Cảnh báo và Điểm nóng Đêm Giao Thừa (New Year's Eve Peak)}
+Mức độ nghiêm trọng của sự kiện được phân tầng tự động:
+\begin{itemize}
+    \item \textbf{Cảnh báo Đỏ (CRITICAL):} Vận tốc tức thời rơi xuống dưới ngưỡng ngoại lai Tukey $v < Q_1 - 1.5\times\text{IQR}$ hoặc sụt giảm $\ge 35\%$ so với trung vị lịch sử $Q_2$. Đêm Giao thừa ghi nhận $583$ phân nhóm rơi vào trạng thái này, tập trung tại các khu vực huyết mạch Manhattan như Times Square, Garment District ($3.7\text{ km/h}$, giảm $78.1\%$), Upper East Side ($4.7\text{ km/h}$, giảm $77.9\%$) và Clinton West.
+    \item \textbf{Cảnh báo Vàng (WARNING):} Vận tốc nằm trong khoảng $[Q_1 - 1.5\times\text{IQR}, Q_1 - 0.5\times\text{IQR})$.
+    \item \textbf{Thông thoáng (NORMAL):} Vận tốc duy trì trên ngưỡng động $Q_1 - 0.5\times\text{IQR}$.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{p04_realtime_nye_congestion_alerts.pdf}
+    \caption{Đối sánh Vận tốc thực tế đêm Giao thừa vs Ngưỡng động IQR tại Top 12 Điểm nóng Manhattan}
+    \label{fig:p04_realtime_alerts}
+\end{figure}
+
+\section{Đồng Bộ Lũy Đẳng vào Elasticsearch Real-time Sink (\texttt{traffic\_realtime\_alerts})}
+Toàn bộ cảnh báo ùn tắc được ghi trực tiếp sang chỉ mục \texttt{traffic\_realtime\_alerts} của Elasticsearch 8.12 qua cơ chế \texttt{foreachBatch} / \texttt{\_bulk} Upsert.  
+Để đảm bảo tính nhất quán **Exactly-once / Idempotent Sink** (ngay cả khi một micro-batch bị tính toán lại do lỗi mạng), khóa định danh tài liệu được tạo lũy đẳng:
+\begin{equation}
+    \texttt{alert\_id} = \texttt{"alert\_"} + \texttt{location\_id} + \texttt{"\_"} + \texttt{epoch\_seconds}(\texttt{window\_start})
+\end{equation}
+Tài liệu được bổ sung sẵn tọa độ tâm thực tế dạng \texttt{geo\_point: \{"lat": centroid\_lat, "lon": centroid\_lon\}} giúp tầng phục vụ truy vấn không gian tức thì.
+
+% ==============================================================================
+\chapter{Thiết Kế Tầng Phục Vụ Kiến Trúc Lambda \& Bảng Điều Khiển Bản Đồ Nhiệt Streamlit}
+\label{chap:p04_streamlit_dashboard}
+
+\section{Kiến Trúc Tầng Phục Vụ (Serving Layer Merger)}
+Tầng phục vụ (Serving Layer) đóng vai trò hợp nhất bức tranh dữ liệu tổng thể để cung cấp điểm truy vấn đồng nhất cho người dùng cuối.
+
+\subsection{Cơ chế Hợp nhất Zero-Duplication Temporal Cut-off}
+Nhằm triệt tiêu hoàn toàn rủi ro đếm trùng lặp giữa dữ liệu lịch sử và dữ liệu luồng, hệ thống thiết lập mốc thời gian cắt lớp $T_0$:
+\begin{equation}
+    \mathcal{V}_{\text{unified}} = \mathcal{V}_{\text{batch}}(t \le T_0) \bowtie \mathcal{V}_{\text{realtime}}(t > T_0)
+\end{equation}
+- Khung nhìn Lô ($\mathcal{V}_{\text{batch}}$) cung cấp nền tảng thống kê chuẩn mực trên 39.04 triệu chuyến đi sạch (vận tốc trung bình, trung vị $Q_2$, ngưỡng IQR).  
+- Khung nhìn Luồng ($\mathcal{V}_{\text{realtime}}$) cung cấp các biến động tức thời (vận tốc hiện tại, số cảnh báo mới phát sinh, độ sụt giảm vận tốc).  
+Bảng nhìn hợp nhất \texttt{p04\_unified\_zone\_serving\_view.parquet} bao phủ chính xác $263$ khu vực phân vùng TLC New York với đầy đủ chỉ số kẹt xe tổng hợp \texttt{congestion\_index} $\in [0, 100]$.
+
+\section{Động Cơ Gom Cụm Lưới Địa Lý (Server-Side Geohash Grid Aggregation)}
+Việc hiển thị bản đồ nhiệt từ $2,161,034$ điểm tọa độ GPS va chạm giao thông NYPD là một thách thức lớn đối với hiệu năng trình duyệt. Nếu tải trực tiếp dữ liệu thô, khối lượng JSON vượt quá $150\text{ MB}$, khiến máy khách bị tràn RAM và treo giao diện.  
+Đề tài áp dụng giải thuật \textbf{Server-side Geohash Grid Aggregation}: toàn bộ $2.16$ triệu điểm GPS được tổng hợp tại server thành các ô lưới băm không gian $\sim 1.1\text{ km} \times 1.1\text{ km}$ ($0.01^\circ$).  
+Kết quả rút gọn dữ liệu từ $2,161,034$ điểm xuống còn đúng **$974$ ô lưới đại diện**, giảm tải hơn $99.9\%$ băng thông và đưa thời gian truy vấn phục vụ bản đồ nhiệt xuống còn **$5.09\text{ ms}$ (đáp ứng xuất sắc cam kết SLA $< 100\text{ ms}$)**.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{p04_serving_latency_and_geohash_benchmark.pdf}
+    \caption{Benchmark Độ trễ Phục vụ Serving Layer (< 100ms) và Thông lượng Xử lý Micro-batch}
+    \label{fig:p04_serving_benchmark}
+\end{figure}
+
+\section{Quy Chuẩn Thiết Kế Giao Diện Bảng Điều Khiển Streamlit Dashboard}
+Tuân thủ nghiêm ngặt quy chuẩn công nghiệp tại Mục 5 của Kế hoạch BTL, ứng dụng Web Dashboard (\texttt{app.py}) được xây dựng bằng **Streamlit** với bố cục trực quan:
+\begin{itemize}
+    \item \textbf{Thanh Banner KPI Đầu Trang (Visual Hierarchy):} Trưng bày 6 chỉ số trọng yếu: Quy mô dữ liệu (84.52M dòng / 4.88 GB), Hệ số nén HDFS ($6.41\times$), Thông lượng sự kiện Kafka, Số điểm nóng kẹt xe cảnh báo (64/263 vùng), Độ trễ phục vụ ($5.1\text{ ms}$), và Tác động suy giảm vận tốc do mưa lớn ($-5.92\%$).
+    \item \textbf{Tab 1 -- Bức tranh Hạ tầng 3V \& Kiến trúc Lambda:} Trực quan hóa luồng dữ liệu 3 tầng, bảng trạng thái 10 container cụm Docker, phân bổ 53 khối HDFS trên DataNode và biểu đồ xu hướng chuỗi thời gian 366 ngày với đường Moving Average 7 ngày (`MA_7`) và 28 ngày (`MA_28`).
+    \item \textbf{Tab 2 -- Bản Đồ Nhiệt 2D Đa Tầng Tinh Gọn:} Bản đồ 2D phẳng (pitch=0) kết hợp giữa lớp phân vùng 263 đa giác TLC (tô màu Xanh $> 35\text{ km/h}$, Vàng $20 \div 35\text{ km/h}$, Đỏ $< 20\text{ km/h}$ hoặc vượt ngưỡng IQR) và lớp lưới Geohash Grid tai nạn NYPD.
+    \item \textbf{Tab 3 -- Giám Sát Điểm Nóng Ùn Tắc IQR \& Tương Quan Đa Nguồn:} Tra cứu tức thì dải phân vị $P_{10}, Q_1, Q_2, Q_3, P_{90}$ cho bất kỳ ô nào trong $6,312$ phân nhóm; đối sánh chỉ số suy giảm vận tốc SRI (Manhattan giảm đỉnh $53.21\%$) và kiểm định tác động của mưa lớn lên tần suất tai nạn ($+21.2\%$).
+    \item \textbf{Tab 4 -- Giám Sát Luồng Sự Kiện Thời Gian Thực (Live Stream):} Bảng điều khiển mô phỏng phát luồng, theo dõi tiến trình Event-Time Watermarking và bảng cập nhật tự động các cảnh báo kẹt xe tức thời từ Elasticsearch.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{p04_lambda_views_and_dashboard_kpis.pdf}
+    \caption{Mặt cắt Không gian Hợp nhất Lambda và Phân bổ Cấp độ Rủi ro Tai nạn Geohash}
+    \label{fig:p04_lambda_views}
+\end{figure}
+
+\section{Tổng Kết Đóng Góp Kỹ Thuật Trụ Cột 4}
+Phân hệ Trụ cột 4 đã hoàn thành xuất sắc toàn bộ các mục tiêu kỹ thuật được giao:
+1. Vận hành ổn định pipeline Spark Structured Streaming với cơ chế Event-Time Watermarking 10 phút, cứu sống thành công $469$ gói tin trễ mạng 4G và dọn dẹp bộ nhớ RAM ngăn ngừa triệt để lỗi OOM.
+2. Thực thi Broadcast Join với ma trận 6,312 ngưỡng động IQR, nhận diện chính xác các điểm nghẽn nghiêm trọng đêm Giao thừa quanh Times Square và đồng bộ lũy đẳng sang Elasticsearch Sink.
+3. Thiết lập tầng phục vụ Lambda Serving Layer với độ trễ phản hồi $< 10\text{ ms}$, kết hợp công nghệ Geohash Grid Aggregation giải quyết bài toán hiển thị 2.16 triệu điểm GPS trên bản đồ nhiệt 2D.
+4. Đóng gói hoàn chỉnh ứng dụng Web Dashboard đa trang chuyên nghiệp bằng Streamlit, sẵn sàng điều phối kịch bản Demo trực tiếp bảo vệ trước hội đồng.

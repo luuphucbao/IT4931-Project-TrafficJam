@@ -2,29 +2,22 @@
 # -*- coding: utf-8 -*-
 """
 ==============================================================================
-PIPELINE NẠP DỮ LIỆU LÔ LÊN HỒ DỮ LIỆU HDFS PHÂN VÙNG THEO THÁNG (COMMIT #5)
+PIPELINE NẠP DỮ LIỆU LÔ LÊN HỒ DỮ LIỆU HDFS PHÂN VÙNG THEO THÁNG (COMMIT #11)
 ==============================================================================
 Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
 Đề tài: Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi
         & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực
-Trụ cột 1: Hạ tầng & Thu thập Dữ liệu (Lưu Phúc Bảo - MSSV: 202416131)
+Trụ cột 1: Hạ tầng & Thu thập Dữ liệu (Lưu Phúc Bảo - MSSV: 202416131 | Commit #11)
 ==============================================================================
-Mục tiêu kỹ thuật:
-  1. Xây dựng cấu trúc phân cấp Data Lake chuẩn trên HDFS:
-     /bigdata/traffic/raw/
-     ├── taxi/year=2024/month=01/yellow_tripdata_2024-01.parquet
-     ├── ...
-     ├── taxi/year=2024/month=12/yellow_tripdata_2024-12.parquet
-     ├── nypd_crashes/NYPD_Crash_Data.parquet
-     ├── dimensions/taxi_zone_lookup.csv
-     ├── geojson/taxi_zones.geojson
-     └── weather/nyc_weather_2024_full.json
-  2. Giải quyết HDFS Small Files Problem:
-     - Phân vùng theo tháng (month=01..12), kích thước tệp 47.65 - 61.37 MB.
-     - Tuyệt đối không chia theo ngày (day=DD) để tránh bùng nổ metadata NameNode.
-     - Hỗ trợ tùy chọn --coalesce-128mb gộp 2 tháng liền kề (~110 MB sát Block 128MB).
-  3. Đa cơ chế nạp (Docker container bind-mount / WebHDFS REST API / CLI / Dry-Run).
-  4. Hậu kiểm dung lượng, số khối block (Replication=2) và tính toàn vẹn (fsck).
+Mục tiêu kỹ thuật & Cấu trúc Data Lake trên HDFS:
+  /bigdata/traffic/raw/
+  ├── taxi/year=2024/month=01..12/yellow_tripdata_2024-MM.parquet  (12 blocks / 24 physical)
+  ├── benchmark_csv/year=2024/month=01..12/yellow_tripdata_2024-MM.csv (37 blocks / 74 physical)
+  ├── nypd_crashes/NYPD_Crash_Data.parquet (1 block / 2 physical)
+  ├── dimensions/taxi_zone_lookup.csv (1 block / 2 physical)
+  ├── geojson/taxi_zones.geojson (1 block / 2 physical)
+  └── weather/nyc_weather_2024_full.json (1 block / 2 physical)
+  ==> Tổng cộng 28 tệp tĩnh: 53 logical blocks / 106 physical blocks (Replication = 2).
 ==============================================================================
 """
 
@@ -32,6 +25,7 @@ import os
 import sys
 import json
 import time
+import math
 import shutil
 import argparse
 import subprocess
@@ -84,9 +78,11 @@ def resolve_local_and_docker_paths(custom_data_dir: Optional[str] = None) -> Tup
     return local_raw, local_stream, docker_raw
 
 
-def get_dataset_manifest(local_raw_dir: str, docker_raw_dir: str, hdfs_root: str) -> List[Dict]:
+def get_dataset_manifest(local_raw_dir: str, docker_raw_dir: str, hdfs_root: str,
+                         include_benchmark_csv: bool = True) -> List[Dict]:
     """
-    Xây dựng danh mục 16 tệp dữ liệu cần nạp vào HDFS với đầy đủ đường dẫn nguồn & đích.
+    Xây dựng danh mục các tệp dữ liệu cần nạp vào HDFS với đầy đủ đường dẫn nguồn & đích.
+    Bao gồm 16 tệp cơ sở (12 Parquet + 4 Aux) và tùy chọn 12 tệp Raw CSV đối chứng benchmark.
     """
     manifest = []
 
@@ -95,13 +91,14 @@ def get_dataset_manifest(local_raw_dir: str, docker_raw_dir: str, hdfs_root: str
         m_str = f"{m:02d}"
         filename = f"yellow_tripdata_2024-{m_str}.parquet"
         manifest.append({
-            "category": "Taxi Yellow 2024",
+            "category": "Taxi Parquet",
             "filename": filename,
             "local_path": os.path.join(local_raw_dir, filename),
             "docker_path": f"{docker_raw_dir}/{filename}",
             "hdfs_dir": f"{hdfs_root}/taxi/year=2024/month={m_str}",
             "hdfs_path": f"{hdfs_root}/taxi/year=2024/month={m_str}/{filename}",
             "is_taxi": True,
+            "is_csv": False,
             "month": m
         })
 
@@ -114,6 +111,7 @@ def get_dataset_manifest(local_raw_dir: str, docker_raw_dir: str, hdfs_root: str
         "hdfs_dir": f"{hdfs_root}/nypd_crashes",
         "hdfs_path": f"{hdfs_root}/nypd_crashes/NYPD_Crash_Data.parquet",
         "is_taxi": False,
+        "is_csv": False,
         "month": None
     })
 
@@ -126,6 +124,7 @@ def get_dataset_manifest(local_raw_dir: str, docker_raw_dir: str, hdfs_root: str
         "hdfs_dir": f"{hdfs_root}/dimensions",
         "hdfs_path": f"{hdfs_root}/dimensions/taxi_zone_lookup.csv",
         "is_taxi": False,
+        "is_csv": False,
         "month": None
     })
 
@@ -138,6 +137,7 @@ def get_dataset_manifest(local_raw_dir: str, docker_raw_dir: str, hdfs_root: str
         "hdfs_dir": f"{hdfs_root}/geojson",
         "hdfs_path": f"{hdfs_root}/geojson/taxi_zones.geojson",
         "is_taxi": False,
+        "is_csv": False,
         "month": None
     })
 
@@ -150,8 +150,34 @@ def get_dataset_manifest(local_raw_dir: str, docker_raw_dir: str, hdfs_root: str
         "hdfs_dir": f"{hdfs_root}/weather",
         "hdfs_path": f"{hdfs_root}/weather/nyc_weather_2024_full.json",
         "is_taxi": False,
+        "is_csv": False,
         "month": None
     })
+
+    # 6. 12 tệp Raw CSV Đối chứng Benchmark (Tùy chọn phục vụ đối chiếu thực nghiệm I/O)
+    if include_benchmark_csv:
+        for m in range(1, 13):
+            m_str = f"{m:02d}"
+            csv_name = f"yellow_tripdata_2024-{m_str}.csv"
+            loc_path = os.path.join(local_raw_dir, csv_name)
+            doc_path = f"{docker_raw_dir}/{csv_name}"
+            if not os.path.exists(loc_path):
+                alt_loc = os.path.join(local_raw_dir, "csv", csv_name)
+                if os.path.exists(alt_loc):
+                    loc_path = alt_loc
+                    doc_path = f"{docker_raw_dir}/csv/{csv_name}"
+
+            manifest.append({
+                "category": "Benchmark CSV",
+                "filename": csv_name,
+                "local_path": loc_path,
+                "docker_path": doc_path,
+                "hdfs_dir": f"{hdfs_root}/benchmark_csv/year=2024/month={m_str}",
+                "hdfs_path": f"{hdfs_root}/benchmark_csv/year=2024/month={m_str}/{csv_name}",
+                "is_taxi": False,
+                "is_csv": True,
+                "month": m
+            })
 
     return manifest
 
@@ -176,50 +202,85 @@ def run_cmd_in_namenode(cmd_args: List[str], container_name: str = "namenode") -
 
 
 def execute_dry_run(manifest: List[Dict], coalesce_128mb: bool = False):
-    """Mô phỏng kế hoạch nạp HDFS mà không cần cluster hoạt động thực tế."""
-    print("=" * 100)
-    print("      KẾ HOẠCH NẠP HỒ DỮ LIỆU HDFS PHÂN TÁN (DRY-RUN / SIMULATION MODE)")
+    """Mô phỏng kế hoạch nạp HDFS và phân tích cấu trúc khối (Blocks) chi tiết."""
+    print("=" * 104)
+    print("      KẾ HOẠCH NẠP HỒ DỮ LIỆU HDFS PHÂN TÁN (DRY-RUN / SIMULATION MODE - COMMIT #11)")
     print("      Chiến lược phân vùng: HDFS Monthly Partitioning (Chống HDFS Small Files Problem)")
     print(f"      Khối chuẩn HDFS (Block Size): {HDFS_BLOCK_SIZE_BYTES // (1024 * 1024)} MB | Hệ số nhân bản: {HDFS_DEFAULT_REPLICATION}")
-    print("=" * 100)
+    print("=" * 104)
 
     total_size_mb = 0.0
     total_files = 0
+    total_logical_blocks = 0
     missing_files = []
 
-    print(f"{'STT':<4} | {'Hạng mục':<15} | {'Tên tệp':<32} | {'Dung lượng':<10} | {'Đích đến trên HDFS':<35}")
-    print("-" * 100)
+    cat_stats = {
+        "Taxi Parquet": {"files": 0, "size_mb": 0.0, "blocks": 0},
+        "Benchmark CSV": {"files": 0, "size_mb": 0.0, "blocks": 0},
+        "Auxiliary": {"files": 0, "size_mb": 0.0, "blocks": 0}
+    }
+
+    print(f"{'STT':<4} | {'Hạng mục':<15} | {'Tên tệp':<30} | {'Dung lượng':<10} | {'Khối HDFS':<9} | {'Đích đến trên HDFS':<30}")
+    print("-" * 104)
 
     for idx, item in enumerate(manifest, 1):
         fpath = item["local_path"]
+        cat = item["category"]
         if os.path.exists(fpath):
-            size_mb = os.path.getsize(fpath) / (1024 * 1024)
+            fsize_bytes = os.path.getsize(fpath)
+            size_mb = fsize_bytes / (1024 * 1024)
+            blocks = max(1, math.ceil(fsize_bytes / HDFS_BLOCK_SIZE_BYTES))
             total_size_mb += size_mb
             total_files += 1
+            total_logical_blocks += blocks
             status_size = f"{size_mb:6.2f} MB"
+            status_block = f"{blocks} block" if blocks == 1 else f"{blocks} blocks"
+
+            stat_key = "Taxi Parquet" if cat == "Taxi Parquet" else ("Benchmark CSV" if cat == "Benchmark CSV" else "Auxiliary")
+            cat_stats[stat_key]["files"] += 1
+            cat_stats[stat_key]["size_mb"] += size_mb
+            cat_stats[stat_key]["blocks"] += blocks
         else:
             status_size = "MISSING"
+            status_block = "0 block"
             missing_files.append(item["filename"])
 
-        print(f"{idx:<4} | {item['category']:<15} | {item['filename']:<32} | {status_size:<10} | {item['hdfs_path']:<35}")
+        print(f"{idx:<4} | {cat:<15} | {item['filename']:<30} | {status_size:<10} | {status_block:<9} | {item['hdfs_path']:<30}")
 
-    print("-" * 100)
+    print("-" * 104)
     print(f"Tổng số tệp hợp lệ: {total_files}/{len(manifest)} tệp | Tổng dung lượng nạp: {total_size_mb:.2f} MB (~{total_size_mb / 1024:.2f} GB)")
-    print(f"Tổng dung lượng vật lý chiếm dụng trên HDFS (x{HDFS_DEFAULT_REPLICATION} replica): {total_size_mb * HDFS_DEFAULT_REPLICATION:.2f} MB")
+    print(f"Tổng số khối HDFS Blocks (128MB): {total_logical_blocks} khối logic -> {total_logical_blocks * HDFS_DEFAULT_REPLICATION} khối vật lý (Replication={HDFS_DEFAULT_REPLICATION})")
 
     if missing_files:
         print(f"\n[CẢNH BÁO] Phát hiện {len(missing_files)} tệp còn thiếu ở máy cục bộ: {missing_files}")
     else:
-        print("\n[XÁC NHẬN] Toàn bộ 16 tệp dữ liệu đã sẵn sàng trên đĩa cục bộ.")
+        print(f"\n[XÁC NHẬN] Toàn bộ {total_files} tệp dữ liệu đã sẵn sàng trên đĩa cục bộ.")
 
-    print("\n[PHÂN TÍCH TỐI ƯU HÓA HẠ TẦNG HDFS]:")
-    print("  1. Phân vùng theo tháng (year=2024/month=MM): Mỗi tệp Parquet đạt 47.65 MB - 61.37 MB.")
-    print("     -> 12 tệp chỉ tiêu tốn đúng 12 blocks (x2 replica = 24 blocks) trên NameNode.")
-    print("  2. Nếu phân vùng sai lầm theo ngày (day=DD):")
-    print("     -> 366 ngày sẽ sinh ra 366 tệp nhỏ (~1.8 MB/tệp) và 732 blocks, làm suy giảm nghiêm trọng bộ nhớ heap của NameNode.")
+    print("\n" + "=" * 104)
+    print("                   ĐỐI SÁNH CƠ CẤU LƯU TRỮ VÀ KHỐI DỮ LIỆU TRÊN HDFS")
+    print("=" * 104)
+    print(f"{'Nhóm dữ liệu':<25} | {'Số tệp':<8} | {'Dung lượng':<12} | {'Logical Blocks':<16} | {'Physical Blocks (Rep=2)':<22}")
+    print("-" * 104)
+    pq_s = cat_stats["Taxi Parquet"]
+    csv_s = cat_stats["Benchmark CSV"]
+    aux_s = cat_stats["Auxiliary"]
+    print(f"{'12 Tệp Taxi Parquet Snappy':<25} | {pq_s['files']:<8} | {pq_s['size_mb']:>8.2f} MB   | {pq_s['blocks']:>10} blocks  | {pq_s['blocks']*2:>14} blocks")
+    print(f"{'04 Tệp Phụ trợ (NYPD,GIS)':<25} | {aux_s['files']:<8} | {aux_s['size_mb']:>8.2f} MB   | {aux_s['blocks']:>10} blocks  | {aux_s['blocks']*2:>14} blocks")
+    if csv_s['files'] > 0:
+        print(f"{'12 Tệp Taxi Raw CSV (Đối chứng)':<25} | {csv_s['files']:<8} | {csv_s['size_mb']:>8.2f} MB   | {csv_s['blocks']:>10} blocks  | {csv_s['blocks']*2:>14} blocks")
+    print("-" * 104)
+    print(f"{'TỔNG TOÀN BỘ DATA LAKE':<25} | {total_files:<8} | {total_size_mb:>8.2f} MB   | {total_logical_blocks:>10} blocks  | {total_logical_blocks*2:>14} blocks")
+    print("=" * 104)
+
+    print("\n[BẢN CHẤT GIẢI PHÁP HDFS SMALL FILES PROBLEM]:")
+    print("  1. Phân vùng Taxi Parquet theo tháng (12 tệp): Chiếm đúng 12 blocks logic (24 blocks vật lý).")
+    print("  2. Nếu chia sai lầm theo ngày (366 ngày): Sẽ sinh ra 366 tệp nhỏ (~1.8 MB/tệp) và 732 blocks vật lý,")
+    print("     gây lãng phí bộ nhớ Heap của NameNode và làm chậm truy vấn Spark do chi phí giao tiếp RPC mở/đóng tệp.")
+    print("  3. 12 tệp Raw CSV chiếm tới 37 blocks logic (74 blocks vật lý) do kích thước tệp lớn (306 - 395 MB/tệp),")
+    print("     minh chứng rõ rệt lợi thế giảm tải siêu dữ liệu (Metadata Overhead) của định dạng Parquet nén Snappy.")
     if coalesce_128mb:
-        print("  3. Chế độ --coalesce-128mb: Gộp 2 tháng liền kề (Q1..Q6) -> Mỗi khối đạt ~110 MB tiệm cận hoàn hảo Block 128MB.")
-    print("=" * 100)
+        print("  4. Chế độ --coalesce-128mb: Gộp 2 tháng liền kề (Q1..Q6) -> Mỗi khối đạt ~110 MB tiệm cận tối ưu Block 128MB.")
+    print("=" * 104)
 
 
 def ingest_via_docker_namenode(manifest: List[Dict], container_name: str = "namenode",
@@ -257,7 +318,6 @@ def ingest_via_docker_namenode(manifest: List[Dict], container_name: str = "name
 
     # 3. Nạp từng tệp dữ liệu vào HDFS
     print(f"\n[Bước 2/4] Nạp dữ liệu lô từ /opt/data/01_raw lên HDFS Data Lake...")
-    put_flag = "-f" if overwrite else ""
     start_total_time = time.time()
     uploaded_count = 0
 
@@ -282,7 +342,7 @@ def ingest_via_docker_namenode(manifest: List[Dict], container_name: str = "name
         t0 = time.time()
         print(f"  [{idx:02d}/{len(manifest):02d}] Đang nạp: {filename} -> {hdfs_dst} ...", end="", flush=True)
 
-        put_cmd = ["hdfs", "dfs", "-put", "-f", docker_src, hdfs_dst]
+        put_cmd = ["hdfs", "dfs", "-put", "-f" if overwrite else "-n", docker_src, hdfs_dst]
         ret_put, out_put, err_put = run_cmd_in_namenode(put_cmd, container_name)
         elapsed = time.time() - t0
 
@@ -310,7 +370,7 @@ def verify_hdfs_storage(container_name: str = "namenode") -> bool:
     print("      [Bước 3/4] THẨM ĐỊNH PHÂN VÙNG VÀ DUNG LƯỢNG HDFS (hdfs dfs -du -h)")
     print("=" * 100)
 
-    # 1. Kiểm tra 12 phân vùng Taxi
+    # 1. Kiểm tra 12 phân vùng Taxi Parquet
     print("==> Danh sách 12 phân vùng Taxi 2024 (/bigdata/traffic/raw/taxi/year=2024/):")
     ret_du, out_du, _ = run_cmd_in_namenode(["hdfs", "dfs", "-du", "-h", "/bigdata/traffic/raw/taxi/year=2024"], container_name)
     if ret_du == 0 and out_du.strip():
@@ -319,14 +379,21 @@ def verify_hdfs_storage(container_name: str = "namenode") -> bool:
     else:
         print("    [!] Chưa tìm thấy phân vùng taxi hoặc đường dẫn trống.")
 
-    # 2. Kiểm tra các thư mục thành phần khác
+    # 2. Kiểm tra phân vùng CSV Benchmark nếu có
+    print("\n==> Danh sách phân vùng CSV Benchmark (/bigdata/traffic/raw/benchmark_csv/year=2024/):")
+    ret_du_csv, out_du_csv, _ = run_cmd_in_namenode(["hdfs", "dfs", "-du", "-h", "/bigdata/traffic/raw/benchmark_csv/year=2024"], container_name)
+    if ret_du_csv == 0 and out_du_csv.strip():
+        for line in out_du_csv.strip().splitlines():
+            print(f"    {line}")
+
+    # 3. Kiểm tra các thư mục thành phần khác
     print("\n==> Tổng quan toàn bộ Hồ Dữ liệu (/bigdata/traffic/raw):")
     ret_du_all, out_du_all, _ = run_cmd_in_namenode(["hdfs", "dfs", "-du", "-h", "/bigdata/traffic/raw"], container_name)
     if ret_du_all == 0 and out_du_all.strip():
         for line in out_du_all.strip().splitlines():
             print(f"    {line}")
 
-    # 3. Chạy fsck kiểm tra tính toàn vẹn các khối block
+    # 4. Chạy fsck kiểm tra tính toàn vẹn các khối block
     print("\n" + "=" * 100)
     print("      [Bước 4/4] KIỂM TRA SỨC KHỎE KHỐI DỮ LIỆU & REPLICATION (hdfs fsck)")
     print("=" * 100)
@@ -356,20 +423,22 @@ def verify_hdfs_storage(container_name: str = "namenode") -> bool:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Pipeline nạp dữ liệu lô lên Hồ Dữ liệu HDFS phân vùng theo tháng (IT4931 Trụ cột 1 - Commit #5)"
+        description="Pipeline nạp dữ liệu lô lên Hồ Dữ liệu HDFS phân vùng theo tháng (IT4931 Trụ cột 1 - Commit #11)"
     )
     parser.add_argument("--mode", choices=["auto", "docker", "dry-run", "verify"], default="auto",
                         help="Chế độ thực thi: 'auto' (tự phát hiện Docker), 'docker' (chạy qua NameNode), 'dry-run' (mô phỏng), 'verify' (chỉ kiểm tra)")
     parser.add_argument("--container", default="namenode", help="Tên container NameNode (mặc định: 'namenode')")
     parser.add_argument("--hdfs-root", default=HDFS_DEFAULT_ROOT, help=f"Đường dẫn gốc trên HDFS (mặc định: '{HDFS_DEFAULT_ROOT}')")
     parser.add_argument("--data-dir", default=None, help="Đường dẫn thư mục chứa dữ liệu cục bộ (nếu tùy chỉnh)")
+    parser.add_argument("--skip-benchmark-csv", action="store_true", help="Bỏ qua 12 tệp Raw CSV đối chứng (chỉ nạp 16 tệp Parquet/JSON)")
     parser.add_argument("--coalesce-128mb", action="store_true", help="Gợi ý gộp 2 tháng liền kề tiệm cận khối 128MB HDFS")
     parser.add_argument("--no-overwrite", action="store_true", help="Không ghi đè nếu tệp đã tồn tại trên HDFS")
 
     args = parser.parse_args()
 
     local_raw_dir, local_stream_dir, docker_raw_dir = resolve_local_and_docker_paths(args.data_dir)
-    manifest = get_dataset_manifest(local_raw_dir, docker_raw_dir, args.hdfs_root)
+    include_csv = not args.skip_benchmark_csv
+    manifest = get_dataset_manifest(local_raw_dir, docker_raw_dir, args.hdfs_root, include_benchmark_csv=include_csv)
 
     if args.mode == "dry-run":
         execute_dry_run(manifest, coalesce_128mb=args.coalesce_128mb)

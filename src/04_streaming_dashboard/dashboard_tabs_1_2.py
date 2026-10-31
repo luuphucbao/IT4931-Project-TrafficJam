@@ -83,14 +83,26 @@ def render_tab1_infrastructure_3v(data: Dict[str, Any]):
             st.markdown("#### :material/trending_up: Xu Hướng Vận Tốc Chuỗi Thời Gian 366 Ngày (Năm Nhuận 2024)")
             st.caption("Đường trung bình trượt 7 ngày (MA_7) và 28 ngày (MA_28) tính bằng Spark SQL Window Functions qua 12 tháng.")
             
-            # Chuẩn bị dữ liệu hiển thị biểu đồ
-            chart_data = ts_df[["date_str", "daily_mean_speed_kmh", "ma_7_days", "ma_28_days"]].copy()
+            # Chuẩn bị dữ liệu hiển thị biểu đồ linh hoạt với tên cột thực tế
+            speed_col = "daily_speed_kmh" if "daily_speed_kmh" in ts_df.columns else ("daily_mean_speed_kmh" if "daily_mean_speed_kmh" in ts_df.columns else None)
+            ma7_col = "ma_7_speed_kmh" if "ma_7_speed_kmh" in ts_df.columns else ("ma_7_days" if "ma_7_days" in ts_df.columns else None)
+            ma28_col = "ma_28_speed_kmh" if "ma_28_speed_kmh" in ts_df.columns else ("ma_28_days" if "ma_28_days" in ts_df.columns else None)
+            
+            cols_to_use = ["date_str"]
+            rename_map = {}
+            if speed_col:
+                cols_to_use.append(speed_col)
+                rename_map[speed_col] = "Vận tốc ngày (km/h)"
+            if ma7_col:
+                cols_to_use.append(ma7_col)
+                rename_map[ma7_col] = "MA 7 ngày (km/h)"
+            if ma28_col:
+                cols_to_use.append(ma28_col)
+                rename_map[ma28_col] = "MA 28 ngày (km/h)"
+                
+            chart_data = ts_df[cols_to_use].copy()
             chart_data.set_index("date_str", inplace=True)
-            chart_data.rename(columns={
-                "daily_mean_speed_kmh": "Vận tốc ngày (km/h)",
-                "ma_7_days": "MA 7 ngày (km/h)",
-                "ma_28_days": "MA 28 ngày (km/h)"
-            }, inplace=True)
+            chart_data.rename(columns=rename_map, inplace=True)
             
             st.line_chart(chart_data)
 
@@ -226,13 +238,19 @@ def render_tab2_geospatial_heatmap(data: Dict[str, Any]):
             st.markdown("#### :material/alt_route: Top 10 Hành Lang Giao Thông Huyết Mạch (Ma trận O-D)")
             od_df = data.get("od_corridors", pd.DataFrame())
             if not od_df.empty and "trip_count" in od_df.columns:
-                top_od = od_df[["PULocationID", "DOLocationID", "trip_count", "mean_speed_kmh", "mean_duration_min"]].head(10)
+                pu_col = "pu_location_id" if "pu_location_id" in od_df.columns else "PULocationID"
+                do_col = "do_location_id" if "do_location_id" in od_df.columns else "DOLocationID"
+                speed_col = "avg_speed_kmh" if "avg_speed_kmh" in od_df.columns else "mean_speed_kmh"
+                dur_col = "avg_duration_min" if "avg_duration_min" in od_df.columns else "mean_duration_min"
+                
+                cols_present = [c for c in [pu_col, do_col, "trip_count", speed_col, dur_col] if c in od_df.columns]
+                top_od = od_df[cols_present].head(10).copy()
                 top_od.rename(columns={
-                    "PULocationID": "Điểm đi",
-                    "DOLocationID": "Điểm đến",
+                    pu_col: "Điểm đi",
+                    do_col: "Điểm đến",
                     "trip_count": "Lưu lượng chuyến",
-                    "mean_speed_kmh": "Vận tốc TB (km/h)",
-                    "mean_duration_min": "Thời lượng (phút)"
+                    speed_col: "Vận tốc TB (km/h)",
+                    dur_col: "Thời lượng (phút)"
                 }, inplace=True)
                 st.dataframe(top_od, hide_index=True)
             else:

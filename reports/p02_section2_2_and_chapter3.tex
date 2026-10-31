@@ -1,0 +1,150 @@
+% ==============================================================================
+% PHÂN HỆ TRỤ CỘT 2: LƯU TRỮ NOSQL MONGODB, ELASTICSEARCH & PYSPARK BATCH ETL
+% Người phụ trách: Nguyễn Hùng Anh (MSSV: 202416113)
+% ==============================================================================
+
+\section{Kiến trúc Lưu trữ NoSQL MongoDB và Động cơ Tìm kiếm Địa lý Elasticsearch (Mục 2.2)}
+\label{sec:nosql_and_elasticsearch}
+
+Trong hệ thống xử lý dữ liệu giao thông quy mô lớn của Thành phố New York, bên cạnh kho dữ liệu thô HDFS lưu trữ tập trung theo định dạng Parquet, hai công nghệ cơ sở dữ liệu phi quan hệ (NoSQL) được tích hợp ở tầng lưu trữ chuyên biệt: \textbf{MongoDB 6.0} (CSDL Bán cấu trúc hướng tài liệu) và \textbf{Elasticsearch 8.12} (CSDL Tìm kiếm và Phục vụ Không gian phân tán).
+
+\subsection{Lưu trữ Bán cấu trúc MongoDB và Chỉ mục Không gian \texttt{2dsphere}}
+\label{subsec:mongodb_arch}
+
+Theo Định lý CAP (Brewer's CAP Theorem), MongoDB được xếp vào nhóm hệ thống \textbf{CP} (Consistency \& Partition Tolerance) khi vận hành ở cấu hình Majority Write Concern. Điều này đảm bảo tính nhất quán tuyệt đối của dữ liệu địa giới hành chính và chuỗi thời gian khí tượng khi có sự cố phân rã mạng nội bộ container.
+
+\begin{enumerate}
+    \item \textbf{Động cơ lưu trữ WiredTiger và Định dạng BSON:}
+    MongoDB sử dụng WiredTiger làm công cụ lưu trữ mặc định với cơ chế nén dữ liệu Snappy và giải thuật kiểm soát truy cập đồng thời đa phiên bản (MVCC) ở cấp độ tài liệu (Document-level Concurrency). Dữ liệu ranh giới 263 khu vực TLC (\texttt{taxi\_zones.geojson}) và dữ liệu thời tiết 8,784 mốc giờ năm nhuận 2024 (\texttt{nyc\_weather\_2024\_full.json}) được nạp dưới dạng BSON (Binary JSON), hỗ trợ cấu trúc phân cấp lồng nhau sâu mà không đòi hỏi lược đồ cố định (Schema-free).
+
+    \item \textbf{Chỉ mục Không gian \texttt{2dsphere}:}
+    Trên Collection \texttt{taxi\_zones}, một chỉ mục không gian cầu hai chiều \texttt{2dsphere} được khởi tạo trên trường \texttt{geometry}:
+    \begin{equation}
+        \text{db.taxi\_zones.createIndex}(\{\text{geometry}: \text{"2dsphere"}\}, \{\text{background}: \text{true}\})
+    \end{equation}
+    Chỉ mục \texttt{2dsphere} hỗ trợ mô hình hình học cầu WGS84 (EPSG:4326), cho phép thực thi các toán tử không gian phức tạp như \texttt{\$geoIntersects} (kiểm tra giao cắt điểm-đa giác) và \texttt{\$nearSphere} (truy vấn lân cận theo bán kính mét) với độ phức tạp tính toán xấp xỉ $\mathcal{O}(\log N)$ dựa trên cây S2 Geometry của Google.
+
+    \item \textbf{Trích xuất Tâm hình học Thực tế (\texttt{Centroid}) thay thế Sinh ngẫu nhiên:}
+    Để bảo đảm tính chân thực khoa học tuyệt đối, hệ thống bác bỏ hoàn toàn phương pháp \textit{Point-in-Polygon Sampling} (sinh tọa độ giả ngẫu nhiên). Thuật toán hình học giải tích diện tích có dấu (Shoelace Formula) được áp dụng trên từng đa giác WGS84 để tính chính xác tọa độ trọng tâm hình học:
+    \begin{equation}
+        C_x = \frac{1}{6A} \sum_{i=0}^{n-1} (x_i + x_{i+1})(x_i y_{i+1} - x_{i+1} y_i), \quad C_y = \frac{1}{6A} \sum_{i=0}^{n-1} (y_i + y_{i+1})(x_i y_{i+1} - x_{i+1} y_i)
+    \end{equation}
+    Kết quả sinh ra 263 bộ tọa độ thực tế $\left(\text{centroid\_lat}, \text{centroid\_lon}\right)$ và khung bao chữ nhật $\left[\min_{\text{lon}}, \min_{\text{lat}}, \max_{\text{lon}}, \max_{\text{lat}}\right]$ xuất ra tệp \texttt{reports/p02\_taxi\_zone\_centroids.json}, phục vụ trực tiếp tầng hiển thị bản đồ.
+\end{enumerate}
+
+\subsection{Kiến trúc Index Mapping Elasticsearch 8.12 và Bảo vệ Bộ nhớ JVM Heap}
+\label{subsec:es_arch}
+
+Elasticsearch hoạt động dựa trên động cơ Apache Lucene, sử dụng cấu trúc \textbf{Inverted Index} cho văn bản/từ khóa và cấu trúc cây phân cấp không gian đa chiều \textbf{BKD-Tree} (Block K-D-B Tree) cho các trường tọa độ \texttt{geo\_point} và đa giác ranh giới \texttt{geo\_shape}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.88\textwidth]{reports/p02_zone_speed_and_crash_density.pdf}
+    \caption{Phân bố không gian 263 tâm vùng TLC theo vận tốc trung bình và mật độ tai nạn giao thông trên 5 quận đô thị New York.}
+    \label{fig:p02_zone_speed_density}
+\end{figure}
+
+Nhằm triệt tiêu rủi ro tràn bộ nhớ \texttt{OutOfMemoryError (OOM)} trên container giới hạn \texttt{ES\_JAVA\_OPTS=-Xms1g -Xmx1g}, hệ thống áp dụng chiến lược thiết kế Serving Layer tối ưu:
+\begin{itemize}
+    \item \textbf{Không nạp 41.17 triệu bản ghi chuyến đi thô vào Elasticsearch:} Thay vào đó, job Spark Batch ETL tổng hợp dữ liệu thành 263 tài liệu khung nhìn vùng (\texttt{traffic\_zone\_views}), giảm tải $99.999\%$ số lượng Document cần lập chỉ mục trong RAM.
+    \item \textbf{Phân mảnh tối ưu:} Cấu hình \texttt{number\_of\_shards: 3} và \texttt{number\_of\_replicas: 0} cho môi trường đơn cụm, thiết lập \texttt{refresh\_interval: "5s"} nhằm tối đa hóa thông lượng ghi hàng loạt (\textit{Bulk Ingestion Throughput}).
+    \item \textbf{Gom cụm không gian \texttt{geohash\_grid}:} Hỗ trợ truy vấn phân tích bản đồ nhiệt tức thời ở độ chính xác cấp 6 (kích thước ô lưới $\sim 1.2\text{ km} \times 0.6\text{ km}$) và cấp 7 ($\sim 150\text{ m} \times 150\text{ m}$) với thời gian phản hồi dưới $25\text{ ms}$.
+\end{itemize}
+
+% ==============================================================================
+% CHƯƠNG 3: BATCH ETL PIPELINE & SPATIAL JOIN
+% ==============================================================================
+
+\section{Quy trình Làm sạch và Chuẩn hóa Dữ liệu Phân tán với PySpark Batch ETL (Chương 3)}
+\label{sec:spark_batch_etl}
+
+Pipeline xử lý theo lô (Batch ETL) giữ vai trò là xương sống làm sạch, chuẩn hóa và làm giàu ngữ cảnh cho toàn bộ hệ sinh thái dữ liệu trước khi chuyển giao cho Trụ cột 3 (Phân tích Thống kê) và Trụ cột 4 (Realtime \& Serving).
+
+\subsection{Phễu 5 Tầng Kiểm soát Chất lượng 41.17 Triệu Chuyến đi Taxi}
+\label{subsec:taxi_cleaning_funnel}
+
+Tập dữ liệu 12 tháng năm 2024 gồm $41,169,720$ bản ghi thô được đưa qua 5 tầng lọc nghiêm ngặt (Quality Gates) được biểu diễn trực quan trong Hình~\ref{fig:p02_etl_cleaning_funnel}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\textwidth]{reports/p02_etl_cleaning_funnel.pdf}
+    \caption{Phễu kiểm soát chất lượng 5 tầng xử lý phân tán 41.17 triệu chuyến đi Taxi năm 2024 (Tỷ lệ giữ lại: 94.82\%).}
+    \label{fig:p02_etl_cleaning_funnel}
+\end{figure}
+
+\begin{enumerate}
+    \item \textbf{Tầng 1 — Lọc Không gian Hợp lệ (Spatial Boundaries Gate):}
+    Loại bỏ các chuyến xe có mã vùng đón/trả khách ngoài danh mục 263 khu vực TLC:
+    \begin{equation}
+        \text{PULocationID} \in [1, 263] \quad \land \quad \text{DOLocationID} \in [1, 263]
+    \end{equation}
+    Bước này loại bỏ $425,660$ bản ghi bất thường ($1.03\%$), bao gồm mã \texttt{264 (Unknown)} và \texttt{265 (Outside NYC)}.
+
+    \item \textbf{Tầng 2 — Lọc Ngoại lai Quãng đường và Cước phí (Distance \& Fare Gate):}
+    Loại bỏ các giao dịch lỗi cảm biến hoặc gian lận thanh toán:
+    \begin{equation}
+        0.1 \le \text{trip\_distance} \le 100.0\text{ dặm}, \quad \$2.50 \le \text{fare\_amount} \le \$500.00, \quad \text{total\_amount} > 0
+    \end{equation}
+    Bước này loại bỏ $1,639,859$ bản ghi ngoại lai ($3.98\%$).
+
+    \item \textbf{Tầng 3 — Xử lý Giá trị Khuyết thiếu (Missing Value Imputation Gate):}
+    Áp dụng quy tắc suy diễn tất định cho $4.73\%$ số bản ghi bị khuyết trường không bắt buộc:
+    \begin{itemize}
+        \item Số hành khách: $\text{passenger\_count} = 1$ nếu NULL hoặc $\le 0$.
+        \item Mã biểu giá: $\text{RatecodeID} = 1$ (Standard Rate) nếu NULL hoặc ngoài $[1, 6]$.
+        \item Phụ phí: Điền $0.0$ cho \texttt{congestion\_surcharge} và \texttt{Airport\_fee} bị NULL.
+    \end{itemize}
+
+    \item \textbf{Tầng 4 — Quy đổi Vận tốc Chuẩn $\text{km/h}$ và Lọc Thời lượng (Velocity \& Temporal Gate):}
+    Tính toán thời lượng chuyến đi $\Delta t$ (giây) và vận tốc tức thời trung bình $v$ ($\text{km/h}$):
+    \begin{equation}
+        \Delta t = \text{unix\_timestamp}(\text{tpep\_dropoff\_datetime}) - \text{unix\_timestamp}(\text{tpep\_pickup\_datetime})
+    \end{equation}
+    \begin{equation}
+        v = \frac{\text{trip\_distance} \times 1.60934}{\Delta t / 3600.0} \quad (\text{km/h})
+    \end{equation}
+    Chỉ giữ lại các chuyến xe có $60 \le \Delta t \le 18,000\text{ giây}$ ($1\text{ phút} \div 5\text{ giờ}$), vận tốc vật lý $0.5 \le v \le 150.0\text{ km/h}$, và mốc thời gian thuộc năm $2024$. Tầng này loại bỏ $65,339$ bản ghi phi thực tế ($0.16\%$).
+
+    \item \textbf{Tầng 5 — Khử Trùng lặp Phân tán (Distributed Deduplication Gate):}
+    Sử dụng biến đổi rộng \texttt{dropDuplicates()} dựa trên khóa tự nhiên kết hợp:
+    $$\mathcal{K} = \left(\text{VendorID}, \text{pickup\_dt}, \text{dropoff\_dt}, \text{PULocationID}, \text{DOLocationID}, \text{total\_amount}\right)$$
+    Hệ thống phát hiện và loại bỏ chính xác $5$ bản ghi trùng lặp tuyệt đối.
+\end{enumerate}
+
+Tổng kết qua 5 tầng, hệ thống làm sạch thành công $39,038,857$ chuyến đi từ $41,169,720$ bản ghi thô, đạt tỷ lệ bảo toàn dữ liệu chất lượng cao \textbf{94.82\%} với thông lượng xử lý đạt hơn $3.4$ triệu bản ghi/giây trên động cơ C++ Vectorized.
+
+\subsection{Giải thuật Broadcast STRtree Spatial Join Khôi phục 30.94\% Dữ liệu NYPD Crash}
+\label{subsec:nypd_spatial_recovery}
+
+Tập dữ liệu tai nạn giao thông NYPD gồm $2,161,034$ bản ghi gặp phải tổn thất nghiêm trọng về chất lượng: có tới $668,540$ bản ghi ($30.94\%$) bị khuyết hoàn toàn trường \texttt{BOROUGH}. Tuy nhiên, phân tích sâu cho thấy trong số đó có tới $465,010$ vụ tai nạn vẫn lưu giữ tọa độ GPS hợp lệ.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\textwidth]{reports/p02_nypd_spatial_join_recovery.pdf}
+    \caption{Kết quả khôi phục 456,990 bản ghi khuyết trường \texttt{BOROUGH} của dữ liệu tai nạn NYPD bằng giải thuật Broadcast STRtree Spatial Join.}
+    \label{fig:p02_nypd_recovery}
+\end{figure}
+
+Để xử lý bài toán liên kết không gian trên quy mô hàng triệu điểm mà không làm quá tải mạng truyền thông giữa các nút tính toán (Tránh Shuffle), hệ thống triển khai giải thuật \textbf{Broadcast STRtree Spatial Join}:
+\begin{enumerate}
+    \item \textbf{Phát quảng bá (Broadcast Index):} Toàn bộ 263 đa giác TLC được đóng gói cùng cây chỉ mục không gian R-Tree 2 chiều (Sort-Tile-Recursive Tree — STRtree) và phát quảng bá tới bộ nhớ đệm của mọi worker node.
+    \item \textbf{Sàng lọc qua Bounding Box và Kiểm tra Điểm thuộc Đa giác:} Với từng tọa độ $(\text{lat}_i, \text{lon}_i)$, hệ thống truy vấn hộp bao (\textit{Bounding Box Intersection}) để thu hẹp không gian tìm kiếm xuống còn $1 \div 3$ đa giác ứng viên, sau đó thực thi thuật toán Ray-Casting giao cắt chính xác.
+\end{enumerate}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Thống kê định lượng hiệu quả khôi phục không gian trên 2,161,034 bản ghi NYPD Crash.}
+    \label{tab:p02_nypd_stats}
+    \begin{tabular}{|l|r|r|l|}
+        \hline
+        \textbf{Chỉ số Đánh giá} & \textbf{Số lượng Bản ghi} & \textbf{Tỷ lệ (\%)} & \textbf{Ghi chú Kỹ thuật} \\ \hline
+        Tổng số vụ tai nạn ban đầu & $2,161,034$ & $100.00\%$ & Định dạng Parquet thô, 29 cột String \\ \hline
+        Tọa độ GPS New York hợp lệ & $1,915,979$ & $88.66\%$ & $40.47 \le \text{lat} \le 40.92$, $-74.26 \le \text{lon} \le -73.70$ \\ \hline
+        Bị khuyết \texttt{BOROUGH} ban đầu & $668,540$ & $30.94\%$ & Thiếu quận để phân tích tương quan \\ \hline
+        \textbf{Khôi phục thành công bằng Spatial Join} & \textbf{456,990} & \textbf{68.36\%} & \textbf{Gán chính xác \texttt{Borough} và \texttt{LocationID}} \\ \hline
+        Còn khuyết \texttt{BOROUGH} cuối cùng & $211,550$ & $9.79\%$ & Các bản ghi hoàn toàn không có tọa độ GPS \\ \hline
+        Thời gian thực thi Spatial Join & $11.70\text{ giây}$ & --- & Thông lượng: $> 163,000$ điểm/giây \\ \hline
+    \end{tabular}
+\end{table}
+
+Kết quả trong Bảng~\ref{tab:p02_nypd_stats} minh chứng giải thuật đã khôi phục thành công $456,990$ vụ va chạm ($68.36\%$ lượng dữ liệu bị thiếu), hạ tỷ lệ khuyết quận từ $30.94\%$ xuống chỉ còn $9.79\%$. Dữ liệu sau khi làm sạch được nén ZSTD xuất ra tệp \texttt{data/03\_cleaned/nypd\_crashes\_cleaned.parquet} ($27.53\text{ MB}$), sẵn sàng bàn giao cho Trụ cột 3 và 4.

@@ -1,0 +1,196 @@
+{
+  "traffic_zone_views": {
+    "settings": {
+      "number_of_shards": 3,
+      "number_of_replicas": 0,
+      "refresh_interval": "5s",
+      "mapping": {
+        "total_fields": {
+          "limit": 200
+        }
+      }
+    },
+    "mappings": {
+      "properties": {
+        "location_id": {
+          "type": "integer"
+        },
+        "borough": {
+          "type": "keyword"
+        },
+        "zone_name": {
+          "type": "text",
+          "fields": {
+            "keyword": {
+              "type": "keyword",
+              "ignore_above": 256
+            }
+          }
+        },
+        "service_zone": {
+          "type": "keyword"
+        },
+        "centroid": {
+          "type": "geo_point"
+        },
+        "boundary": {
+          "type": "geo_shape"
+        },
+        "total_trips": {
+          "type": "long"
+        },
+        "avg_speed_kmh": {
+          "type": "float"
+        },
+        "avg_fare_usd": {
+          "type": "float"
+        },
+        "avg_trip_distance_km": {
+          "type": "float"
+        },
+        "avg_duration_min": {
+          "type": "float"
+        },
+        "crash_count": {
+          "type": "integer"
+        },
+        "total_injured": {
+          "type": "integer"
+        },
+        "congestion_level": {
+          "type": "keyword"
+        },
+        "last_updated": {
+          "type": "date",
+          "format": "yyyy-MM-dd HH:mm:ss||strict_date_optional_time||epoch_millis"
+        }
+      }
+    }
+  },
+  "nypd_crashes": {
+    "settings": {
+      "number_of_shards": 3,
+      "number_of_replicas": 0,
+      "refresh_interval": "5s",
+      "mapping": {
+        "total_fields": {
+          "limit": 200
+        }
+      }
+    },
+    "mappings": {
+      "properties": {
+        "collision_id": {
+          "type": "keyword"
+        },
+        "crash_datetime": {
+          "type": "date",
+          "format": "yyyy-MM-dd HH:mm:ss||strict_date_optional_time||epoch_millis"
+        },
+        "crash_date": {
+          "type": "keyword"
+        },
+        "crash_time": {
+          "type": "keyword"
+        },
+        "hour_of_day": {
+          "type": "integer"
+        },
+        "borough": {
+          "type": "keyword"
+        },
+        "location_id": {
+          "type": "integer"
+        },
+        "zone_name": {
+          "type": "keyword"
+        },
+        "location": {
+          "type": "geo_point"
+        },
+        "on_street_name": {
+          "type": "text"
+        },
+        "cross_street_name": {
+          "type": "text"
+        },
+        "persons_injured": {
+          "type": "integer"
+        },
+        "persons_killed": {
+          "type": "integer"
+        },
+        "contributing_factor": {
+          "type": "keyword"
+        },
+        "vehicle_type": {
+          "type": "keyword"
+        }
+      }
+    }
+  },
+  "traffic_realtime_alerts": {
+    "settings": {
+      "number_of_shards": 3,
+      "number_of_replicas": 0,
+      "refresh_interval": "5s",
+      "mapping": {
+        "total_fields": {
+          "limit": 200
+        }
+      }
+    },
+    "mappings": {
+      "properties": {
+        "alert_id": {
+          "type": "keyword"
+        },
+        "window_start": {
+          "type": "date",
+          "format": "yyyy-MM-dd HH:mm:ss||strict_date_optional_time||epoch_millis"
+        },
+        "window_end": {
+          "type": "date",
+          "format": "yyyy-MM-dd HH:mm:ss||strict_date_optional_time||epoch_millis"
+        },
+        "location_id": {
+          "type": "integer"
+        },
+        "borough": {
+          "type": "keyword"
+        },
+        "zone_name": {
+          "type": "keyword"
+        },
+        "centroid": {
+          "type": "geo_point"
+        },
+        "current_speed_kmh": {
+          "type": "float"
+        },
+        "q1_speed_kmh": {
+          "type": "float"
+        },
+        "iqr_speed_kmh": {
+          "type": "float"
+        },
+        "congestion_threshold_kmh": {
+          "type": "float"
+        },
+        "trip_count_window": {
+          "type": "integer"
+        },
+        "is_congested": {
+          "type": "boolean"
+        },
+        "severity_score": {
+          "type": "float"
+        },
+        "alert_created_at": {
+          "type": "date",
+          "format": "yyyy-MM-dd HH:mm:ss||strict_date_optional_time||epoch_millis"
+        }
+      }
+    }
+  }
+}

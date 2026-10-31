@@ -1,0 +1,28 @@
+{
+  "dataset_name": "NYPD Motor Vehicle Collisions (2012-2024)",
+  "pipeline_engine": "Vectorized STRtree C++ / Shapely 2.0 Spatial Join",
+  "timestamp_utc": "2026-10-31T13:43:45Z",
+  "summary": {
+    "total_raw_crashes": 2161034,
+    "valid_gps_coordinates": 1915979,
+    "invalid_or_missing_gps": 245055,
+    "matched_to_tlc_zones": 1907362,
+    "crashes_with_location_id": 1907362,
+    "initially_missing_borough": 668540,
+    "initially_missing_borough_pct": 30.94,
+    "recovered_borough_count": 456990,
+    "recovered_borough_pct_of_missing": 68.36,
+    "remaining_missing_borough": 211550,
+    "remaining_missing_borough_pct": 9.79,
+    "total_processing_time_sec": 20.74,
+    "throughput_crashes_per_sec": 104184.1
+  },
+  "borough_distribution": {
+    "BROOKLYN": 595835,
+    "QUEENS": 552693,
+    "MANHATTAN": 412399,
+    "BRONX": 293122,
+    "nan": 211550,
+    "STATEN ISLAND": 95435
+  }
+}

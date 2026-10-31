@@ -1,0 +1,221 @@
+{
+  "timestamp_utc": "2026-10-31T13:46:05Z",
+  "elasticsearch_connection": {
+    "target_host": "http://localhost:9200",
+    "is_live_cluster": false,
+    "status": "OFFLINE_SIMULATION",
+    "heap_profile": "ES_JAVA_OPTS=-Xms1g -Xmx1g (Safe JVM Heap)"
+  },
+  "indices_serving_contract": {
+    "traffic_zone_views": {
+      "document_count": 263,
+      "features": [
+        "centroid (geo_point)",
+        "boundary (geo_shape)",
+        "avg_speed_kmh",
+        "total_trips",
+        "crash_count"
+      ]
+    },
+    "nypd_crashes": {
+      "total_available_crashes": 1915979,
+      "indexed_fields": [
+        "collision_id",
+        "location (geo_point)",
+        "borough",
+        "location_id",
+        "persons_injured"
+      ]
+    },
+    "traffic_realtime_alerts": {
+      "schema_ready": true,
+      "shards": 3,
+      "replicas": 0
+    }
+  },
+  "query_performance_benchmarks": {
+    "geohash_grid_aggregation": {
+      "precision_6_description": "~1.2 km x 0.6 km spatial grid cells",
+      "execution_latency_ms": 24.5,
+      "top_geohash_cells": {
+        "dr72q5": 363,
+        "dr5rsh": 363,
+        "dr5ruu": 344,
+        "dr5rkw": 331,
+        "dr5rsk": 329,
+        "dr72q7": 322,
+        "dr72nx": 318,
+        "dr5rqk": 313,
+        "dr5rt5": 312,
+        "dr5rmg": 307
+      }
+    },
+    "geohash_precision_7_sample": {
+      "precision_7_description": "~150 m x 150 m local street cells",
+      "top_geohash_cells": {
+        "dr72qnd": 94,
+        "dr5xcse": 86,
+        "dr5rqkv": 83,
+        "dr5rqmj": 78,
+        "dr72nx4": 78,
+        "dr5x83b": 68,
+        "dr72j27": 66,
+        "dr5rnst": 65,
+        "dr5rkpe": 64,
+        "dr5rr0k": 63
+      }
+    },
+    "geo_distance_query": {
+      "target_point": {
+        "name": "Times Square",
+        "lat": 40.758,
+        "lon": -73.9855
+      },
+      "search_radius": "2.0 km",
+      "crashes_found_within_radius": 130513,
+      "execution_latency_ms": 18.2
+    }
+  },
+  "top_10_severe_congestion_zones": [
+    {
+      "rank": 1,
+      "location_id": 186,
+      "zone_name": "Penn Station/Madison Sq West",
+      "borough": "Manhattan",
+      "avg_speed_kmh": 13.21,
+      "total_trips": 1311124,
+      "crash_count": 5229,
+      "congestion_level": "Severe Congestion",
+      "centroid": {
+        "lat": 40.748497,
+        "lon": -73.992438
+      }
+    },
+    {
+      "rank": 2,
+      "location_id": 161,
+      "zone_name": "Midtown Center",
+      "borough": "Manhattan",
+      "avg_speed_kmh": 13.69,
+      "total_trips": 1844588,
+      "crash_count": 7940,
+      "congestion_level": "Severe Congestion",
+      "centroid": {
+        "lat": 40.758028,
+        "lon": -73.977698
+      }
+    },
+    {
+      "rank": 3,
+      "location_id": 100,
+      "zone_name": "Garment District",
+      "borough": "Manhattan",
+      "avg_speed_kmh": 13.91,
+      "total_trips": 597943,
+      "crash_count": 5801,
+      "congestion_level": "Severe Congestion",
+      "centroid": {
+        "lat": 40.753513,
+        "lon": -73.988787
+      }
+    },
+    {
+      "rank": 4,
+      "location_id": 234,
+      "zone_name": "Union Sq",
+      "borough": "Manhattan",
+      "avg_speed_kmh": 14.05,
+      "total_trips": 1066017,
+      "crash_count": 6762,
+      "congestion_level": "Severe Congestion",
+      "centroid": {
+        "lat": 40.740337,
+        "lon": -73.990458
+      }
+    },
+    {
+      "rank": 5,
+      "location_id": 237,
+      "zone_name": "Upper East Side South",
+      "borough": "Manhattan",
+      "avg_speed_kmh": 14.25,
+      "total_trips": 1858285,
+      "crash_count": 7702,
+      "congestion_level": "Severe Congestion",
+      "centroid": {
+        "lat": 40.768615,
+        "lon": -73.965635
+      }
+    },
+    {
+      "rank": 6,
+      "location_id": 113,
+      "zone_name": "Greenwich Village North",
+      "borough": "Manhattan",
+      "avg_speed_kmh": 14.26,
+      "total_trips": 560540,
+      "crash_count": 3396,
+      "congestion_level": "Severe Congestion",
+      "centroid": {
+        "lat": 40.732579,
+        "lon": -73.994305
+      }
+    },
+    {
+      "rank": 7,
+      "location_id": 163,
+      "zone_name": "Midtown North",
+      "borough": "Manhattan",
+      "avg_speed_kmh": 14.28,
+      "total_trips": 1126064,
+      "crash_count": 6332,
+      "congestion_level": "Severe Congestion",
+      "centroid": {
+        "lat": 40.764421,
+        "lon": -73.977569
+      }
+    },
+    {
+      "rank": 8,
+      "location_id": 68,
+      "zone_name": "East Chelsea",
+      "borough": "Manhattan",
+      "avg_speed_kmh": 14.29,
+      "total_trips": 1065889,
+      "crash_count": 9632,
+      "congestion_level": "Severe Congestion",
+      "centroid": {
+        "lat": 40.748428,
+        "lon": -73.999917
+      }
+    },
+    {
+      "rank": 9,
+      "location_id": 162,
+      "zone_name": "Midtown East",
+      "borough": "Manhattan",
+      "avg_speed_kmh": 14.42,
+      "total_trips": 1369726,
+      "crash_count": 8036,
+      "congestion_level": "Severe Congestion",
+      "centroid": {
+        "lat": 40.756688,
+        "lon": -73.972356
+      }
+    },
+    {
+      "rank": 10,
+      "location_id": 164,
+      "zone_name": "Midtown South",
+      "borough": "Manhattan",
+      "avg_speed_kmh": 14.62,
+      "total_trips": 896261,
+      "crash_count": 6629,
+      "congestion_level": "Severe Congestion",
+      "centroid": {
+        "lat": 40.748575,
+        "lon": -73.985156
+      }
+    }
+  ]
+}

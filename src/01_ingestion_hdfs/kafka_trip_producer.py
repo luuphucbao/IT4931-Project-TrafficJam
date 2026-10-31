@@ -126,6 +126,15 @@ def enrich_event_with_simulated_delay(record: Dict[str, Any], late_prob: float =
     # Nhân bản để không ảnh hưởng dữ liệu gốc
     payload = dict(record)
 
+    # Tính và bảo toàn thời lượng chuyến xe gốc (giây) phục vụ tính vận tốc chính xác
+    try:
+        p_dt = datetime.strptime(record["tpep_pickup_datetime"], "%Y-%m-%d %H:%M:%S")
+        d_dt = datetime.strptime(record["tpep_dropoff_datetime"], "%Y-%m-%d %H:%M:%S")
+        orig_dur = max(0.0, (d_dt - p_dt).total_seconds())
+    except Exception:
+        orig_dur = 0.0
+    payload["orig_trip_duration_sec"] = orig_dur
+
     # Thêm các trường metadata cho streaming pipeline
     payload["event_time"] = event_time.strftime("%Y-%m-%d %H:%M:%S")
     payload["is_simulated_late"] = is_late

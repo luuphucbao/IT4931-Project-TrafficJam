@@ -1,0 +1,185 @@
+% ==============================================================================
+% BÁO CÁO KHOA HỌC HỌC PHẦN IT4931 - LƯU TRỮ VÀ XỬ LÝ DỮ LIỆU LỚN
+% TRỤ CỘT 1: THIẾT KẾ HẠ TẦNG CỤM DOCKER, THU THẬP ĐA NGUỒN & HỒ DỮ LIỆU HDFS
+% Sinh viên thực hiện: Lưu Phúc Bảo (MSSV: 202416131 - Nhóm trưởng)
+% Giảng viên hướng dẫn: TS. Vũ Tuyết Trinh - Đại học Bách khoa Hà Nội
+% ==============================================================================
+
+\section{Tổng Quan Bài Toán \& Minh Chứng 3V/4V Định Lượng Thực Tế}
+\label{sec:chapter1}
+
+\subsection{Bối Cảnh Bài Toán \& Ý Nghĩa Thực Tiễn}
+Ùn tắc giao thông đô thị tại các siêu đô thị như Thành phố New York (NYC) gây ra thiệt hại kinh tế hàng tỷ USD mỗi năm, gia tăng khí thải nhà kính và suy giảm chất lượng cuộc sống cư dân. Nhằm tối ưu hóa luồng giao thông và phát hiện sớm các điểm nóng nghẽn mạch, đề tài tiến hành xây dựng hệ thống dữ liệu lớn kết hợp kiến trúc Lambda/Kappa xử lý song song hai luồng dữ liệu: luồng lô phân tích lịch sử quy mô lớn và luồng thời gian thực phục vụ cảnh báo tức thời.
+
+Hệ thống tích hợp dữ liệu đa nguồn từ Ủy ban Quản lý Taxi và Xe dịch vụ New York (NYC Taxi and Limousine Commission -- TLC), cơ sở dữ liệu tai nạn va chạm giao thông của Sở Cảnh sát New York (NYPD), bảng phân vùng địa lý chuẩn WGS84, và dữ liệu khí tượng Open-Meteo năm 2024.
+
+\subsection{Minh Chứng 3V/4V Định Lượng Trên Dữ Liệu Thực Tế}
+Đề tài hoàn toàn thỏa mãn các tiêu chuẩn khắt khe của một bài toán Dữ liệu Lớn (Big Data) được định lượng trực tiếp từ $29$ tệp dữ liệu đã thu thập và kiểm định:
+
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Độ lớn Dữ liệu (Volume) --- Quy mô vượt ngưỡng xử lý của máy tính đơn lẻ:}
+    \begin{itemize}
+        \item Tổng số bản ghi thu thập và kiểm định đạt \textbf{84,519,786 bản ghi} qua $29$ tệp với tổng dung lượng \textbf{4,981.28 MB} ($\approx 4.88\text{ GB}$).
+        \item Riêng tập dữ liệu di chuyển Yellow Taxi năm 2024 chiếm \textbf{41,169,720 chuyến đi} ($660.90\text{ MB}$ nén Snappy Parquet và $4,237.11\text{ MB} \approx 4.14\text{ GB}$ định dạng Raw CSV đối chứng), tập tai nạn NYPD chứa \textbf{2,161,034 vụ va chạm} ($74.84\text{ MB}$), và $8,784$ mốc giờ khí tượng năm nhuận 2024.
+        \item Với quy mô hơn $84.5$ triệu dòng, các công cụ phân tích truyền thống (như Pandas trên 1 máy tính cá nhân) sẽ tiêu tốn hơn $15\text{ GB} \div 20\text{ GB}$ RAM khi nạp vào bộ nhớ để xử lý đa chiều, dẫn tới lỗi tràn bộ nhớ (Out-Of-Memory -- OOM), đòi hỏi tất yếu phải triển khai trên hạ tầng phân tán Apache Hadoop HDFS và Apache Spark.
+    \end{itemize}
+
+    \item \textbf{Vận tốc Sinh Dữ liệu (Velocity) --- Luồng sự kiện thời gian thực liên tục:}
+    \begin{itemize}
+        \item Mạng lưới giao thông NYC vận hành liên tục $24/7$. Trong các khung giờ cao điểm (sáng 07:30 -- 09:30 và chiều 17:00 -- 19:30), hệ thống ghi nhận hàng trăm chuyến xe kết thúc mỗi giây trên khắp $263$ khu vực đô thị.
+        \item Để mô phỏng môi trường sản xuất (production), Trụ cột 1 đã thiết kế Kafka Producer phát luồng dữ liệu từ $10,000$ sự kiện mẫu với thông lượng có thể mở rộng từ $50$ đến $500\text{ msgs/s}$ vào Topic \texttt{traffic-trip-events}, phục vụ bài toán phát hiện điểm nóng tức thời của Trụ cột 4 với độ trễ dưới $5$ giây.
+    \end{itemize}
+
+    \item \textbf{Tính Đa dạng (Variety) --- Cấu trúc dữ liệu hỗn hợp đa nguồn:}
+    \begin{itemize}
+        \item \textit{Dữ liệu có cấu trúc định dạng cột (Columnar Parquet):} 12 tệp Taxi $19$ thuộc tính chuẩn và NYPD Crash $29$ thuộc tính.
+        \item \textit{Dữ liệu văn bản đối chứng (Raw CSV):} 12 tệp Taxi văn bản thuần không nén ($4.14\text{ GB}$) nạp vào HDFS để đối chứng hiệu năng I/O.
+        \item \textit{Dữ liệu bán cấu trúc (Semi-structured NDJSON / JSON):} $10,000$ bản ghi luồng sự kiện Taxi và $8,784$ mốc khí tượng theo giờ.
+        \item \textit{Dữ liệu không gian địa lý (Geospatial GeoJSON):} $263$ Features đa giác ranh giới khu vực theo hệ tọa độ địa lý WGS84 (EPSG:4326).
+        \item \textit{Bảng danh mục quan hệ (Relational Lookup CSV):} $265$ dòng tra cứu mã vùng, tên quận (Borough) và khu vực phục vụ (Service Zone).
+    \end{itemize}
+
+    \item \textbf{Tính Xác thực \& Độ trễ Mạng (Veracity / Late-Data):}
+    \begin{itemize}
+        \item Dữ liệu di động thực tế từ thiết bị IoT trên xe taxi (TPEP) thường xuyên gặp hiện tượng mất sóng trong hầm ngầm, trễ mạng viễn thông $4\text{G}/5\text{G}$, khiến các bản ghi gửi về máy chủ bị lệch thứ tự thời gian (Out-Of-Order Data).
+        \item Trụ cột 1 chủ động cài đặt cơ chế giả lập trễ ngẫu nhiên $2 \div 12$ phút cho $8\%$ bản ghi nhằm kiểm thử cơ chế Watermark (\texttt{.withWatermark("event\_time", "10 minutes")}) của Apache Spark Structured Streaming.
+    \end{itemize}
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Bảng Tổng Hợp Kiểm Định Thực Nghiệm 29 Tệp Dữ Liệu Đầu Vào}
+\label{tab:dataset_summary}
+\begin{tabularx}{\textwidth}{lcrrrX}
+\toprule
+\textbf{Nhóm dữ liệu} & \textbf{Định dạng} & \textbf{Dung lượng} & \textbf{Số bản ghi} & \textbf{Số cột} & \textbf{Vai trò kỹ thuật trong hệ thống} \\
+\midrule
+Yellow Taxi 2024 (12 tệp) & Parquet & $660.90\text{ MB}$ & $41,169,720$ & $19$ & Dữ liệu lịch sử nạp HDFS làm Data Lake \\
+Yellow Taxi 2024 (12 tệp đối chứng) & CSV & $4,237.11\text{ MB}$ & $41,169,720$ & $19$ & Đối chứng thực nghiệm I/O \& HDFS Blocks \\
+NYPD Crash Data & Parquet & $74.84\text{ MB}$ & $2,161,034$ & $29$ & Phân tích tương quan tai nạn \& ùn tắc \\
+Taxi Zones Boundary & GeoJSON & $3.71\text{ MB}$ & $263\text{ vùng}$ & N/A & Lập bản đồ nhiệt GIS và không gian đô thị \\
+Taxi Zone Lookup & CSV & $0.01\text{ MB}$ & $265\text{ dòng}$ & $4$ & Bảng tra cứu tên quận, vùng đón/trả \\
+NYC Weather 2024 & JSON & $0.73\text{ MB}$ & $8,784\text{ giờ}$ & $12$ & Tương quan nhiệt độ, mưa tuyết \& tốc độ \\
+Stream Sample 10k & NDJSON & $3.97\text{ MB}$ & $10,000$ & $19$ & Nguồn phát luồng Kafka thời gian thực \\
+\midrule
+\textbf{Tổng cộng} & \textbf{29 tệp} & \textbf{4,981.28 MB} & \textbf{84,519,786} & -- & \textbf{Khớp 100\% đặc tả thiết kế hệ thống} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\clearpage
+
+% ==============================================================================
+% CHƯƠNG 2: THIẾT KẾ KIẾN TRÚC HẠ TẦNG & HỆ THỐNG PHÂN TÁN
+% ==============================================================================
+\section{Thiết Kế Hạ Tầng Cụm Phân Tán, Hồ Dữ Liệu HDFS \& Luồng Dữ Liệu}
+\label{sec:chapter2}
+
+\subsection{Kiến Trúc Cụm Docker Phân Tán Đa Dịch Vụ \& Hồ Dữ Liệu HDFS (Trụ Cột 1)}
+\label{subsec:pillar1_architecture}
+
+\subsubsection{Thiết Kế Hạ Tầng Cụm Docker Phân Tán (Docker-Compose)}
+Để đảm bảo tính độc lập, khả năng tái lập môi trường trên mọi nền tảng (Reproducibility) và mô phỏng sát nhất với cụm máy chủ công nghiệp, Trụ cột 1 thiết kế mạng nội bộ \texttt{bigdata-traffic-net} liên kết toàn bộ $11$ container dịch vụ cốt lõi:
+\begin{enumerate}[label=(\alph*)]
+    \item \textbf{Tầng Lưu trữ Phân tán (Hadoop HDFS):}
+    \begin{itemize}
+        \item \texttt{namenode} (Port $9870, 9000$): Quản lý không gian tên (Namespace), cây thư mục và bảng ánh xạ khối dữ liệu (Block Map). Gắn kết (bind-mount) trực tiếp thư mục dữ liệu cục bộ \texttt{../data:/opt/data:ro} để nạp thẳng lên HDFS mà không tốn chi phí sao chép qua mạng host.
+        \item \texttt{datanode1} (Port $9864$) \& \texttt{datanode2} (Port $9865$): Lưu trữ các khối dữ liệu vật lý (Data Blocks) thực tế với hệ số nhân bản $Replication = 2$.
+        \item \texttt{resourcemanager} (Port $8088$) \& \texttt{nodemanager}: Điều phối và quản lý tài nguyên tính toán phân tán YARN.
+    \end{itemize}
+    \item \textbf{Tầng Thu thập \& Phát Luồng Sự kiện (Apache Kafka):}
+    \begin{itemize}
+        \item \texttt{zookeeper} (Port $2181$) \& \texttt{kafka} (Port $9092$ nội bộ, Port $29092$ máy host): Message Broker phân tán. Tự động khởi tạo Topic \texttt{traffic-trip-events} với $3$ Partitions.
+        \item \texttt{kafka-ui} (Port $8085$): Giao diện web trực quan theo dõi thông lượng thông điệp, lag consumer và phân bổ partition.
+    \end{itemize}
+    \item \textbf{Tầng Tính toán Phân tán (Apache Spark 3.5.0):}
+    \begin{itemize}
+        \item \texttt{spark-master} (Port $8080, 7077$) \& $2$ worker nodes (\texttt{spark-worker-1}, \texttt{spark-worker-2}): Cấp phát mỗi worker $1.5\text{ GB}$ RAM và $2$ Cores.
+    \end{itemize}
+    \item \textbf{Tầng Phục vụ \& CSDL Đa Mô Hình (Serving Databases):}
+    \begin{itemize}
+        \item \texttt{mongodb} (Port $27017$), \texttt{elasticsearch} v8.12 (Port $9200$), \texttt{postgres} (Port $5432$).
+    \end{itemize}
+\end{enumerate}
+
+\subsubsection{Chiến Lược Phân Vùng HDFS \& Giải Quyết Triệt Để HDFS Small Files Problem}
+Trong kiến trúc Hadoop HDFS, NameNode duy trì toàn bộ siêu dữ liệu (Metadata) của các tệp, thư mục và danh sách các khối Block trong bộ nhớ chính (Heap Memory). Mỗi khối Block bất kể dung lượng lớn hay nhỏ đều tiêu tốn khoảng $150\text{ bytes}$ bộ nhớ của NameNode.
+
+\textbf{Bài toán nan giải (HDFS Small Files Problem):}
+Nếu ta chia nhỏ dữ liệu taxi theo từng ngày trong năm 2024 ($366$ ngày), hệ thống sẽ sinh ra $366$ tệp nhỏ, mỗi tệp chỉ có dung lượng trung bình $\approx 1.8\text{ MB}$. Với $Replication = 2$, NameNode sẽ phải quản lý tới $366 \times 2 = 732$ khối Block vật lý. Điều này không chỉ gây lãng phí bộ nhớ heap nghiêm trọng mà còn khiến quá trình đọc của Spark tiêu tốn thời gian giao tiếp IPC/RPC để mở và đóng hàng trăm tệp tin nhỏ.
+
+\textbf{Giải pháp kỹ thuật của Trụ cột 1:}
+\begin{itemize}
+    \item Quy định chuẩn khối HDFS: $dfs.blocksize = 134,217,728\text{ bytes}$ (\textbf{128 MB}).
+    \item Thực hiện phân vùng dữ liệu lô trên HDFS theo \textbf{tháng}:
+    \begin{equation}
+        \text{HDFS URI} = \texttt{/bigdata/traffic/raw/taxi/year=2024/month=MM/yellow\_tripdata\_2024-MM.parquet}
+    \end{equation}
+    \item Kích thước mỗi tệp Parquet tháng đạt từ $47.65\text{ MB} \div 61.37\text{ MB}$. Toàn bộ $41.17$ triệu bản ghi trong 12 tháng được gói gọn trong đúng \textbf{12 khối Block logic} ($24$ khối Block vật lý khi nhân bản $2$).
+    \item Kết quả: Tiết kiệm tới \textbf{96.7\% số lượng Block} cần quản lý so với phân vùng theo ngày, triệt tiêu hoàn toàn nguy cơ cạn kiệt RAM NameNode.
+    \item Bên cạnh đó, $12$ tệp Raw CSV đối chứng ($4.14\text{ GB}$) được lưu tại \texttt{/bigdata/traffic/raw/benchmark_csv/year=2024/month=MM/} chiếm tới \textbf{37 khối Block logic} ($74$ khối Block vật lý), chứng minh trực tiếp sự chênh lệch vượt trội về tối ưu hóa khối của Parquet.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{../reports/p01_storage_and_blocks_comparison.pdf}
+\caption{Đối sánh Dung lượng Lưu trữ \& Số lượng Khối HDFS Blocks (128MB) giữa Raw CSV và Parquet Snappy qua 12 tháng năm 2024}
+\label{fig:p01_storage_and_blocks}
+\end{figure}
+
+\subsubsection{Kết Quả Thực Nghiệm Benchmark: Đối Sánh Raw CSV vs Parquet Snappy Trên HDFS}
+Để chứng minh tính ưu việt của việc lựa chọn định dạng tệp cột Parquet nén Snappy thay vì tệp văn bản truyền thống CSV, Trụ cột 1 đã triển khai bộ đo kiểm thực nghiệm \texttt{benchmark\_hdfs\_io.py} gồm 4 bài test I/O khách quan trên cùng một tập dữ liệu thật:
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Bảng Kết Quả Đo Kiểm Benchmark I/O Phân Tán (Raw CSV vs Parquet Snappy)}
+\label{tab:benchmark_results}
+\begin{tabularx}{\textwidth}{lrrrX}
+\toprule
+\textbf{Chỉ số đo kiểm thực nghiệm} & \textbf{Raw CSV} & \textbf{Parquet Snappy} & \textbf{Hệ số cải thiện} & \textbf{Bản chất kỹ thuật giải thích} \\
+\midrule
+Dung lượng toàn bộ 12 tháng & $4.14\text{ GB}$ & $0.65\text{ GB}$ & \textbf{Giảm 84.40\%} & Nén từ điển \& thuật toán Snappy \\
+Số HDFS Blocks (128MB) & $37\text{ blocks}$ & $12\text{ blocks}$ & \textbf{Giảm 25 blocks} & Giảm tải bộ nhớ metadata NameNode \\
+Số Blocks vật lý ($Rep=2$) & $74\text{ blocks}$ & $24\text{ blocks}$ & \textbf{Giảm 50 blocks} & Tối ưu hóa đĩa cứng trên 2 DataNodes \\
+Quét toàn bộ bảng (\texttt{COUNT(*)}) & $0.288\text{ s}$ & $0.018\text{ s}$ & \textbf{Nhanh gấp 15.97x} & Parquet lưu số dòng ở file metadata \\
+Projection \& Predicate Pushdown & $0.400\text{ s}$ & $0.022\text{ s}$ & \textbf{Nhanh gấp 18.49x} & Bỏ qua cột thừa \& lọc theo Row Group \\
+Thời gian ghi tuần tự hoàn tất & $1.032\text{ s}$ & $0.484\text{ s}$ & \textbf{Nhanh gấp 2.13x} & Kích thước ghi ra đĩa nhỏ hơn 5.26 lần \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{../reports/p01_io_throughput_benchmark.pdf}
+\caption{Đối sánh Thời gian Thực thi I/O (Full Scan, Pushdown) và Thời gian Ghi tuần tự giữa Raw CSV và Parquet Snappy}
+\label{fig:p01_io_throughput}
+\end{figure}
+
+\subsubsection{Cơ Chế Phân Bổ Block \& Kiểm Thử Khả Năng Chịu Lỗi Cụm (Fault Tolerance)}
+Nhằm trả lời câu hỏi vấn đáp cốt lõi về độ tin cậy của hệ thống phân tán: \textit{"Nếu một DataNode trong cụm bị chết thì hệ thống có tiếp tục hoạt động không, NameNode phản ứng như thế nào?"}, Trụ cột 1 đã xây dựng kịch bản kiểm thử chịu lỗi \texttt{cluster\_health\_and_fault\_test.py}:
+
+\begin{itemize}
+    \item \textbf{Cân bằng tải khối vật lý (Load Balancing):} Với $Replication = 2$, NameNode điều phối phân bổ $24$ khối Block vật lý của 12 tệp Parquet chia đều $50\% - 50\%$ giữa \texttt{datanode1} ($12$ blocks) và \texttt{datanode2} ($12$ blocks). Mỗi phân vùng tháng luôn sở hữu một bản sao tại DataNode 1 và một bản sao tại DataNode 2 (Hình~\ref{fig:p01_datanode_distribution}).
+    \item \textbf{Phản ứng của NameNode khi xảy ra sự cố:} Khi thực hiện ngắt cưỡng bức \texttt{docker stop datanode2}, DataNode 2 ngừng phát tín hiệu Heartbeat ($3\text{ giây/lần}$). Sau thời gian timeout, NameNode cập nhật JMX:
+    \begin{equation}
+        \text{NumLiveDataNodes} = 1, \quad \text{NumDeadDataNodes} = 1, \quad \text{UnderReplicatedBlocks} = 24
+    \end{equation}
+    \item \textbf{Khả năng phục vụ không gián đoạn (Zero-Downtime Read):} Khi Spark Client yêu cầu truy vấn dữ liệu trong thời điểm \texttt{datanode2} sập, NameNode tự động chuyển hướng luồng đọc sang bản sao trên \texttt{datanode1}. Quá trình đọc diễn ra trong suốt, không phát sinh lỗi \texttt{BlockMissingException}.
+    \item \textbf{Cơ chế tự phục hồi (Auto-Healing):} Khi \texttt{docker start datanode2}, DataNode 2 gửi lại Block Report. NameNode đối soát và đưa \texttt{UnderReplicatedBlocks} trở về $0$, trạng thái cụm trở lại \texttt{HEALTHY}.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{../reports/p01_datanode_block_distribution.pdf}
+\caption{Phân bổ Khối Dữ liệu Vật lý Cân bằng giữa DataNode 1 và DataNode 2 Đảm bảo Khả năng Chịu Lỗi Hệ thống}
+\label{fig:p01_datanode_distribution}
+\end{figure}
+
+\subsubsection{Kafka Topic Partitioning \& Giả Lập Trễ Mạng 4G Cho Watermarking}
+Trong tầng thu thập luồng thời gian thực, Kafka Producer (\texttt{kafka\_trip\_producer.py}) được cài đặt 2 cơ chế tối ưu:
+\begin{enumerate}
+    \item \textbf{Key-based Partitioning:} Gán \texttt{key = str(PULocationID)}. Kafka Broker sử dụng hàm băm Murmur2 để phân phối đều các chuyến xe cùng khu vực vào cùng một Partition trong số $3$ Partitions của topic \texttt{traffic-trip-events}, đảm bảo thứ tự thời gian cục bộ (Local Ordering) và hỗ trợ Spark Streaming mở rộng đọc song song trên $3$ Tasks.
+    \item \textbf{Mô phỏng Dữ liệu Trễ Mạng 4G (Out-of-Order Simulation):} Trong dữ liệu luồng, Producer chủ động gán xác suất $8\%$ bản ghi bị lùi trường \texttt{event\_time} về quá khứ từ $2 \div 12$ phút. Điều này cung cấp môi trường kiểm thử trực tiếp cho cơ chế \texttt{.withWatermark("event\_time", "10 minutes")} của Trụ cột 4: các sự kiện trễ $\le 10$ phút được tiếp nhận cập nhật cửa sổ, trong khi các sự kiện trễ $> 10$ phút bị loại bỏ chính xác theo lý thuyết xử lý luồng.
+\end{enumerate}

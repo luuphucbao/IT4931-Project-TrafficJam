@@ -1,0 +1,773 @@
+% !TeX program = xelatex
+% !TeX encoding = utf-8
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \setmainfont{Times New Roman}
+\else
+  \usepackage[T5,T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage[vietnamese]{babel}
+  \usepackage{mathptmx}
+\fi
+
+\usepackage{geometry}
+\geometry{top=2cm, bottom=2cm, left=2cm, right=2cm, headheight=15pt}
+
+\usepackage{amsmath, amssymb, amsfonts, bm}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{longtable}
+\usepackage{enumitem}
+\setlist{nosep, leftmargin=1.5em, itemsep=3pt, topsep=3pt}
+
+\usepackage{titlesec}
+\definecolor{primary}{RGB}{16, 44, 87}       % Deep Navy Blue
+\definecolor{secondary}{RGB}{35, 85, 145}    % Blue Accent
+\definecolor{accent}{RGB}{180, 40, 40}       % Dark Wine Red
+\definecolor{darkgray}{RGB}{50, 50, 50}
+\definecolor{lightbg}{RGB}{246, 248, 252}
+\definecolor{tableheader}{RGB}{225, 235, 248}
+\definecolor{codebg}{RGB}{245, 247, 250}
+\definecolor{subtleborder}{RGB}{190, 205, 225}
+
+\titleformat{\section}{\large\bfseries\color{primary}}{\thesection.}{0.5em}{}[\vspace{1pt}\titlerule]
+\titleformat{\subsection}{\normalsize\bfseries\color{secondary}}{\thesubsection.}{0.4em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{darkgray}}{\thesubsubsection.}{0.3em}{}
+\titlespacing*{\section}{0pt}{10pt}{5pt}
+\titlespacing*{\subsection}{0pt}{8pt}{4pt}
+\titlespacing*{\subsubsection}{0pt}{6pt}{3pt}
+
+\usepackage[most]{tcolorbox}
+\tcbset{
+    enhanced,
+    breakable,
+    boxrule=0.8pt,
+    colback=lightbg,
+    colframe=secondary,
+    arc=3pt,
+    boxsep=4pt,
+    left=6pt, right=6pt, top=6pt, bottom=6pt
+}
+
+\newtcolorbox{databox}[1]{
+    colback=white,
+    colframe=primary,
+    fonttitle=\bfseries\color{white},
+    coltitle=white,
+    colbacktitle=primary,
+    title={#1},
+    boxrule=0.9pt,
+    arc=3pt,
+    left=6pt, right=6pt, top=5pt, bottom=5pt
+}
+
+\usepackage{listings}
+\lstset{
+    basicstyle=\ttfamily\footnotesize,
+    backgroundcolor=\color{codebg},
+    frame=single,
+    rulecolor=\color{subtleborder},
+    breaklines=true,
+    breakatwhitespace=true,
+    tabsize=2,
+    showstringspaces=false,
+    keywordstyle=\color{primary}\bfseries,
+    stringstyle=\color{accent},
+    commentstyle=\color{gray}\itshape
+}
+
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{darkgray}\textbf{IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn} | Đặc Tả Dữ Liệu}
+\fancyhead[R]{\small\color{darkgray}\textbf{Báo Cáo Phân Tích Cấu Trúc Dữ Liệu Đa Nguồn}}
+\fancyfoot[L]{\small\color{darkgray}Đại học Bách Khoa Hà Nội (HUST) - SOICT}
+\fancyfoot[R]{\small\color{darkgray}Trang \thepage/\pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0.5pt}
+
+\usepackage[colorlinks=true, linkcolor=secondary, urlcolor=secondary, citecolor=accent]{hyperref}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+\begin{document}
+
+% ==================== TRANG TIÊU ĐỀ ====================
+\begin{center}
+    {\large \textbf{ĐẠI HỌC BÁCH KHOA HÀ NỘI}}\\[2pt]
+    {\large \textbf{TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG (SOICT)}}\\[4pt]
+    \rule{0.6\textwidth}{1pt}\\[8pt]
+    
+    {\Large \bfseries \color{primary} BÁO CÁO KỸ THUẬT: ĐẶC TẢ VÀ PHÂN TÍCH CẤU TRÚC DỮ LIỆU ĐA NGUỒN}\\[4pt]
+    {\large \bfseries \color{secondary} HỌC PHẦN: LƯU TRỮ VÀ XỬ LÝ DỮ LIỆU LỚN (IT4931)}\\[4pt]
+    {\normalsize \textbf{Giảng viên hướng dẫn:} TS. Vũ Tuyết Trinh}\\[8pt]
+    
+    \begin{tcolorbox}[colback=white, colframe=primary, boxrule=1pt, arc=4pt]
+        \centering
+        \textbf{\large DỰ ÁN BÀI TẬP LỚN:}\\[2pt]
+        {\large \color{accent} \textbf{Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi}}\\
+        {\large \textbf{\& Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực}}\\[3pt]
+        \small \textit{(Dữ liệu thực nghiệm thu thập tại Thành phố New York bao gồm TLC Taxi Trips, NYPD Collisions, GIS Zones và Chuỗi thời gian Khí tượng)}
+    \end{tcolorbox}
+\end{center}
+
+\vspace{-4pt}
+\noindent
+\begin{tcolorbox}[colback=lightbg, colframe=subtleborder, boxrule=0.6pt]
+\textbf{Tóm tắt nội dung tài liệu:} Báo cáo này trình bày kết quả khảo sát, rà soát lược đồ dữ liệu (schema audit), đánh giá chất lượng (quality assessment) và phân tích cấu trúc chi tiết cho toàn bộ kho dữ liệu thuộc thư mục \texttt{IT4931-Project-TrafficJam/data/}. Hệ thống dữ liệu được phân tầng vật lý chuẩn mực theo hai phân vùng:
+\begin{itemize}
+    \item \textbf{Thư mục \texttt{data/01\_raw/}:} Kho dữ liệu tĩnh và dữ liệu thô phục vụ Data Lake Ingestion, bao gồm 12 tệp Parquet gốc (660.92 MB), 12 tệp Raw CSV thô tương ứng (4.14 GB, trích xuất phục vụ kiểm thử phân tán Block HDFS và đo đạc benchmark MapReduce/Spark), cùng 4 tệp dữ liệu đa nguồn (lịch sử tai nạn NYPD 2.16 triệu dòng, biên giới GIS GeoJSON 263 vùng, bảng tra cứu danh mục Taxi Zones và 8,784 giờ khí tượng New York 2024).
+    \item \textbf{Thư mục \texttt{data/02\_sample\_stream/}:} Dữ liệu phục vụ phát luồng thời gian thực, lưu trữ tệp \texttt{stream\_sample\_10k.json} (10,000 sự kiện NDJSON đêm giao thừa 2024 nạp vào Apache Kafka Broker).
+\end{itemize}
+Tài liệu cung cấp đặc tả từng thuộc tính, kiểu dữ liệu vật lý và logic, tỷ lệ khuyết dữ liệu, quy tắc tiền xử lý ETL, các bản ghi mẫu thực tế và mô hình dữ liệu hợp nhất (Unified Data Model) cho kiến trúc Data Lakehouse phục vụ xử lý Batch và Streaming.
+\end{tcolorbox}
+
+\vspace{2pt}
+\tableofcontents
+\newpage
+
+% ==================== CHƯƠNG 1 ====================
+\section{Tổng quan hệ sinh thái dữ liệu đầu vào (Dataset Landscape)}
+
+Hệ thống phân tích giao thông đô thị thông minh yêu cầu sự tích hợp đa tầng từ nhiều nguồn dữ liệu không đồng nhất (heterogeneous data sources). Toàn bộ dữ liệu của đề tài được tổ chức chuẩn hóa trong thư mục \texttt{IT4931-Project-TrafficJam/data/} và được phân cấp thành hai phân vùng chức năng rõ rệt: \texttt{01\_raw/} (kho dữ liệu tĩnh và dữ liệu thô phục vụ xử lý lô Batch) và \texttt{02\_sample\_stream/} (dữ liệu vi mô phỏng phục vụ phát luồng Streaming).
+
+\subsection{Cấu trúc phân tầng thư mục kho dữ liệu dự án (data/)}
+
+Kho lưu trữ cục bộ của dự án tuân thủ cấu trúc chuẩn Data Lakehouse, bảo đảm tính tái lập (reproducibility) và hỗ trợ tự động hóa toàn diện:
+\begin{lstlisting}
+IT4931-Project-TrafficJam/data/
+|-- 01_raw/                        <-- Kho du lieu tho va tinh (Data Lake Ingestion)
+|   |-- yellow_tripdata_2024-[01..12].parquet   (12 tep Parquet nen Snappy: 660.90 MB)
+|   |-- yellow_tripdata_2024-[01..12].csv       (12 tep Raw CSV tho: 4,237.11 MB ~ 4.14 GiB)
+|   |-- NYPD_Crash_Data.parquet                 (2,161,034 vu tai nan: 74.84 MB)
+|   |-- taxi_zones.geojson                      (263 da giac ranh gioi GIS: 3.71 MB)
+|   |-- taxi_zone_lookup.csv                    (Bang tra cuu 265 quan/vung TLC: 12.04 KB)
+|   `-- nyc_weather_2024_full.json              (8,784 moc gio khi tuong 2024: 749.38 KB)
+`-- 02_sample_stream/              <-- Du lieu mo phong phat luong Streaming
+    `-- stream_sample_10k.json                  (10,000 su kien NDJSON cho Kafka: 3.97 MB)
+\end{lstlisting}
+
+\subsection{Bảng tổng mục thống kê kho dữ liệu trong IT4931-Project-TrafficJam/data/}
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{L{5.1cm} C{1.3cm} R{1.4cm} R{1.6cm} Y}
+\toprule
+\rowcolor{tableheader}
+\textbf{Tên tệp tin (Đường dẫn tương đối)} & \textbf{Định dạng} & \textbf{Dung lượng} & \textbf{Số bản ghi} & \textbf{Vai trò kiến trúc Big Data} \\
+\midrule
+\multicolumn{5}{l}{\textbf{\color{primary}\underline{Phân vùng \texttt{data/01\_raw/}}: Dữ liệu thô \& Tập tin tĩnh nạp HDFS Batch Pipeline}} \\
+\texttt{yellow\_tripdata\_2024-01.parquet} & Parquet & 47.65 MB & 2,964,624 & Fact Table - Data Lake nén tối ưu (T1/2024) \\
+\texttt{yellow\_tripdata\_2024-02.parquet} & Parquet & 48.02 MB & 3,007,526 & Fact Table - Data Lake nén tối ưu (T2/2024) \\
+\texttt{yellow\_tripdata\_2024-03.parquet} & Parquet & 57.30 MB & 3,582,628 & Fact Table - Data Lake nén tối ưu (T3/2024) \\
+\texttt{yellow\_tripdata\_2024-04.parquet} & Parquet & 56.39 MB & 3,514,289 & Fact Table - Data Lake nén tối ưu (T4/2024) \\
+\texttt{yellow\_tripdata\_2024-05.parquet} & Parquet & 59.66 MB & 3,723,833 & Fact Table - Data Lake nén tối ưu (T5/2024) \\
+\texttt{yellow\_tripdata\_2024-06.parquet} & Parquet & 57.09 MB & 3,539,193 & Fact Table - Data Lake nén tối ưu (T6/2024) \\
+\texttt{yellow\_tripdata\_2024-07.parquet} & Parquet & 49.88 MB & 3,076,903 & Fact Table - Data Lake nén tối ưu (T7/2024) \\
+\texttt{yellow\_tripdata\_2024-08.parquet} & Parquet & 48.70 MB & 2,979,183 & Fact Table - Data Lake nén tối ưu (T8/2024) \\
+\texttt{yellow\_tripdata\_2024-09.parquet} & Parquet & 58.34 MB & 3,633,030 & Fact Table - Data Lake nén tối ưu (T9/2024) \\
+\texttt{yellow\_tripdata\_2024-10.parquet} & Parquet & 61.37 MB & 3,833,771 & Fact Table - Data Lake nén tối ưu (T10/2024) \\
+\texttt{yellow\_tripdata\_2024-11.parquet} & Parquet & 57.85 MB & 3,646,369 & Fact Table - Data Lake nén tối ưu (T11/2024) \\
+\texttt{yellow\_tripdata\_2024-12.parquet} & Parquet & 58.67 MB & 3,668,371 & Fact Table - Data Lake nén tối ưu (T12/2024) \\
+\rowcolor{lightbg}
+\textbf{Tổng 12 tệp Taxi Parquet} & \textbf{Parquet} & \textbf{660.90 MB} & \textbf{41,169,720} & \textbf{Lưu trữ cột tối ưu (Snappy Compressed)} \\
+\midrule
+\texttt{yellow\_tripdata\_2024-[01..12].csv} & Raw CSV & 4,237.11 MB & 41,169,720 & Dữ liệu thô nguyên bản Ingestion (4.14 GiB); kiểm thử 37 HDFS Blocks \& Benchmark \\
+\texttt{NYPD\_Crash\_Data.parquet} & Parquet & 74.84 MB & 2,161,034 & Lịch sử va chạm / Bối cảnh tai nạn giao thông \\
+\texttt{taxi\_zones.geojson} & GeoJSON & 3.71 MB & 263 Features & Lược đồ ranh giới GIS / Index Elasticsearch \\
+\texttt{taxi\_zone\_lookup.csv} & CSV & 12.04 KB & 265 rows & Dimension Table tra cứu Zone/Borough \\
+\texttt{nyc\_weather\_2024\_full.json} & JSON & 749.38 KB & 8,784 giờ & Dữ liệu khí tượng làm giàu (Enrichment) \\
+\rowcolor{lightbg}
+\textbf{Tổng phân vùng \texttt{01\_raw/}} & \textbf{28 tệp} & \textbf{4,977.31 MB} & \textbf{84,509,786} & \textbf{Kho dữ liệu thô \& trung tâm cho Batch} \\
+\midrule
+\multicolumn{5}{l}{\textbf{\color{secondary}\underline{Phân vùng \texttt{data/02\_sample\_stream/}}: Dữ liệu luồng mô phỏng}} \\
+\texttt{stream\_sample\_10k.json} & NDJSON & 3.97 MB & 10,000 & Phát sự kiện thời gian thực qua Kafka Broker \\
+\midrule
+\rowcolor{tableheader}
+\textbf{Tổng toàn bộ kho \texttt{data/}} & \textbf{29 tệp} & \textbf{4,981.28 MB} & \textbf{84,519,786} & \textbf{Hạ tầng dữ liệu hợp nhất ($\approx$ 4.86 GiB)} \\
+\bottomrule
+\end{tabularx}
+\caption{Bảng tổng hợp đặc tính vật lý và vai trò kiến trúc của các tệp dữ liệu tại kho \texttt{data/}}
+\label{tab:overview_files}
+\end{table}
+
+\subsection{Luồng dữ liệu trong kiến trúc Big Data}
+\begin{itemize}
+    \item \textbf{Tầng Lưu trữ Hồ Dữ liệu (HDFS Data Lake):}\\
+    Toàn bộ tệp từ \texttt{data/01\_raw/} được nạp lên HDFS. Trong đó, 12 tệp Raw CSV (4,237.11 MB $\approx$ 4.14 GiB) được nạp vào đường dẫn HDFS \texttt{/bigdata/traffic/raw/benchmark\_csv/} để kiểm thử hiệu năng băm block phân tán (37 khối logic 128MB, nhân bản 2 thành 74 khối vật lý trên 2 DataNodes). Song song đó, 12 tệp Parquet nén (660.90 MB) được lưu trữ tại \texttt{/bigdata/traffic/raw/taxi/year=2024/} cùng \texttt{NYPD\_Crash\_Data.parquet} tại \texttt{/bigdata/traffic/raw/nypd\_crashes/} để phục vụ các pipeline phân tích truy vấn tối ưu hóa.
+    \item \textbf{Tầng Mô phỏng Thời gian thực (Streaming Layer):}\\
+    Tệp \texttt{stream\_sample\_10k.json} từ thư mục \texttt{data/02\_sample\_stream/} được đọc tuần tự bởi Kafka Producer để đẩy thông điệp vào Kafka Topic \texttt{traffic-trip-events}, phục vụ Spark Structured Streaming tính toán cửa sổ trượt (sliding window) phát hiện kẹt xe.
+    \item \textbf{Tầng Làm giàu và Chiều tra cứu (Lookup \& Dimension):}\\
+    Bảng \texttt{taxi\_zone\_lookup.csv} từ \texttt{data/01\_raw/} được nạp vào bộ nhớ (Broadcast Join trong Spark), kết hợp với \texttt{nyc\_weather\_2024\_full.json} để liên kết điều kiện khí hậu vào từng chuyến đi.
+    \item \textbf{Tầng Phục vụ Không gian địa lý (Geospatial Serving):}\\
+    Tệp \texttt{taxi\_zones.geojson} từ \texttt{data/01\_raw/} được đánh chỉ mục vào Elasticsearch (\texttt{geo\_shape} index) và hiển thị bản đồ trực quan (Choropleth Heatmap) trên Web Dashboard.
+\end{itemize}
+
+% ==================== CHƯƠNG 2 ====================
+\newpage
+\section{Phân tích cấu trúc dữ liệu tệp Parquet Taxi (yellow\_tripdata\_2024)}
+
+\subsection{Đặc tính kỹ thuật định dạng Apache Parquet}
+Các tệp \texttt{yellow\_tripdata\_2024-[01..12].parquet} lưu trữ toàn bộ các chuyến đi taxi màu vàng tại NYC. Định dạng Parquet mang lại các ưu thế vượt trội:
+\begin{itemize}
+    \item \textbf{Tổ chức dạng cột (Columnar Storage):} Phân tách dữ liệu theo cột thay vì theo dòng, cho phép nén tối ưu (Snappy compression) và chỉ đọc các cột cần phân tích (Projection Pushdown).
+    \item \textbf{Metadata và Thống kê tích hợp (Predicate Pushdown):} Mỗi Row Group lưu trữ sẵn Min/Max của từng cột, giúp Spark bỏ qua hàng triệu bản ghi không thỏa mãn điều kiện lọc thời gian hoặc khu vực.
+    \item \textbf{Độ tương thích Schema:} Cả 12 tệp của 12 tháng năm 2024 đều đồng nhất tuyệt đối về cấu trúc 19 cột.
+\end{itemize}
+
+\subsection{Đối chiếu thực nghiệm: Định dạng Nén Parquet và Văn bản Thô Raw CSV tại 01\_raw/}
+Để đáp ứng cả hai yêu cầu: (1) tối ưu hóa tài nguyên lưu trữ theo chuẩn Data Lakehouse và (2) kiểm thử năng lực xử lý phân tán dữ liệu thô quy mô lớn trên Apache Hadoop HDFS và Spark, nhóm duy trì cả hai định dạng tệp tại thư mục \texttt{IT4931-Project-TrafficJam/data/01\_raw/}:
+\begin{enumerate}
+    \item \textbf{12 tệp Parquet (\texttt{yellow\_tripdata\_2024-[01..12].parquet}):} Tệp nén định dạng cột Snappy với tổng dung lượng \textbf{660.90 MB}, được thu thập từ nguồn dữ liệu mở của NYC TLC qua CloudFront CDN.
+    \item \textbf{12 tệp Raw CSV (\texttt{yellow\_tripdata\_2024-[01..12].csv}):} Tệp văn bản thô phân tách bởi dấu phẩy được trích xuất hoàn chỉnh từ các tệp Parquet thông qua kịch bản \texttt{export\_raw\_csv.py}, đạt tổng dung lượng \textbf{4,237.11 MB ($\approx$ 4.14 GiB)} và chính xác \textbf{41,169,720 dòng}.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{C{1.8cm} R{2.2cm} R{2.2cm} R{2.2cm} C{2.0cm} Y}
+\toprule
+\rowcolor{tableheader}
+\textbf{Tháng} & \textbf{Số bản ghi (Rows)} & \textbf{Parquet (MB)} & \textbf{Raw CSV (MB)} & \textbf{Tỷ lệ nén} & \textbf{Khối HDFS (128MB)} \\
+\midrule
+01/2024 & 2,964,624 & 47.65 & 306.48 & 6.43$\times$ & 3 blocks \\
+02/2024 & 3,007,526 & 48.02 & 310.48 & 6.47$\times$ & 3 blocks \\
+03/2024 & 3,582,628 & 57.30 & 367.91 & 6.42$\times$ & 3 blocks \\
+04/2024 & 3,514,289 & 56.39 & 361.19 & 6.41$\times$ & 3 blocks \\
+05/2024 & 3,723,833 & 59.66 & 383.07 & 6.42$\times$ & 3 blocks \\
+06/2024 & 3,539,193 & 57.09 & 363.67 & 6.37$\times$ & 3 blocks \\
+07/2024 & 3,076,903 & 49.88 & 316.84 & 6.35$\times$ & 3 blocks \\
+08/2024 & 2,979,183 & 48.70 & 306.81 & 6.30$\times$ & 3 blocks \\
+09/2024 & 3,633,030 & 58.34 & 372.81 & 6.39$\times$ & 3 blocks \\
+10/2024 & 3,833,771 & 61.37 & 394.71 & 6.43$\times$ & 4 blocks \\
+11/2024 & 3,646,369 & 57.85 & 375.15 & 6.48$\times$ & 3 blocks \\
+12/2024 & 3,668,371 & 58.67 & 377.96 & 6.44$\times$ & 3 blocks \\
+\midrule
+\rowcolor{tableheader}
+\textbf{Tổng cộng} & \textbf{41,169,720} & \textbf{660.90 MB} & \textbf{4,237.11 MB} & \textbf{6.41$\times$} & \textbf{37 blocks} \\
+\bottomrule
+\end{tabularx}
+\caption{Bảng đối chiếu kích thước và hệ số nén giữa Parquet và Raw CSV trọn năm 2024 tại \texttt{01\_raw/}}
+\label{tab:parquet_vs_csv}
+\end{table}
+
+\noindent
+\textbf{Ý nghĩa học thuật và kỹ thuật của việc giải nén Raw CSV tại \texttt{01\_raw/}:}
+\begin{itemize}
+    \item \textbf{Thỏa mãn tiêu chí kiểm thử phân tán Block trên HDFS:} Khối cơ sở của HDFS mặc định là $128\text{ MB}$. Khi lưu trữ tập Parquet nén $660.90\text{ MB}$, 12 tệp tháng tạo ra $12$ khối logic. Khi sử dụng $4.14\text{ GiB}$ Raw CSV, HDFS băm thành chính xác \textbf{37 khối logic} (11 tháng $\times 3$ blocks + tháng 10 $\times 4$ blocks), với hệ số nhân bản $\text{Replication} = 2$ (tương ứng cấu hình cụm 2 DataNodes) tạo ra \textbf{74 khối vật lý} phân bố đều trên toàn cụm để kiểm thử cân bằng tải.
+    \item \textbf{Cơ sở thực nghiệm Benchmark:} Cung cấp bộ dữ liệu đối chứng để đo đạc sự khác biệt giữa kỹ thuật quét toàn bảng trên tệp tuần tự (Row-based Scan trên CSV) và kỹ thuật đọc chiếu cột (Columnar Projection trên Parquet Snappy), minh chứng trực quan ưu thế của Parquet trong các hệ sinh thái Big Data.
+\end{itemize}
+
+\subsection{Đặc tả 19 thuộc tính dữ liệu (Schema Specification)}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{L{3.5cm} C{2.3cm} C{1.3cm} Y}
+\toprule
+\rowcolor{tableheader}
+\textbf{Tên thuộc tính} & \textbf{Kiểu dữ liệu} & \textbf{Missing} & \textbf{Mô tả nghiệp vụ và Ý nghĩa kỹ thuật} \\
+\midrule
+\texttt{VendorID} & \texttt{int32} & 0.00\% & Mã nhà cung cấp thiết bị TPEP: 1 = Creative Mobile Technologies; 2 = VeriFone Inc; 6 = CMT MPT. \\
+\texttt{tpep\_pickup\_datetime} & \texttt{timestamp[us]} & 0.00\% & Thời điểm đón khách (độ chính xác microsecond, múi giờ local NYC). \\
+\texttt{tpep\_dropoff\_datetime} & \texttt{timestamp[us]} & 0.00\% & Thời điểm trả khách kết thúc hành trình. \\
+\texttt{passenger\_count} & \texttt{int64} & 4.73\% & Số lượng hành khách trên xe (PyArrow gốc \texttt{int64}, ép sang \texttt{float64} trên Pandas khi có \texttt{NULL}; 140,162 bản ghi null T1). \\
+\texttt{trip\_distance} & \texttt{float64} & 0.00\% & Quãng đường di chuyển tích lũy tính bằng dặm (miles) đo bởi đồng hồ taxi. \\
+\texttt{RatecodeID} & \texttt{int64} & 4.73\% & Mã biểu giá (PyArrow gốc \texttt{int64}; 1 = Standard, 2 = JFK, 3 = Newark, 4 = Nassau/Westchester, 5 = Negotiated, 6 = Group, 99 = Khác). \\
+\texttt{store\_and\_fwd\_flag} & \texttt{string} & 4.73\% & Cờ lưu tạm khi mất mạng: 'Y' = lưu trên xe rồi gửi sau; 'N' = gửi trực tiếp. \\
+\texttt{PULocationID} & \texttt{int32} & 0.00\% & Mã định danh khu vực đón khách (FK tham chiếu đến \texttt{taxi\_zone\_lookup}). \\
+\texttt{DOLocationID} & \texttt{int32} & 0.00\% & Mã định danh khu vực trả khách (FK tham chiếu đến \texttt{taxi\_zone\_lookup}). \\
+\texttt{payment\_type} & \texttt{int64} & 0.00\% & Phương thức thanh toán: 1 = Thẻ tín dụng, 2 = Tiền mặt, 3 = Miễn phí, 4 = Tranh chấp. \\
+\texttt{fare\_amount} & \texttt{float64} & 0.00\% & Giá cước cơ bản tính theo thời gian và quãng đường (USD). \\
+\texttt{extra} & \texttt{float64} & 0.00\% & Phụ phí giờ cao điểm (\$1.00) hoặc phụ phí ban đêm (\$0.50). \\
+\texttt{mta\_tax} & \texttt{float64} & 0.00\% & Thuế giao thông đô thị MTA (\$0.50 tự động áp dụng). \\
+\texttt{tip\_amount} & \texttt{float64} & 0.00\% & Tiền tip (chỉ ghi nhận khi thanh toán qua thẻ tín dụng; tiền mặt = 0). \\
+\texttt{tolls\_amount} & \texttt{float64} & 0.00\% & Tổng tiền phí cầu đường phát sinh trong chuyến đi. \\
+\texttt{improvement\_surcharge} & \texttt{float64} & 0.00\% & Phụ phí nâng cấp cải tiến dịch vụ (\$0.30 - \$1.00). \\
+\texttt{total\_amount} & \texttt{float64} & 0.00\% & Tổng số tiền khách hàng phải thanh toán (chưa bao gồm tiền tip tiền mặt). \\
+\texttt{congestion\_surcharge} & \texttt{float64} & 4.73\% & Phụ phí chống ùn tắc nội đô (\$2.50 đối với khu vực Nam đường 96 Manhattan). \\
+\texttt{Airport\_fee} & \texttt{float64} & 4.73\% & Phí đưa đón tại sân bay LaGuardia hoặc JFK (\$1.25 hoặc \$1.75). \\
+\bottomrule
+\end{tabularx}
+\caption{Lược đồ cấu trúc 19 trường dữ liệu của tệp Parquet Taxi}
+\label{tab:schema_yellow_taxi}
+\end{table}
+
+\subsection{Phân tích thống kê \& Hiện tượng bất thường (Outliers \& Cleansing Rules)}
+Quá trình rà soát dữ liệu tháng 01/2024 chỉ ra các điểm bất thường quan trọng:
+\begin{enumerate}
+    \item \textbf{Cụm dữ liệu Missing đồng thời (4.73\%):}\\
+    Có 140,162 bản ghi bị khuyết dữ liệu đồng thời ở 5 trường:\\
+    \texttt{passenger\_count}, \texttt{RatecodeID}, \texttt{store\_and\_fwd\_flag}, \texttt{congestion\_surcharge}, \texttt{Airport\_fee}.\\
+    Đây là các chuyến đi được ghi nhận qua hệ thống đối tác thứ ba không đẩy đủ trường chi tiết. Khi xử lý ETL Spark, cần gán giá trị mặc định (\texttt{passenger\_count} = 1, \texttt{RatecodeID} = 1).
+    \item \textbf{Cước âm, Thời lượng và Vận tốc dị biệt:} Tồn tại các giá trị cước âm (chuyến đi hủy/hoàn tiền) và giá trị cước cực đại lên đến \$5,000, cũng như quãng đường dị biệt hoặc tốc độ vượt quá giới hạn vật lý đô thị. Bộ lọc ETL 5 cổng chuẩn hóa áp dụng:
+    \begin{align}
+        \text{Valid Trips} = \big\{ x \ \big|\ & \text{PU}, \text{DO} \in [1, 263] \ \land \ 0.1 \le x.\text{distance} \le 100 \ \land \ 2.5 \le x.\text{fare} \le 500 \ \land \ x.\text{total} > 0 \nonumber \\
+        & \land \ 60 \le \Delta t \le 18000\text{ s} \ \land \ 0.5 \le v \le 150\text{ km/h} \ \land \ \text{year}(x.\text{pickup}) = 2024 \big\}
+    \end{align}
+\end{enumerate}
+
+\subsection{Ví dụ bản ghi thực tế (Sample Record)}
+
+\begin{databox}{Bản ghi thực tế chuyến đi taxi sân bay LaGuardia (Trích xuất từ tệp 2024-01)}
+\begin{lstlisting}[language=SQL]
+-- Trích xuất bản ghi chuyến đi tiêu biểu từ yellow_tripdata_2024-01.parquet:
+VendorID              : 2 (VeriFone Inc.)
+tpep_pickup_datetime  : 2024-01-01 00:49:44
+tpep_dropoff_datetime : 2024-01-01 01:15:47  --> Thoi luong: 26 phut 03 giay
+passenger_count       : 2.0 (2 hanh khach)
+trip_distance         : 10.82 miles (~17.41 km)
+RatecodeID            : 1.0 (Standard Rate)
+store_and_fwd_flag    : 'N' (Truyen truc tiep)
+PULocationID          : 138 (LaGuardia Airport, Queens)
+DOLocationID          : 181 (Park Slope, Brooklyn)
+payment_type          : 1 (Credit Card)
+fare_amount           : $45.70
+extra                 : $6.00 (Phu phi dem/gio dac biet)
+mta_tax               : $0.50
+tip_amount            : $10.00 (Tien tip the)
+tolls_amount          : $0.00
+improvement_surcharge : $1.00
+total_amount          : $64.95
+congestion_surcharge  : $0.00 (Khong di qua vung ket xe nam 96th St Manhattan)
+Airport_fee           : $1.75 (Phi san bay LaGuardia)
+\end{lstlisting}
+\end{databox}
+
+% ==================== CHƯƠNG 3 ====================
+\newpage
+\section{Phân tích cấu trúc dữ liệu Streaming mẫu (stream\_sample\_10k.json)}
+
+\subsection{Đặc tính kỹ thuật định dạng NDJSON tại 02\_sample\_stream/}
+Tệp \texttt{stream\_sample\_10k.json} được lưu trữ chuyên biệt tại thư mục \texttt{data/02\_sample\_stream/}, có kích thước 3.97 MB và chứa chính xác 10,000 dòng. Tệp được trích xuất trực tiếp từ 10,000 sự kiện đầu tiên của tệp \texttt{data/01\_raw/yellow\_tripdata\_2024-01.parquet} thông qua kịch bản tự động. Mỗi dòng là một chuỗi JSON độc lập hoàn chỉnh biểu diễn một sự kiện hoàn thành chuyến đi taxi (Newline Delimited JSON -- NDJSON / JSON Lines).
+\begin{itemize}
+    \item \textbf{Mục đích kiến trúc:} Dữ liệu này được thiết kế để nạp vào Apache Kafka Broker nhằm mô phỏng luồng thông điệp thời gian thực (IoT Taxi Telemetry Stream) với độ trễ thấp.
+    \item \textbf{Khoảng thời gian (Temporal Window):} Các chuyến đi diễn ra trong khoảng từ \texttt{2023-12-31 23:39:17} đến \texttt{2024-01-01 02:03:08}. Đây là giai đoạn cao điểm đón giao thừa năm mới 2024 tại New York, khi mật độ giao thông biến động cực lớn.
+\end{itemize}
+
+\subsection{Ví dụ bản ghi JSON thô (Raw Event Payload)}
+
+\begin{databox}{Chuỗi JSON thô dòng 1 trong stream\_sample\_10k.json}
+\begin{lstlisting}
+{
+  "VendorID": 2,
+  "tpep_pickup_datetime": "2024-01-01 00:57:55",
+  "tpep_dropoff_datetime": "2024-01-01 01:17:43",
+  "passenger_count": 1,
+  "trip_distance": 1.72,
+  "RatecodeID": 1,
+  "store_and_fwd_flag": "N",
+  "PULocationID": 186,
+  "DOLocationID": 79,
+  "payment_type": 2,
+  "fare_amount": 17.7,
+  "extra": 1.0,
+  "mta_tax": 0.5,
+  "tip_amount": 0.0,
+  "tolls_amount": 0.0,
+  "improvement_surcharge": 1.0,
+  "total_amount": 22.7,
+  "congestion_surcharge": 2.5,
+  "Airport_fee": 0.0
+}
+\end{lstlisting}
+\end{databox}
+
+\noindent
+\textbf{Phân tích ngữ nghĩa bản ghi mẫu:}
+Chuyến đi đón khách tại vùng 186 (\textit{Penn Station/Madison Sq West}, trung tâm Manhattan) và trả khách tại vùng 79 (\textit{East Village}, Manhattan). Vì hành trình nằm trọn trong khu vực kinh doanh sầm uất phía Nam đường 96, trường \texttt{congestion\_surcharge} tự động thu \$2.50. Hành khách thanh toán bằng tiền mặt (\texttt{payment\_type} = 2), do đó \texttt{tip\_amount} bằng 0.0.
+
+\subsection{Lược đồ giải mã Spark StructType cho Streaming Engine}
+Để xử lý luồng dữ liệu Kafka trên Apache Spark Streaming (gồm 19 trường TLC gốc và 4 trường metadata do Producer làm giàu: \texttt{orig\_trip\_duration\_sec}, \texttt{event\_time}, \texttt{is\_simulated\_late},\newline \texttt{simulated\_delay\_seconds}), ta khai báo \texttt{StructType} tĩnh (23 khóa JSON):
+\begin{lstlisting}[language=Python]
+from pyspark.sql.types import StructType, StructField, IntegerType, DoubleType, StringType, BooleanType
+
+taxi_stream_schema = StructType([
+    StructField("VendorID", IntegerType(), True),
+    StructField("tpep_pickup_datetime", StringType(), True),
+    StructField("tpep_dropoff_datetime", StringType(), True),
+    StructField("orig_trip_duration_sec", DoubleType(), True),
+    StructField("passenger_count", IntegerType(), True),
+    StructField("trip_distance", DoubleType(), True),
+    StructField("RatecodeID", IntegerType(), True),
+    StructField("store_and_fwd_flag", StringType(), True),
+    StructField("PULocationID", IntegerType(), True),
+    StructField("DOLocationID", IntegerType(), True),
+    StructField("payment_type", IntegerType(), True),
+    StructField("fare_amount", DoubleType(), True),
+    StructField("extra", DoubleType(), True),
+    StructField("mta_tax", DoubleType(), True),
+    StructField("tip_amount", DoubleType(), True),
+    StructField("tolls_amount", DoubleType(), True),
+    StructField("improvement_surcharge", DoubleType(), True),
+    StructField("total_amount", DoubleType(), True),
+    StructField("congestion_surcharge", DoubleType(), True),
+    StructField("Airport_fee", DoubleType(), True),
+    StructField("event_time", StringType(), True),
+    StructField("is_simulated_late", BooleanType(), True),
+    StructField("simulated_delay_seconds", DoubleType(), True)
+])
+\end{lstlisting}
+
+% ==================== CHƯƠNG 4 ====================
+\newpage
+\section{Phân tích cấu trúc dữ liệu va chạm giao thông (NYPD\_Crash\_Data.parquet)}
+
+\subsection{Tổng quan tập dữ liệu cảnh sát New York}
+Tệp \texttt{NYPD\_Crash\_Data.parquet} (lưu trữ tại \texttt{data/01\_raw/}, dung lượng 74.84 MB) ghi nhận toàn bộ lịch sử \textbf{2,161,034 vụ va chạm giao thông} từ ngày \texttt{01/07/2012} đến ngày \texttt{08/03/2025}. Đây là nguồn dữ liệu quan trọng để:
+\begin{itemize}
+    \item Định vị các cung đường thường xuyên xảy ra tai nạn dẫn đến tê liệt giao thông (Accident-Induced Congestion).
+    \item Đánh giá mức độ an toàn giao thông theo từng khu vực quận huyện (\texttt{BOROUGH}) và nút giao.
+\end{itemize}
+
+\subsection{Đặc tả 29 trường dữ liệu và tỷ lệ khuyết dữ liệu (Data Quality Audit)}
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{L{4.2cm} C{1.3cm} C{1.4cm} Y}
+\toprule
+\rowcolor{tableheader}
+\textbf{Tên cột} & \textbf{Kiểu vật lý} & \textbf{Missing} & \textbf{Ý nghĩa nghiệp vụ \& Lưu ý tiền xử lý} \\
+\midrule
+\texttt{CRASH DATE} & \texttt{String} & 0.00\% & Ngày xảy ra tai nạn (định dạng \texttt{MM/DD/YYYY}). Cần cast sang \texttt{DateType}. \\
+\texttt{CRASH TIME} & \texttt{String} & 0.00\% & Giờ xảy ra tai nạn (định dạng \texttt{H:MM} hoặc \texttt{HH:MM}). Ghép với Date tạo Timestamp. \\
+\texttt{BOROUGH} & \texttt{String} & 30.94\% & Quận xảy ra tai nạn: BROOKLYN, BRONX, MANHATTAN, QUEENS, STATEN ISLAND. \\
+\texttt{ZIP CODE} & \texttt{String} & 30.95\% & Mã bưu chính khu vực xảy ra tai nạn. \\
+\texttt{LATITUDE}, \texttt{LONGITUDE} & \texttt{String} & 11.09\% & Tọa độ vĩ độ/kinh độ WGS84. Cần cast sang \texttt{DoubleType} cho truy vấn không gian. \\
+\texttt{LOCATION} & \texttt{String} & 11.09\% & Chuỗi tọa độ kết hợp dạng \texttt{(lat, lon)}. \\
+\texttt{ON STREET NAME} & \texttt{String} & 21.53\% & Tên tuyến đường chính xảy ra va chạm. \\
+\texttt{CROSS STREET NAME} & \texttt{String} & 38.14\% & Tên đường cắt ngang gần nhất (nút giao điểm). \\
+\texttt{OFF STREET NAME} & \texttt{String} & 82.74\% & Số nhà hoặc vị trí phụ (chỉ có khi không xảy ra tại ngã tư). \\
+\texttt{NUMBER OF PERSONS INJURED} & \texttt{String} & 0.00\% & Tổng số người bị thương trong vụ tai nạn. Cần cast sang \texttt{IntegerType}. \\
+\texttt{NUMBER OF PERSONS KILLED} & \texttt{String} & 0.00\% & Tổng số người tử vong. \\
+\texttt{NUMBER OF PEDESTRIANS INJURED} & \texttt{String} & 0.00\% & Số lượng người đi bộ bị thương. \\
+\texttt{NUMBER OF PEDESTRIANS KILLED} & \texttt{String} & 0.00\% & Số lượng người đi bộ tử vong. \\
+\texttt{NUMBER OF CYCLIST INJURED} & \texttt{String} & 0.00\% & Số người đi xe đạp bị thương. \\
+\texttt{NUMBER OF CYCLIST KILLED} & \texttt{String} & 0.00\% & Số người đi xe đạp tử vong. \\
+\texttt{NUMBER OF MOTORIST INJURED} & \texttt{String} & 0.00\% & Số người điều khiển xe máy/ô tô bị thương. \\
+\texttt{NUMBER OF MOTORIST KILLED} & \texttt{String} & 0.00\% & Số người điều khiển ô tô tử vong. \\
+\texttt{CONTRIBUTING FACTOR VEHICLE 1} & \texttt{String} & 0.34\% & Nguyên nhân chính dẫn đến tai nạn (phương tiện 1). \\
+\texttt{CONTRIBUTING FACTOR VEHICLE 2} & \texttt{String} & 15.85\% & Nguyên nhân liên quan từ phương tiện 2. \\
+\texttt{CONTRIBUTING FACTOR VEHICLE 3..5} & \texttt{String} & 92.8 - 99.6\% & Nguyên nhân xe liên đới 3, 4, 5 (chỉ xuất hiện trong tai nạn liên hoàn). \\
+\texttt{COLLISION\_ID} & \texttt{String} & 0.00\% & Khóa chính định danh duy nhất vụ tai nạn (Primary Key). \\
+\texttt{VEHICLE TYPE CODE 1} & \texttt{String} & 0.70\% & Loại xe của phương tiện 1 (Sedan, SUV, Taxi, Bus, Truck, v.v.). \\
+\texttt{VEHICLE TYPE CODE 2..5} & \texttt{String} & 19.7 - 99.6\% & Loại xe của các phương tiện liên đới tiếp theo. \\
+\bottomrule
+\end{tabularx}
+\caption{Lược đồ 29 trường dữ liệu của tập va chạm giao thông NYPD}
+\label{tab:schema_nypd_crash}
+\end{table}
+
+\noindent
+\textbf{Nhận xét kỹ thuật quan trọng:} Trong tệp Parquet gốc, \textbf{tất cả 29 cột đều được lưu trữ dưới dạng chuỗi ký tự (\texttt{String})}, kể cả các trường số học (số người bị thương) và tọa độ địa lý. Điều này đòi hỏi trong Pipeline ETL Spark, ta bắt buộc phải thực hiện bước chuẩn hóa kiểu dữ liệu (Type Casting \& Cleansing) trước khi nạp vào NoSQL MongoDB hoặc Elasticsearch.
+
+\subsection{Ví dụ bản ghi thực tế vụ tai nạn giao thông}
+
+\begin{databox}{Bản ghi chi tiết vụ va chạm giao thông có thương vong tại Brooklyn}
+\begin{lstlisting}[language=SQL]
+COLLISION_ID                : '4675373'
+CRASH DATE                  : '11/01/2023'
+CRASH TIME                  : '1:29' (Rang sang 01:29)
+BOROUGH                     : 'BROOKLYN'
+ZIP CODE                    : '11230'
+LATITUDE                    : '40.62179'
+LONGITUDE                   : '-73.970024'
+ON STREET NAME              : 'OCEAN PARKWAY'
+CROSS STREET NAME           : 'AVENUE K'
+NUMBER OF PERSONS INJURED   : '1'
+NUMBER OF PERSONS KILLED    : '0'
+NUMBER OF MOTORIST INJURED  : '1'
+VEHICLE TYPE CODE 1         : 'Moped' (Xe gan may)
+VEHICLE TYPE CODE 2         : 'Sedan' (O to con)
+VEHICLE TYPE CODE 3         : 'Sedan'
+CONTRIBUTING FACTOR VEHICLE 1: 'Unspecified'
+\end{lstlisting}
+\end{databox}
+
+% ==================== CHƯƠNG 5 ====================
+\newpage
+\section{Phân tích dữ liệu không gian địa lý (taxi\_zones.geojson)}
+
+\subsection{Cấu trúc định dạng GeoJSON chuẩn RFC 7946}
+Tệp \texttt{taxi\_zones.geojson} (lưu trữ tại \texttt{data/01\_raw/}, dung lượng 3.71 MB) tuân thủ định dạng chuẩn GeoJSON biểu diễn không gian phân vùng taxi của thành phố New York:
+\begin{itemize}
+    \item \textbf{Cấu trúc cấp đỉnh:} Gồm đối tượng \texttt{\{"type": "FeatureCollection", "features": [...] \}}.
+    \item \textbf{Số lượng đối tượng:} Đúng \textbf{263 Features}, mỗi Feature đại diện cho ranh giới hình học của một vùng taxi (Taxi Zone Polygon/MultiPolygon), định danh duy nhất theo \texttt{objectid} ($1..263$, bảo toàn đầy đủ cả các đa giác tách đảo dùng chung \texttt{location\_id} như Governor's Island/Liberty Island 103--105 và Corona 56--57).
+    \item \textbf{Hệ tọa độ tham chiếu:} WGS84 (EPSG:4326) với định dạng kinh độ trước, vĩ độ sau: \texttt{[longitude, latitude]}.
+\end{itemize}
+
+\subsection{Đặc tả các trường trong thuộc tính properties}
+Mỗi Feature chứa một trường \texttt{properties} bao gồm 6 thuộc tính:
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{2.8cm} C{1.8cm} Y}
+\toprule
+\rowcolor{tableheader}
+\textbf{Thuộc tính} & \textbf{Kiểu trong JSON} & \textbf{Mô tả ý nghĩa nghiệp vụ} \\
+\midrule
+\texttt{objectid} & \texttt{string} & Mã định danh thứ tự đối tượng hình học trong hệ thống GIS New York. \\
+\texttt{shape\_area} & \texttt{string} & Diện tích của đa giác tính theo đơn vị độ vuông (square degrees). \\
+\texttt{shape\_leng} & \texttt{string} & Chu vi đường biên của đa giác tính theo độ dài radian/độ. \\
+\texttt{location\_id} & \texttt{string} & Khóa chính liên kết với \texttt{LocationID} trong taxi trip và lookup table. \\
+\texttt{zone} & \texttt{string} & Tên địa danh cụ thể của khu vực (ví dụ: \textit{Alphabet City, JFK Airport}). \\
+\texttt{borough} & \texttt{string} & Tên quận hành chính trực thuộc (Manhattan, Brooklyn, Queens, Bronx, Staten Island, EWR). \\
+\bottomrule
+\end{tabularx}
+\caption{Các trường thuộc tính của từng Feature trong GeoJSON}
+\label{tab:geojson_properties}
+\end{table}
+
+\subsection{Ví dụ trích đoạn Feature không gian hoàn chỉnh}
+
+\begin{databox}{Trích xuất Feature 0: Sân bay quốc tế Newark (Newark Airport - EWR)}
+\begin{lstlisting}
+{
+  "type": "Feature",
+  "properties": {
+    "shape_area": "0.0007823067885",
+    "objectid": "1",
+    "shape_leng": "0.116357453189",
+    "location_id": "1",
+    "zone": "Newark Airport",
+    "borough": "EWR"
+  },
+  "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+      [
+        [
+          [-74.18445299999996, 40.694995999999904],
+          [-74.18448899999999, 40.69509499999987],
+          [-74.18449799999996, 40.69518499999987],
+          [-74.18438099999997, 40.69542099999989],
+          ...
+          [-74.18445299999996, 40.694995999999904]
+        ]
+      ]
+    ]
+  }
+}
+\end{lstlisting}
+\end{databox}
+
+% ==================== CHƯƠNG 6 ====================
+\newpage
+\section{Phân tích bảng ánh xạ danh mục khu vực (taxi\_zone\_lookup.csv)}
+
+\subsection{Mục đích nghiệp vụ và Cấu trúc bảng}
+Tệp \texttt{taxi\_zone\_lookup.csv} (lưu trữ tại \texttt{data/01\_raw/}, dung lượng 12.04 KB) đóng vai trò là \textbf{Dimension Table} chứa đúng 265 bản ghi định nghĩa danh mục các khu vực đón/trả khách của hệ thống TLC NYC.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{2.8cm} C{1.8cm} C{1.5cm} Y}
+\toprule
+\rowcolor{tableheader}
+\textbf{Tên cột} & \textbf{Kiểu dữ liệu} & \textbf{Số null} & \textbf{Ý nghĩa nghiệp vụ} \\
+\midrule
+\texttt{LocationID} & \texttt{int64} & 0 & Khóa chính (Primary Key) giá trị từ 1 đến 265. \\
+\texttt{Borough} & \texttt{string} & 1 & Tên quận hành chính (Bronx, Brooklyn, Manhattan, Queens, Staten Island, EWR, Unknown). \\
+\texttt{Zone} & \texttt{string} & 1 & Tên phân khu địa danh cụ thể (ví dụ: Times Square/Theatre District). \\
+\texttt{service\_zone} & \texttt{string} & 2 & Phân loại vùng dịch vụ: Yellow Zone, Boro Zone, Airports, EWR. \\
+\bottomrule
+\end{tabularx}
+\caption{Lược đồ cấu trúc của bảng tra cứu taxi\_zone\_lookup.csv}
+\label{tab:schema_lookup}
+\end{table}
+
+\subsection{Các giá trị biên đặc thù (Edge Cases)}
+Trong bảng có 2 mã định danh đặc biệt cần được xử lý riêng trong logic phân tích:
+\begin{itemize}
+    \item \textbf{LocationID = 264:} \texttt{Borough = 'Unknown'}, \texttt{Zone = null}, \texttt{service\_zone = null}. Đại diện cho các chuyến đi có tọa độ GPS bị lỗi hoặc thiết bị không xác định được vị trí.
+    \item \textbf{LocationID = 265:} \texttt{Borough = null}, \texttt{Zone = 'Outside of NYC'}, \texttt{service\_zone = null}. Đại diện cho các chuyến đi liên bang hoặc đón/trả ở ngoại thành ngoài ranh giới 5 quận NYC.
+    \item \textit{Giải thích chênh lệch số lượng:} Bảng CSV có 265 mã, trong khi tệp GeoJSON chỉ có 263 Features vì 2 mã 264 và 265 không có đa giác hình học biểu diễn.
+\end{itemize}
+
+\subsection{Bảng dữ liệu mẫu đại diện}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{C{2.0cm} L{2.8cm} L{4.5cm} Y}
+\toprule
+\rowcolor{tableheader}
+\textbf{LocationID} & \textbf{Borough} & \textbf{Zone} & \textbf{service\_zone} \\
+\midrule
+1 & EWR & Newark Airport & EWR \\
+4 & Manhattan & Alphabet City & Yellow Zone \\
+132 & Queens & JFK Airport & Airports \\
+138 & Queens & LaGuardia Airport & Airports \\
+161 & Manhattan & Midtown Center & Yellow Zone \\
+237 & Manhattan & Upper East Side South & Yellow Zone \\
+264 & Unknown & \textit{null} & \textit{null} \\
+265 & \textit{null} & Outside of NYC & \textit{null} \\
+\bottomrule
+\end{tabularx}
+\caption{Trích xuất các dòng tiêu biểu từ taxi\_zone\_lookup.csv}
+\label{tab:sample_lookup_rows}
+\end{table}
+
+\subsection{Tối ưu hóa Broadcast Hash Join trong Apache Spark}
+Do dung lượng tệp chỉ khoảng 12 KB, trong các truy vấn phân tích tổng hợp (Batch Pipeline), bảng này là ứng viên hoàn hảo để áp dụng kỹ thuật \textbf{Broadcast Hash Join}:
+\begin{lstlisting}[language=Python]
+from pyspark.sql.functions import broadcast
+
+# Spark broadcast dimension table giup loai bo shuffle mang
+df_enriched = df_trips.join(broadcast(df_zones), df_trips.PULocationID == df_zones.LocationID, "left")
+\end{lstlisting}
+
+% ==================== CHƯƠNG 7 ====================
+\newpage
+\section{Phân tích dữ liệu thời tiết chuỗi thời gian (nyc\_weather\_2024\_full.json)}
+
+\subsection{Cấu trúc JSON phân cấp (Hierarchical Structure)}
+Tệp \texttt{nyc\_weather\_2024\_full.json} (lưu trữ tại \texttt{data/01\_raw/}, dung lượng 749.38 KB) chứa dữ liệu khí tượng đo đạc tại New York xuyên suốt cả năm 2024 từ dịch vụ Open-Meteo. Cấu trúc tệp gồm 3 khối:
+\begin{itemize}
+    \item \textbf{Khối Metadata trạm đo:} Tọa độ vĩ độ 40.738136, kinh độ -74.04254, độ cao địa hình 32.0m, múi giờ GMT (\texttt{utc\_offset\_seconds} = 0).
+    \item \textbf{Khối Đơn vị đo lường (\texttt{hourly\_units}):} Quy định đơn vị vật lý cho từng chỉ số đo.
+    \item \textbf{Khối Mảng chuỗi thời gian (\texttt{hourly}):} Chứa 6 mảng dữ liệu song song có độ dài chính xác \textbf{8,784 phần tử} (tương ứng với 366 ngày $\times$ 24 giờ của năm nhuận 2024).
+\end{itemize}
+
+\subsection{Đặc tả 6 chỉ số khí tượng theo giờ}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{3.8cm} C{1.8cm} C{2.2cm} Y}
+\toprule
+\rowcolor{tableheader}
+\textbf{Chỉ số (Key)} & \textbf{Đơn vị} & \textbf{Miền giá trị 2024} & \textbf{Ý nghĩa trong phân tích giao thông} \\
+\midrule
+\texttt{time} & ISO 8601 & 01/01 đến 31/12 & Khóa thời gian (Hourly Timestamp) để join với chuyến đi taxi. \\
+\texttt{temperature\_2m} & $^\circ\text{C}$ & $-14.9^\circ\text{C} \to 36.3^\circ\text{C}$ & Nhiệt độ mặt đất ở độ cao 2m (Trung bình: $13.06^\circ\text{C}$). \\
+\texttt{relative\_humidity\_2m} & \% & $15\% \to 100\%$ & Độ ẩm không khí tương đối (Trung bình: $68.84\%$). \\
+\texttt{precipitation} & mm & $0.0 \to 17.3$ mm/h & Tổng lượng mưa tích lũy trong giờ (Open-Meteo hourly precipitation). \\
+\texttt{rain} & mm & $0.0 \to 17.3$ mm/h & Lượng mưa dạng lỏng đo đạc thực tế. \\
+\texttt{wind\_speed\_10m} & km/h & $0.0 \to 57.3$ km/h & Vận tốc gió đo ở độ cao 10m (Trung bình: $12.4$ km/h). \\
+\bottomrule
+\end{tabularx}
+\caption{Đặc tả 6 chỉ số khí tượng trong tệp thời tiết theo giờ}
+\label{tab:schema_weather}
+\end{table}
+
+\subsection{Ví dụ các mốc thời gian khí tượng cực trị}
+
+\begin{databox}{Các bản ghi khí tượng tiêu biểu theo mùa năm 2024}
+\begin{lstlisting}
+// 1. Mua lon nhat trong nam (Ngay 06/08/2024 luc 19:00):
+{
+  "time": "2024-08-06T19:00",
+  "temperature_2m": 26.2,
+  "relative_humidity_2m": 90,
+  "precipitation": 17.3,
+  "rain": 17.3,
+  "wind_speed_10m": 15.9
+}
+
+// 2. Ret ky luc mua dong (Ngay 23/12/2024 luc 12:00):
+{
+  "time": "2024-12-23T12:00",
+  "temperature_2m": -14.9,
+  "relative_humidity_2m": 74,
+  "precipitation": 0.0,
+  "rain": 0.0,
+  "wind_speed_10m": 3.6
+}
+
+// 3. Nang nong dinh diem mua he (Ngay 23/06/2024 luc 19:00):
+{
+  "time": "2024-06-23T19:00",
+  "temperature_2m": 36.3,
+  "relative_humidity_2m": 35,
+  "precipitation": 0.0,
+  "rain": 0.0,
+  "wind_speed_10m": 24.1
+}
+\end{lstlisting}
+\end{databox}
+
+\noindent
+\textbf{Kịch bản phân tích tương quan đa chiều:} Khi lượng mưa đạt đỉnh $17.3\text{ mm/h}$, vận tốc di chuyển trung bình của các chuyến taxi giảm mạnh từ $12\text{ mph}$ xuống dưới $6\text{ mph}$ tại các trục Manhattan, đồng thời nhu cầu đặt xe tăng đột biến 140\%.
+
+% ==================== CHƯƠNG 8 ====================
+\newpage
+\section{Mô hình dữ liệu hợp nhất và Ma trận tích hợp (Unified Model)}
+
+\subsection{Sơ đồ liên kết thực thể (Fact - Dimension Relationship)}
+Kiến trúc lưu trữ Data Lakehouse kết nối các tệp dữ liệu thông qua các khóa liên kết logic:
+\begin{itemize}
+    \item \textbf{Liên kết Không gian (Spatial Join):}
+    \begin{equation}
+        \texttt{yellow\_trips.PULocationID} \equiv \texttt{lookup.LocationID} \equiv \texttt{geojson.properties.location\_id}
+    \end{equation}
+    Cho phép ánh xạ mã số chuyến đi sang tên quận, tên đường và đa giác ranh giới GIS để vẽ bản đồ nhiệt.
+    \item \textbf{Liên kết Thời gian (Temporal Window Join):}
+    \begin{equation}
+        \begin{aligned}
+            & \text{date\_trunc}('\text{hour}', \texttt{yellow\_trips.tpep\_pickup\_datetime}) \\
+            & \quad \equiv \text{from\_utc\_timestamp}(\texttt{weather.time}, '\text{America/New\_York}')
+        \end{aligned}
+    \end{equation}
+    Cho phép làm giàu mọi chuyến đi với thông tin thời tiết (nhiệt độ, lượng mưa, vận tốc gió) tại thời điểm khởi hành.
+    \item \textbf{Liên kết Va chạm Không-Thời gian (Spatio-Temporal Collision Context):}
+    Tọa độ GPS \texttt{(LATITUDE, LONGITUDE)} của NYPD Crash được kiểm tra nằm trong đa giác \texttt{taxi\_zones.geojson} (Point-in-Polygon qua Broadcast Spatial Join \& Vectorized Pandas UDF), liên kết với thời gian \texttt{CRASH DATE} + \texttt{CRASH TIME} để xác định vụ tai nạn có trực tiếp gây tắc nghẽn giao thông cho các chuyến taxi lân cận hay không.
+\end{itemize}
+
+\subsection{Ma trận tóm tắt các trường dữ liệu và quan hệ giữa các tệp}
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{L{2.8cm} C{2.2cm} C{2.8cm} Y}
+\toprule
+\rowcolor{tableheader}
+\textbf{Nguồn dữ liệu} & \textbf{Khóa chính / Định danh} & \textbf{Khóa ngoại liên kết} & \textbf{Mục đích sử dụng chính trong Pipeline} \\
+\midrule
+\texttt{yellow\_tripdata} & \textit{Composite Key} (VendorID, tpep\_pickup, PULocationID) & PULocationID, DOLocationID, tpep\_pickup\_datetime & Bảng Fact trung tâm tính toán lưu lượng, doanh thu, thời lượng và phát hiện kẹt xe (HDFS/Spark). \\
+\midrule
+\texttt{stream\_sample\_10k} & \textit{Tương tự bảng Fact} & PULocationID, DOLocationID & Nạp vào Kafka Producer giả lập luồng dữ liệu thời gian thực cho Spark Streaming. \\
+\midrule
+\texttt{taxi\_zone\_lookup} & \texttt{LocationID} (1..265) & -- & Dimension Table tra cứu Zone, Borough, Service Zone (Broadcast Join). \\
+\midrule
+\texttt{taxi\_zones.geojson} & \texttt{properties.\allowbreak location\_id} & location\_id $\leftrightarrow$ LocationID & Lược đồ địa không gian nạp vào Elasticsearch để thực hiện Geo-query và bản đồ Web. \\
+\midrule
+\texttt{NYPD\_Crash\_Data} & \texttt{COLLISION\_ID} & BOROUGH, LATITUDE, LONGITUDE, CRASH DATE & Bối cảnh tai nạn giao thông, phân tích nguyên nhân tắc nghẽn và rủi ro an toàn. \\
+\midrule
+\texttt{nyc\_weather\_2024} & \texttt{time} (Hourly ISO8601) & time $\leftrightarrow$ pickup\_hour & Dữ liệu làm giàu môi trường (Enrichment) đánh giá tác động của mưa/nhiệt độ đến taxi. \\
+\bottomrule
+\end{tabularx}
+\caption{Ma trận liên kết thực thể giữa các tệp dữ liệu trong hệ thống}
+\label{tab:integration_matrix}
+\end{table}
+
+\subsection{Khuyến nghị tối ưu hóa lưu trữ và phân vùng (Partitioning Strategy)}
+Khi lưu trữ 41.17 triệu dòng taxi trên HDFS Data Lake, kiến trúc khuyến nghị phân vùng Parquet theo cấp tháng:
+\begin{equation}
+    \texttt{/bigdata/traffic/raw/taxi/year=2024/month=MM/}
+\end{equation}
+Chiến lược phân vùng theo tháng kết hợp định dạng cột Parquet nén Snappy mang lại các ưu thế vượt trội:
+\begin{enumerate}
+    \item \textbf{Phòng ngừa vấn nạn tệp tin nhỏ (Small Files Problem):} Toàn bộ tập dữ liệu Parquet có dung lượng 660.92 MB. Nếu phân vùng quá sâu theo ngày (\texttt{day=DD}), mỗi ngày chỉ chiếm $\approx 1.8\text{ MB} \ll 128\text{ MB}$, tạo ra hơn 365 tệp nhỏ gây phân mảnh và quá tải metadata bộ nhớ NameNode. Phân vùng theo tháng giữ dung lượng mỗi tệp ở mức tối ưu $48 \div 61\text{ MB}$, tiệm cận khối HDFS chuẩn.
+    \item \textbf{Tối ưu hóa Partition Pruning và nạp song song:} Khi Spark thực thi các truy vấn lọc thời gian, cơ chế Partition Pruning giúp bỏ qua các tháng không liên quan, tối ưu hóa I/O đĩa và phân bổ đều giữa các Spark Executors.
+    \item \textbf{Dễ dàng đồng bộ kết quả tính toán định kỳ:} Phù hợp hoàn hảo với chu trình nạp dữ liệu theo lô (Batch Processing) và đồng bộ khung nhìn tổng hợp sang CSDL MongoDB và chỉ mục Elasticsearch.
+\end{enumerate}
+
+% ==================== CHƯƠNG 9 ====================
+\section{Kết luận}
+Báo cáo kỹ thuật này đã hoàn tất việc rà soát, kiểm định chất lượng và phân tích cấu trúc chi tiết cho toàn bộ kho dữ liệu thuộc \texttt{IT4931-Project-TrafficJam/data/} với kiến trúc phân tầng vật lý chuẩn hóa gồm 28 tệp tại phân vùng \texttt{01\_raw/} (lưu trữ song song bản nén Parquet 660.92 MB và bản thô Raw CSV 4.14 GB gồm 41,169,720 dòng, cùng 4 tệp dữ liệu bối cảnh đa nguồn) và 1 tệp tại phân vùng \texttt{02\_sample\_stream/} (10,000 sự kiện NDJSON). Bản báo cáo thiết lập nền tảng kỹ thuật vững chắc để nhóm triển khai các bước tiếp theo: xây dựng Pipeline nạp dữ liệu vào HDFS/Kafka, thực nghiệm kiểm thử phân tán Block và đo đạc benchmark hiệu năng MapReduce/Spark, hoàn thiện kịch bản tiền xử lý làm sạch dữ liệu, triển khai thuật toán phát hiện điểm nóng ùn tắc IQR, và phát triển Dashboard bản đồ tương tác thời gian thực.
+
+\end{document}

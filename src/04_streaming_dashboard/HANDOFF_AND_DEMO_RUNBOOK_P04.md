@@ -13,7 +13,7 @@
 Trụ cột 4 là mắt xích hội tụ hoàn thiện cuối cùng của toàn bộ hệ thống phân tán theo **Kiến trúc Lambda**:
 1. **Tiếp nhận đầu vào hoàn chỉnh từ 3 trụ cột:**
    - **Trụ cột 1 (Lưu Phúc Bảo):** Kafka topic `traffic-trip-events` (3 partitions, tiêm 8% bản ghi trễ mạng 4G từ 2 đến 12 phút vào `event_time`).
-   - **Trụ cột 2 (Nguyễn Hùng Anh):** Cấu hình Elasticsearch 8.12 (`traffic_realtime_alerts`), tọa độ tâm thực tế 263 vùng TLC (`p02_taxi_zone_centroids.json`) và 2.16M vụ va chạm NYPD sạch.
+   - **Trụ cột 2 (Nguyễn Hùng Anh):** Cấu hình Elasticsearch 8.12 (`traffic_realtime_alerts`), tọa độ tâm thực tế 263 vùng TLC (`p02_taxi_zone_centroids.json`) và `1,915,979` tọa độ NYPD hợp lệ (từ `2,161,034` vụ gốc).
    - **Trụ cột 3 (Đặng Trung Hiếu):** Ma trận `6,312` ngưỡng động IQR (`p03_congestion_iqr_matrix.parquet`) đạt độ phủ 100% không khuyết thiếu (0 `NULL`).
 2. **Xây dựng Pipeline Spark Structured Streaming:**
    - Ép kiểu Schema, chuẩn hóa công thức vận tốc vật lý $v = (\text{trip\_distance} \times 1.60934) / (\Delta t / 3600)$ (km/h) từ thời lượng chuyến đi gốc.
@@ -24,7 +24,7 @@ Trụ cột 4 là mắt xích hội tụ hoàn thiện cuối cùng của toàn 
    - Phân loại mức độ ùn tắc (`CRITICAL`, `WARNING`, `NORMAL`) và ghi lũy đẳng (Idempotent Bulk Upsert) sang Elasticsearch index `traffic_realtime_alerts`.
 4. **Phát triển Tầng Phục Vụ Lambda & Streamlit Dashboard:**
    - Hợp nhất Batch Views ($t \le T_0$) và Real-time Views ($t > T_0$) theo cơ chế *Zero-Duplication Temporal Cut-off*.
-   - Động cơ Server-side Geohash Grid rút gọn 2.16M điểm GPS tai nạn NYPD thành ~974 ô lưới đại diện, đạt độ trễ phục vụ bản đồ **$< 0.1\text{ giây}$** ($< 100\text{ ms}$).
+   - Động cơ Server-side Geohash Grid rút gọn `1,915,979` điểm GPS tai nạn NYPD hợp lệ thành `974` ô lưới đại diện, đạt độ trễ phục vụ cache `$11.05\text{ ms}$` (**$< 0.1\text{ giây}$** / SLA $< 100\text{ ms}$).
    - Hoàn thiện 4 Tab chức năng trên giao diện Streamlit (`app.py`), điều phối kịch bản Demo trực tiếp cho nhóm.
 
 ---
@@ -64,7 +64,7 @@ Kịch bản Demo trực tiếp kéo dài **4 đến 5 phút** trước Hội đ
   python src/04_streaming_dashboard/spark_streaming_pipeline.py
   python src/04_streaming_dashboard/realtime_alert_detector_and_es_sink.py
   ```
-- **Thuyết minh:** *"Spark Structured Streaming của em áp dụng Event-Time Watermarking 10 phút. Hệ thống đã cứu sống 469 gói tin trễ mạng $\le 10$ phút vào State Store, loại bỏ chính xác 269 gói tin trễ quá hạn để chống tràn RAM. Đồng thời, Broadcast Join với ma trận IQR đã phát hiện 584 cảnh báo kẹt xe, bắt trọn các điểm nóng Times Square / Midtown với vận tốc sụt giảm trên 70%."*
+- **Thuyết minh:** *"Spark Structured Streaming của em áp dụng Event-Time Watermarking 10 phút. Hệ thống đã cứu sống 575 gói tin trễ mạng $\le 10$ phút (đạt tỷ lệ 77.91%) vào State Store, loại bỏ chính xác 163 gói tin trễ quá hạn để chống tràn RAM. Đồng thời, Broadcast Join với ma trận IQR đã phát hiện 590 cửa sổ cảnh báo kẹt xe (589 CRITICAL, 1 WARNING), bắt trọn các điểm nóng Garment District / Upper East Side South với vận tốc sụt giảm trên 77%."*
 
 ### Bước 4: Trình Diễn Bảng Điều Khiển Streamlit Dashboard Tương Tác (Bùi Anh Minh - 90 giây)
 - **Mục tiêu:** Trực quan hóa toàn diện thành quả của cả 4 trụ cột trên giao diện Web thời gian thực.
@@ -73,10 +73,10 @@ Kịch bản Demo trực tiếp kéo dài **4 đến 5 phút** trước Hội đ
   streamlit run src/04_streaming_dashboard/app.py
   ```
 - **Thuyết minh thao tác trên giao diện:**
-  1. **Top Banner KPI:** Chỉ tay vào 6 thẻ chỉ số: Quy mô dữ liệu 84.52M dòng, tỷ lệ nén HDFS $6.41\times$, luồng sự kiện Kafka, 64 điểm nóng kẹt xe, và độ trễ phục vụ $< 100\text{ ms}$.
+  1. **Top Banner KPI:** Chỉ tay vào 6 thẻ chỉ số: Quy mô dữ liệu 84.52M dòng (4.86 GiB), tỷ lệ nén HDFS $6.41\times$, luồng sự kiện Kafka, 67/263 điểm nóng kẹt xe, và độ trễ phục vụ $11.05\text{ ms}$ ($< 100\text{ ms}$ SLA).
   2. **Tab 1 (Hạ tầng 3V):** Giải thích sơ đồ kiến trúc Lambda 3 tầng và biểu đồ chuỗi thời gian 366 ngày với đường Moving Average 7 ngày (`MA_7`) và 28 ngày (`MA_28`).
-  3. **Tab 2 (Bản đồ nhiệt 2D):** Bật lớp bản đồ nhiệt 2D, chỉ cho hội đồng thấy các chấm Đỏ rực tại Times Square và Garment District ($< 5\text{ km/h}$), kết hợp lớp phủ Geohash Grid tai nạn NYPD phản hồi tức thì trong $5\text{ ms}$.
-  4. **Tab 3 (Giám sát IQR):** Chọn thử Vùng 100 (Garment District) lúc 18h để đối chiếu dải phân vị và biểu đồ chỉ số SRI sụt giảm $53.21\%$.
+  3. **Tab 2 (Bản đồ nhiệt 2D):** Bật lớp bản đồ nhiệt 2D, chỉ cho hội đồng thấy các vùng Đỏ rực ($< 15\text{ km/h}$ hoặc vượt ngưỡng IQR) tại Garment District và Upper East Side South ($3.71 \div 4.65\text{ km/h}$), kết hợp lớp phủ Geohash Grid tai nạn NYPD ($974$ cụm) phục vụ cache $11.05\text{ ms}$.
+  4. **Tab 3 (Giám sát IQR):** Chọn thử Vùng 100 (Garment District) lúc cao điểm để đối chiếu dải phân vị ($11.09\text{ km/h}$ trung vị / $5.24\text{ km/h}$ ngưỡng CRITICAL) và biểu đồ chỉ số SRI Manhattan giảm đỉnh $53.70\%$ ($53.21\%$ cao điểm tối).
   5. **Tab 4 (Luồng trực tiếp):** Trình diễn dòng cảnh báo thời gian thực tự động cập nhật từ Elasticsearch.
 
 ---
@@ -87,9 +87,9 @@ Kịch bản Demo trực tiếp kéo dài **4 đến 5 phút** trước Hội đ
 > *"Cơ chế Geohash Grid Aggregation trong Elasticsearch đã hỗ trợ tối ưu việc vẽ bản đồ nhiệt trên Streamlit như thế nào?"*
 
 **Câu trả lời chuẩn khoa học:**
-*"Thưa Cô, nếu giao diện Web phải tải toàn bộ $2,161,034$ điểm tọa độ GPS thô từ tệp tai nạn NYPD về trình duyệt, dung lượng dữ liệu JSON sẽ lên tới hàng trăm MB, gây nghẽn đường truyền mạng và làm tràn bộ nhớ RAM trình duyệt máy khách (treo tab web mất hơn 4.3 giây).  
-Thay vào đó, nhóm em tận dụng cơ chế **Geohash Grid Aggregation** chạy trực tiếp tại tầng Elasticsearch Server: toàn bộ 2.16 triệu tọa độ GPS được gom cụm không gian theo các ô lưới Geohash (precision 6 & 7, diện tích $\sim 1.1\text{ km} \times 1.1\text{ km}$) và tính sẵn số vụ tai nạn cùng số người thương vong cho từng ô.  
-Tầng phục vụ chỉ cần chuyển đúng **974 ô lưới đại diện** về Streamlit Dashboard. Nhờ đó, băng thông truyền tải giảm trên $99.9\%$ và thời gian vẽ bản đồ nhiệt 2D đạt tốc độ siêu tốc **$5.09\text{ ms}$ (vượt xa chuẩn SLA $< 100\text{ ms}$)**."*
+*"Thưa Cô, nếu giao diện Web phải tải toàn bộ $1,915,979$ điểm tọa độ GPS hợp lệ (từ $2,161,034$ vụ va chạm NYPD) về trình duyệt, dung lượng dữ liệu JSON sẽ lên tới hàng trăm MB, gây nghẽn đường truyền mạng và làm tràn bộ nhớ RAM trình duyệt máy khách.  
+Thay vào đó, nhóm em tận dụng cơ chế **Geohash Grid Aggregation** chạy trực tiếp tại tầng Server: toàn bộ gần 1.92 triệu tọa độ GPS hợp lệ được gom cụm không gian theo các ô lưới Geohash (diện tích $\sim 1.1\text{ km} \times 1.1\text{ km}$) và tính sẵn số vụ tai nạn cùng số người thương vong cho từng ô.  
+Tầng phục vụ chỉ cần chuyển đúng **974 ô lưới đại diện** về Streamlit Dashboard. Nhờ đó, băng thông truyền tải giảm trên $99.9\%$ và tầng cache phục vụ đạt độ trễ **$11.05\text{ ms}$ (nhanh hơn $9.4\times$ so với quét GPS thô $103.68\text{ ms}$, vượt chuẩn SLA $< 100\text{ ms}$)**."*
 
 ### Câu hỏi 2:
 > *"Cơ chế Watermarking trong Spark Streaming giải quyết bài toán dữ liệu đến trễ (Late Data) như thế nào và tại sao cần nó?"*
@@ -99,8 +99,8 @@ Tầng phục vụ chỉ cần chuyển đúng **974 ô lưới đại diện** 
 Nếu không có Watermarking, hệ thống có hai nguy cơ: hoặc bỏ sót các sự kiện trễ làm sai lệch lưu lượng giao thông, hoặc phải lưu trữ trạng thái của tất cả các cửa sổ trong quá khứ vô thời hạn, dẫn đến bộ nhớ trạng thái (**State Store**) phình to không giới hạn và gây lỗi tràn bộ nhớ **OutOfMemoryError (OOM)** làm sập cụm Spark Worker.  
 Spark Structured Streaming giải quyết triệt để vấn đề này bằng kỹ thuật **Event-Time Watermarking 10 phút**:  
 $$T_{\text{watermark}}(t) = \max(\text{EventTime}) - 10\text{ phút}$$
-- Với các gói tin trễ $\le 10$ phút: Spark vẫn giữ trạng thái cửa sổ trong RAM để gom bổ sung và cập nhật lại kết quả tính toán (trong kịch bản thực nghiệm, hệ thống đã **cứu sống thành công 469 gói tin trễ**, đạt tỷ lệ cứu dữ liệu $63.55\%$).
-- Với các sự kiện trễ quá 10 phút: Spark đánh dấu là quá hạn và tự động giải phóng vùng nhớ trạng thái của cửa sổ đó khỏi Executor RAM, đảm bảo hệ thống vận hành liên tục 24/7 với độ ổn định tuyệt đối."*
+- Với các gói tin trễ $\le 10$ phút: Spark vẫn giữ trạng thái cửa sổ trong RAM để gom bổ sung và cập nhật lại kết quả tính toán (trong kịch bản thực nghiệm, hệ thống đã **cứu sống thành công 575 gói tin trễ**, đạt tỷ lệ cứu dữ liệu $77.91\%$).
+- Với các sự kiện trễ quá 10 phút: Spark đánh dấu là quá hạn (đã loại bỏ chính xác $163$ gói tin) và tự động giải phóng vùng nhớ trạng thái của cửa sổ đó khỏi Executor RAM, đảm bảo hệ thống vận hành liên tục 24/7 với độ ổn định tuyệt đối."*
 
 ### Câu hỏi 3:
 > *"Trong kiến trúc Lambda, làm thế nào để Serving Layer kết hợp dữ liệu giữa Batch View và Real-time View mà không bị trùng lặp?"*

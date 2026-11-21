@@ -23,7 +23,7 @@
 | **Kafka UI Dashboard** | `http://kafka-ui:8080` | `http://localhost:8085` | `8085` | Giám sát Topics, Partitions, Consumer Groups |
 | **Elasticsearch REST API** | `http://elasticsearch:9200` | `http://localhost:9200` | `9200` | Chỉ mục không gian - thời gian, Aggregations |
 | **MongoDB Replica/Standalone**| `mongodb://mongodb:27017` | `mongodb://localhost:27017` | `27017` | Lưu trữ hồ sơ chuyến đi bán cấu trúc BSON |
-| **PostgreSQL Serving DB** | `postgresql://postgres:postgres@postgres:5432/traffic_db` | `localhost:5432` | `5432` | Lưu bảng tổng hợp KPI & bảng ngưỡng động `zone_baseline_iqr` |
+| **PostgreSQL Serving DB** | `postgresql://postgres:postgres@postgres:5432/traffic_db` | `localhost:5432` | `5432` | Lưu bảng tổng hợp KPI & bảng ngưỡng động `p03_congestion_iqr_matrix` |
 
 ---
 
@@ -153,21 +153,23 @@ Mỗi thông điệp được Kafka Producer phát luồng ở định dạng JS
      $$\Delta t = \text{orig\_trip\_duration\_sec} \quad (\text{giây})$$
    * Quy đổi từ dặm (miles) sang kilômét ($\text{km}$) bằng hệ số $1.60934$:
      $$\text{avg\_speed\_kmh} = \frac{\text{trip\_distance} \times 1.60934}{\Delta t / 3600.0} \quad (\text{km/h})$$
-   * Loại bỏ ngoại lai không hợp lệ: $0.1 \le \Delta t \le 18000$ giây và $0.5 \le \text{avg\_speed\_kmh} \le 150.0\text{ km/h}$.
+   * Loại bỏ ngoại lai không hợp lệ: $60 \le \Delta t \le 18000$ giây ($1$ phút đến $5$ giờ) và $0.5 \le \text{avg\_speed\_kmh} \le 150.0\text{ km/h}$.
 
-2. **Quy tắc Đối chiếu Khung giờ Lịch sử với Ngưỡng Động IQR (`zone_baseline_iqr`):**
+2. **Quy tắc Đối chiếu Khung giờ Lịch sử với Ngưỡng Động IQR (`p03_congestion_iqr_matrix`):**
    * Dữ liệu luồng tái hiện từ đêm Giao thừa (23:39 - 02:03). Khi Producer phát luồng, trường `event_time` mang thời gian hiện tại, nhưng thời điểm đón gốc `tpep_pickup_datetime` vẫn phản ánh khung giờ thực tế lúc nửa đêm.
    * Trụ cột 4 trích xuất khung giờ đón gốc:
      $$\text{hour\_of\_day} = \text{hour}(\text{tpep\_pickup\_datetime}) \in [0..23]$$
    * Thực hiện **Broadcast Join** giữa luồng sự kiện với bảng ngưỡng động do Trụ cột 3 đã tính sẵn và kết xuất sang PostgreSQL:
      ```sql
      -- Bảng do Trụ cột 3 (Đặng Trung Hiếu) lưu tại PostgreSQL (traffic_db):
-     zone_baseline_iqr (
+     p03_congestion_iqr_matrix (
          location_id INT,
          hour_of_day INT,
          q1_speed_kmh DOUBLE PRECISION,
+         median_speed_kmh DOUBLE PRECISION,
          iqr_speed_kmh DOUBLE PRECISION,
-         congestion_threshold_kmh DOUBLE PRECISION,  -- Q1 - 1.5 * IQR
+         warning_threshold_kmh DOUBLE PRECISION,    -- max(5.0, Q1 - 0.5 * IQR)
+         congestion_threshold_kmh DOUBLE PRECISION, -- max(3.0, Q1 - 1.5 * IQR)
          PRIMARY KEY (location_id, hour_of_day)
      );
      ```

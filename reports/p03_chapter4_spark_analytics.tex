@@ -52,11 +52,11 @@ Trong Apache Spark, việc phân biệt và sử dụng đúng đắn cơ chế 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.92\textwidth]{reports/p03_variety_weather_crash_and_cache_benchmark.pdf}
-    \caption{Phân tích tương quan Đa nguồn Variety Join (A) và Đối sánh hiệu năng In-Memory Caching với hệ số tăng tốc 2.66x (B).}
+    \caption{Phân tích tương quan Đa nguồn Variety Join (A) và Đối sánh hiệu năng Caching trên 39.04 triệu bản ghi sạch (B).}
     \label{fig:p03_variety_cache_bench}
 \end{figure}
 
-Thực nghiệm đo kiểm chuỗi 3 hành động phân tích liên tiếp trên $39.04$ triệu bản ghi (Hình~\ref{fig:p03_variety_cache_bench}B) cho thấy: chế độ No-Cache (quét đĩa lặp lại) tiêu tốn $0.94\text{s}$, trong khi chế độ lưu đệm In-Memory chỉ mất $0.35\text{s}$, mang lại hệ số tăng tốc \textbf{2.66x} (giảm $62.8\%$ tổng thời gian trễ phản hồi).
+Thực nghiệm đo kiểm chuỗi 3 hành động phân tích liên tiếp trên toàn bộ $39,038,857$ bản ghi sạch (Hình~\ref{fig:p03_variety_cache_bench}B) trên động cơ DuckDB đọc Parquet ZSTD cục bộ từ SSD cho thấy: chế độ No-Cache tiêu tốn $1.75\text{s}$, trong khi chế độ lưu đệm In-Memory tiêu tốn $1.58\text{s}$ (tốc độ nhanh hơn $1.11\times$, tiết kiệm $\approx 11\%$ chi phí I/O đọc lặp; mức tăng tốc sẽ khuếch đại rõ rệt hơn trên cụm HDFS đa node qua `--engine pyspark` sử dụng `persist(StorageLevel.MEMORY_AND_DISK)`).
 
 \section{Động lực học Không gian -- Thời gian và Phân tích Khung giờ Cao điểm}
 \label{sec:spatiotemporal_dynamics}
@@ -80,22 +80,23 @@ Sử dụng Spark SQL Window Functions, hệ thống tính toán vận tốc lư
 
 Kết quả thực nghiệm trên $144$ phân nhóm theo giờ/quận (Bảng~\ref{tab:p03_hourly_stats}) chỉ rõ:
 \begin{itemize}
-    \item Tại \textbf{Manhattan}: Vận tốc đạt đỉnh $28.64\text{ km/h}$ vào lúc rạng sáng, sau đó suy giảm nghiêm trọng trong giờ cao điểm chiều (16:00 -- 19:00) xuống mức thấp nhất $13.26\text{ km/h}$, đạt chỉ số suy giảm vận tốc kỷ lục $\text{SRI} = \textbf{53.21\%}$ trong khi phục vụ hơn $2.4$ triệu lượt xe.
-    \item Tại các quận ngoại vi (\textbf{Queens}, \textbf{Brooklyn}): Vận tốc di chuyển duy trì ổn định hơn ở mức $28 \div 38\text{ km/h}$ do có mạng lưới đường cao tốc liên bang và mật độ giao cắt thấp hơn khu vực lõi.
+    \item Tại \textbf{Manhattan}: Vận tốc đạt đỉnh lưu thông tự do $28.64\text{ km/h}$ vào lúc rạng sáng (04:00 -- 05:59), sau đó suy giảm mạnh xuống trung bình $13.95\text{ km/h}$ vào giữa ngày và $13.94\text{ km/h}$ trong cao điểm chiều (16:00 -- 19:59, $\text{SRI} = 51.33\%$); đặc biệt chạm đáy $13.26\text{ km/h}$ ($\text{SRI} = \textbf{53.70\%}$) vào khung 15:00 và duy trì $\text{SRI} = 53.21\%$ ở giờ cao điểm tối với $2,404,437$ chuyến.
+    \item Tại các quận ngoại vi (\textbf{Queens}, \textbf{Staten Island}, \textbf{Bronx}): Vận tốc di chuyển trung bình cao hơn ở mức $22.2 \div 36.9\text{ km/h}$ do có mạng lưới đường cao tốc và mật độ giao cắt thấp hơn khu vực lõi Manhattan ($15.62\text{ km/h}$).
 \end{itemize}
 
 \begin{table}[htbp]
     \centering
-    \caption{Chỉ số vận tốc đặc trưng và suy giảm giờ cao điểm tại trung tâm Manhattan năm 2024.}
+    \caption{Chỉ số vận tốc đặc trưng và suy giảm giờ cao điểm tại trung tâm Manhattan năm 2024 (tổng 34,899,066 chuyến).}
     \label{tab:p03_hourly_stats}
     \begin{tabular}{|l|c|r|r|c|}
         \hline
         \textbf{Khung Giờ trong Ngày} & \textbf{Chế độ Giao thông} & \textbf{Tổng Chuyến xe} & \textbf{Vận tốc TB ($\text{km/h}$)} & \textbf{Chỉ số SRI (\%)} \\ \hline
-        04:00 -- 05:59 & Đêm khuya / Tự do & $312,450$ & $28.64$ & $0.00\%$ (Cơ sở) \\ \hline
-        07:00 -- 09:59 & Cao điểm Sáng & $4,128,930$ & $17.15$ & $40.12\%$ \\ \hline
-        10:00 -- 15:59 & Giữa ngày & $11,842,100$ & $14.18$ & $50.49\%$ \\ \hline
-        \textbf{16:00 -- 19:59} & \textbf{Cao điểm Chiều} & \textbf{10,245,600} & \textbf{13.40} & \textbf{53.21\%} \\ \hline
-        20:00 -- 23:59 & Tối muộn & $4,318,341$ & $16.92$ & $40.92\%$ \\ \hline
+        00:00 -- 03:59 & Đêm muộn & $2,339,250$ & $20.22$ & $29.40\%$ \\ \hline
+        04:00 -- 05:59 & Rạng sáng / Tự do & $379,727$ & $28.64$ & $1.08\%$ (Cơ sở) \\ \hline
+        07:00 -- 09:59 & Cao điểm Sáng & $3,767,039$ & $16.85$ & $41.17\%$ \\ \hline
+        10:00 -- 15:59 & Giữa ngày & $11,334,709$ & $13.95$ & $51.29\%$ \\ \hline
+        \textbf{16:00 -- 19:59} & \textbf{Cao điểm Chiều} & \textbf{9,291,140} & \textbf{13.94} & \textbf{51.33\%} \\ \hline
+        20:00 -- 23:59 & Buổi tối & $7,335,312$ & $17.03$ & $40.55\%$ \\ \hline
     \end{tabular}
 \end{table}
 
@@ -120,7 +121,7 @@ Dữ liệu chuyến đi sạch cho phép thiết lập mạng lưới luồng d
     \label{fig:p03_od_matrix_corridors}
 \end{figure}
 
-Ma trận nhiệt O-D cấp quận (Hình~\ref{fig:p03_od_matrix_corridors}A) chỉ ra: dòng lưu chuyển nội quận Manhattan chiếm tỷ trọng áp đảo ($84.6\%$ tổng số chuyến đi), kế đến là các luồng liên quận kết nối hai sân bay quốc tế JFK và LaGuardia (Queens) về trung tâm Manhattan.
+Ma trận nhiệt O-D cấp quận (Hình~\ref{fig:p03_od_matrix_corridors}A) chỉ ra: dòng lưu chuyển nội quận Manhattan ($32,871,079$ chuyến) chiếm tỷ trọng áp đảo ($84.20\%$ tổng số $39,038,857$ chuyến toàn đô thị và $94.19\%$ lượng đón tại Manhattan; tổng tỷ lệ nội quận toàn thành phố đạt $86.90\%$), kế đến là các luồng liên quận kết nối hai sân bay quốc tế JFK và LaGuardia (Queens) về trung tâm Manhattan.
 
 Bảng xếp hạng Top 15 hành lang giao thông (Hình~\ref{fig:p03_od_matrix_corridors}B) xác định các tuyến đường có mật độ phương tiện dày đặc nhất:
 \begin{itemize}

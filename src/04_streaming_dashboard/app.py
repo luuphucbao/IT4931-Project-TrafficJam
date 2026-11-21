@@ -46,6 +46,8 @@ from ui_components import (
     load_od_corridor_matrix,
     load_weather_correlation,
     load_iqr_thresholds_matrix,
+    load_p01_benchmark,
+    check_live_cluster_services,
     render_kpi_banner
 )
 
@@ -60,19 +62,20 @@ from dashboard_tabs_3_4 import (
 )
 
 
-def load_all_dashboard_data() -> dict:
-    """Nạp toàn bộ dữ liệu phục vụ 4 tab của bảng điều khiển."""
+def load_all_dashboard_data(prefer_live: bool = True) -> dict:
+    """Nạp toàn bộ dữ liệu phục vụ 4 tab của bảng điều khiển (Live ES/Docker hoặc Offline Fallback)."""
     return {
         "unified_serving": load_unified_serving_view(),
         "geohash_clusters": load_geohash_clusters(),
-        "realtime_alerts": load_realtime_alerts(),
+        "realtime_alerts": load_realtime_alerts(prefer_live=prefer_live),
         "watermark_stats": load_watermark_stats(),
         "serving_benchmark": load_serving_benchmark(),
         "hourly_borough": load_hourly_borough_profile(),
         "timeseries_ma": load_timeseries_moving_average(),
         "od_corridors": load_od_corridor_matrix(),
         "weather_correlation": load_weather_correlation(),
-        "iqr_matrix": load_iqr_thresholds_matrix()
+        "iqr_matrix": load_iqr_thresholds_matrix(),
+        "p01_benchmark": load_p01_benchmark(),
     }
 
 
@@ -159,15 +162,36 @@ def main():
         st.markdown("- **TV 4:** **Bùi Anh Minh** (Streaming & Dashboard)")
         st.divider()
         
-        st.markdown("#### :material/info: Trạng Thái Kiến Trúc Lambda:")
-        st.success("HDFS Cluster: HEALTHY (2 Nodes)")
-        st.success("Kafka: Topic traffic-trip-events")
-        st.success("Spark Streaming: 10m Watermark")
-        st.success("Elasticsearch: Geohash Grid Ready")
-        st.success("Serving Latency: < 100 ms")
+        st.markdown("#### :material/tune: Chế Độ Nguồn Dữ Liệu:")
+        data_source_mode = st.radio(
+            "Nguồn nạp Serving Layer",
+            options=["Tự động Live (ES/Postgres/HDFS) -> Fallback Offline", "Chỉ đọc kho Offline (reports/)"],
+            index=0,
+            label_visibility="collapsed"
+        )
+        prefer_live = data_source_mode.startswith("Tự động Live")
+        st.divider()
+
+        services_status = check_live_cluster_services()
+        up_map = {s["Service"].split(" ")[0]: s["is_up"] for s in services_status}
+        online_cnt = sum(1 for s in services_status if s["is_up"])
+
+        st.markdown(f"#### :material/info: Trạng Thái Cụm ({online_cnt}/{len(services_status)} Online):")
+        for label, key in [
+            ("HDFS NameNode", "namenode"),
+            ("Kafka Broker", "kafka"),
+            ("Spark Master", "spark-master"),
+            ("Elasticsearch 8.12", "elasticsearch"),
+            ("PostgreSQL 15", "postgres"),
+        ]:
+            if up_map.get(key):
+                st.success(f"{label}: ONLINE")
+            else:
+                st.warning(f"{label}: OFFLINE (Fallback)")
 
     # 3. Nạp dữ liệu toàn hệ thống
-    data = load_all_dashboard_data()
+    data = load_all_dashboard_data(prefer_live=prefer_live)
+    data["cluster_services"] = services_status
 
     # 4. Tiêu đề chính & Banner KPI
     st.title(":material/traffic: Hệ Thống Giám Sát & Cảnh Báo Ùn Tắc Giao Thông Đô Thị New York")
@@ -177,7 +201,9 @@ def main():
     render_kpi_banner(
         data["unified_serving"],
         data["watermark_stats"],
-        data["serving_benchmark"]
+        data["serving_benchmark"],
+        p01_benchmark=data["p01_benchmark"],
+        weather_correlation=data["weather_correlation"]
     )
 
     # 5. Phân chia 4 Tab Chức Năng Độc Lập

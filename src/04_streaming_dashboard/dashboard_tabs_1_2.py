@@ -17,6 +17,7 @@ from typing import Dict, Any
 import pandas as pd
 import streamlit as st
 import pydeck as pdk
+from ui_components import check_live_cluster_services
 
 
 def render_tab1_infrastructure_3v(data: Dict[str, Any]):
@@ -24,55 +25,59 @@ def render_tab1_infrastructure_3v(data: Dict[str, Any]):
     TAB 1: BỨC TRANH HẠ TẦNG 3V (VOLUME - VELOCITY - VARIETY) & KIẾN TRÚC LAMBDA
     """
     st.subheader(":material/dns: Bức Tranh Hạ Tầng Dữ Liệu Lớn 3V & Kiến Trúc Lambda", divider="gray")
-    
+
+    p01_bench = data.get("p01_benchmark", {})
+    storage = p01_bench.get("storage", {})
+    exec_bench = p01_bench.get("execution", {})
+    pq_mb = storage.get("parquet_total_mb", 660.9)
+    csv_mb = storage.get("csv_total_mb", 4237.11)
+    ratio_x = storage.get("storage_ratio_multiplier", 6.41)
+    save_pct = storage.get("compression_savings_pct", 84.4)
+    log_blocks = storage.get("total_lake_logical_blocks", 53)
+    phys_blocks = storage.get("total_lake_physical_blocks_rep2", 106)
+    scan_x = exec_bench.get("full_scan", {}).get("scan_speedup", 15.97)
+    pushdown_x = exec_bench.get("projection_and_pushdown", {}).get("query_speedup", 18.49)
+    write_mb_s = exec_bench.get("write_throughput", {}).get("parquet_write_mb_per_sec", 42.78)
+    write_x = exec_bench.get("write_throughput", {}).get("write_time_speedup", 2.13)
+
     # 1. Khung kiến trúc Lambda 3 tầng
     with st.container(border=True):
         st.markdown("#### :material/account_tree: Kiến Trúc Phân Tán Lambda (Lambda Architecture Flow)")
         st.markdown(
-            """
-            * **Batch Layer (Lô):** Thu nạp 41.17M chuyến xe và 2.16M vụ va chạm vào **Hadoop HDFS** (53 logical / 106 physical blocks, Replication=2). Động cơ **Spark SQL Batch** tính ma trận phân vị IQR và ma trận O-D.
+            f"""
+            * **Batch Layer (Lô):** Thu nạp 41.17M chuyến xe và 2.16M vụ va chạm vào **Hadoop HDFS** ({log_blocks} logical / {phys_blocks} physical blocks, Replication=2). Động cơ **Spark SQL Batch** tính ma trận phân vị IQR và ma trận O-D trên 39,038,857 chuyến sạch.
             * **Speed Layer (Luồng):** **Apache Kafka** (`traffic-trip-events`) phát luồng sự kiện; **Spark Structured Streaming** áp dụng Event-Time Watermarking 10 phút và Sliding Window 5 phút phát hiện kẹt xe tức thời.
-            * **Serving Layer (Phục vụ):** Đồng bộ lũy đẳng sang **Elasticsearch 8.12** (`traffic_realtime_alerts`) và **PostgreSQL 15**, kết hợp cơ chế Server-side Geohash Grid Aggregation phục vụ Web Dashboard dưới 0.1 giây.
+            * **Serving Layer (Phục vụ):** Đồng bộ lũy đẳng sang **Elasticsearch 8.12** (`traffic_realtime_alerts`, `nypd_crashes`) và **PostgreSQL 15**, kết hợp cơ chế Server-side Geohash Grid Aggregation phục vụ Web Dashboard dưới 0.1 giây.
             """
         )
-    
-    # 2. Hai cột: Trạng thái cụm Docker & Chi tiết HDFS
+
+    # 2. Hai cột: Trạng thái cụm Docker sống & Chi tiết HDFS
     col_left, col_right = st.columns(2)
-    
+
     with col_left:
         with st.container(border=True):
-            st.markdown("#### :material/view_in_ar: Trạng Thái 10 Dịch Vụ Cụm Docker")
-            services_data = [
-                {"Service": "HDFS NameNode", "Port": "9000 / 9870", "Role": "Quản trị siêu dữ liệu khối HDFS", "Status": "HEALTHY (Active)"},
-                {"Service": "HDFS DataNode 1", "Port": "9864", "Role": "Lưu trữ 53 bản sao vật lý khối 128MB", "Status": "HEALTHY (Active)"},
-                {"Service": "HDFS DataNode 2", "Port": "9865", "Role": "Bản sao dự phòng chịu lỗi (Replication=2)", "Status": "HEALTHY (Active)"},
-                {"Service": "Apache Spark Master", "Port": "7077 / 8080", "Role": "Điều phối tính toán DAG & Catalyst Optimizer", "Status": "HEALTHY (Active)"},
-                {"Service": "Spark Worker 1 & 2", "Port": "8081 / 8082", "Role": "2GB RAM/Worker thực thi Batch & Streaming", "Status": "HEALTHY (Active)"},
-                {"Service": "Apache Kafka Broker", "Port": "9092 / 29092", "Role": "Topic traffic-trip-events (3 Partitions)", "Status": "HEALTHY (Active)"},
-                {"Service": "Apache Zookeeper", "Port": "2181", "Role": "Đồng bộ cụm Kafka & Quản trị bầu chọn", "Status": "HEALTHY (Active)"},
-                {"Service": "Elasticsearch 8.12", "Port": "9200", "Role": "Chỉ mục địa lý Geohash Grid Serving", "Status": "HEALTHY (Active)"},
-                {"Service": "PostgreSQL 15", "Port": "5432", "Role": "Serving DB lưu bảng Batch Views & DDL", "Status": "HEALTHY (Active)"},
-                {"Service": "Streamlit UI", "Port": "8501", "Role": "Bảng điều khiển tương tác bản đồ nhiệt 2D", "Status": "HEALTHY (Active)"},
-            ]
-            st.dataframe(pd.DataFrame(services_data), hide_index=True)
-    
+            services_list = data.get("cluster_services") or check_live_cluster_services()
+            display_rows = [{k: v for k, v in s.items() if k != "is_up"} for s in services_list]
+            st.markdown(f"#### :material/view_in_ar: Trạng Thái Cụm Docker (14 Services Nền + Kafka-Init + UI)")
+            st.dataframe(pd.DataFrame(display_rows), hide_index=True)
+
     with col_right:
         with st.container(border=True):
             st.markdown("#### :material/storage: Lưu Trữ HDFS & Hiệu Năng Nén Parquet")
             st.markdown(
-                """
-                - **Hệ số nén vượt trội:** Dữ liệu Yellow Taxi thô CSV **4,237.11 MB (4.14 GB)** được nén sang Snappy Parquet còn **660.90 MB** (Đạt tỷ lệ nén **$6.41\\times$**, tiết kiệm 84.4% dung lượng đĩa).
-                - **Phân bổ khối HDFS (Block Allocation):** Toàn bộ 29 tệp dữ liệu được lưu thành **53 Logical Blocks 128MB** (106 Physical Blocks trên 2 DataNodes với `dfs.replication = 2`).
-                - **Thông lượng I/O đo kiểm thực tế:** Tốc độ đọc tuần tự Parquet đạt **$318.4\\text{ MB/s}$**, nhanh gấp **$4.8\\times$** so với đọc CSV thô.
+                f"""
+                - **Hệ số nén vượt trội:** Dữ liệu Yellow Taxi thô CSV **{csv_mb:,.2f} MB (~{csv_mb/1024:.2f} GB)** được nén sang Snappy Parquet còn **{pq_mb:.2f} MB** (Đạt tỷ lệ nén **${ratio_x:.2f}\\times$**, tiết kiệm {save_pct:.1f}% dung lượng đĩa).
+                - **Phân bổ khối HDFS (Block Allocation):** Toàn bộ 28 tệp tĩnh được lưu thành **{log_blocks} Logical Blocks 128MB** ({phys_blocks} Physical Blocks trên 2 DataNodes với `dfs.replication = 2`).
+                - **Thông lượng I/O đo kiểm thực tế (`p01_benchmark_results.json`):** Đọc toàn bảng Parquet nhanh hơn **${scan_x:.2f}\\times$**, lọc & cắt cột nhanh hơn **${pushdown_x:.2f}\\times$**, ghi tuần tự đạt **${write_mb_s:.2f}\\text{{ MB/s}}$** (nhanh hơn **${write_x:.2f}\\times$** so với CSV).
                 - **Chịu lỗi DataNode (Zero-Downtime Read):** Khi dừng `datanode2`, NameNode tự động chuyển hướng đọc sang bản sao trên `datanode1` mà không làm gián đoạn Spark Job.
                 """
             )
-            # Thống kê nhanh theo 3V
+            wm = data.get("watermark_stats", {})
             c_v1, c_v2, c_v3 = st.columns(3)
             with c_v1:
-                st.metric("Volume", "84.52M Dòng", "4.88 GB đĩa", border=True)
+                st.metric("Volume", "84.52M Dòng", "29 tệp / 4.86 GiB", border=True)
             with c_v2:
-                st.metric("Velocity", "10,000 Events", "Watermark 10m", border=True)
+                st.metric("Velocity", f"{wm.get('total_raw_events', 10000):,} Events", "Watermark 10m", border=True)
             with c_v3:
                 st.metric("Variety", "3 Nguồn Dữ Liệu", "Taxi + Weather + NYPD", border=True)
     
@@ -117,9 +122,12 @@ def render_tab2_geospatial_heatmap(data: Dict[str, Any]):
     clusters_df = data.get("geohash_clusters", pd.DataFrame())
     benchmark = data.get("serving_benchmark", {})
     
-    latency_ms = benchmark.get("latency_cached_serving_query_ms", 5.09)
-    st.caption(f":material/bolt: Độ trễ phản hồi phục vụ bản đồ: **{latency_ms:.2f} ms** (Đạt chuẩn SLA < 100 ms). Rút gọn 2.16M điểm GPS thô qua Geohash Grid Aggregation.")
-    
+    latency_ms = benchmark.get("latency_cached_serving_query_ms", 0.0)
+    nypd_eval = benchmark.get("total_nypd_crashes_evaluated", 1915979)
+    srv_mode = benchmark.get("serving_mode", "OFFLINE_DUCKDB_FALLBACK")
+    st.caption(f":material/bolt: Độ trễ phục vụ bản đồ: **{latency_ms:.2f} ms** (SLA < 100 ms | Mode: `{srv_mode}`). Rút gọn {nypd_eval:,} điểm GPS hợp lệ qua Geohash Grid Aggregation.")
+    st.markdown("**Chú giải màu bản đồ 2D:** 🔴 Đỏ (`CRITICAL` hoặc `< 15 km/h`) | 🟡 Vàng (`WARNING` hoặc `15 – 25 km/h`) | 🟢 Xanh (`NORMAL` và `>= 25 km/h`) | ⚫ Ô xám (`Geohash Grid Tai nạn NYPD`)")
+
     # Bộ lọc điều khiển bản đồ
     with st.container(border=True):
         f1, f2, f3 = st.columns(3)
@@ -130,7 +138,7 @@ def render_tab2_geospatial_heatmap(data: Dict[str, Any]):
             show_crashes = st.toggle("Phủ lớp Lưới tai nạn Geohash (NYPD Crashes)", value=True)
         with f3:
             only_congested = st.toggle("Chỉ lọc các Vùng đang cảnh báo Ùn tắc (IQR Alert)", value=False)
-            
+
     # Lọc dữ liệu hiển thị
     map_df = unified_df.copy() if not unified_df.empty else pd.DataFrame()
     if not map_df.empty:
@@ -138,28 +146,35 @@ def render_tab2_geospatial_heatmap(data: Dict[str, Any]):
             map_df = map_df[map_df["borough"].str.lower() == sel_borough.lower()]
         if only_congested:
             map_df = map_df[map_df["is_congested"] == True]
-            
-        # Thêm cột màu sắc trực quan 2D theo mức độ vận tốc và kẹt xe
-        # Xanh (> 35 km/h), Vàng (20 - 35 km/h), Đỏ (< 20 km/h hoặc kẹt xe)
+
+        # Ngưỡng tô màu thống nhất: Đỏ (< 15 km/h hoặc CRITICAL), Vàng (15 - 25 km/h hoặc WARNING), Xanh (>= 25 km/h)
         colors = []
         radius_list = []
+        tt_title = []
+        tt_detail = []
         for _, r in map_df.iterrows():
             if r["active_severity"] == "CRITICAL" or r["current_speed_kmh"] < 15.0:
-                colors.append([220, 20, 60, 220])  # Đỏ rực
+                colors.append([220, 20, 60, 220])
                 radius_list.append(350)
             elif r["active_severity"] == "WARNING" or r["current_speed_kmh"] < 25.0:
-                colors.append([245, 158, 11, 200]) # Vàng cam
+                colors.append([245, 158, 11, 200])
                 radius_list.append(260)
             else:
-                colors.append([34, 197, 94, 180])  # Xanh lá thông thoáng
+                colors.append([34, 197, 94, 180])
                 radius_list.append(180)
+            tt_title.append(f"{r['zone_name']} (Mã: {r['location_id']})")
+            tt_detail.append(
+                f"Vận tốc hiện tại: {r['current_speed_kmh']} km/h | Trung vị: {r['baseline_median_speed_kmh']} km/h | "
+                f"Ngưỡng IQR: {r['congestion_threshold_kmh']} km/h | Trạng thái: {r['active_severity']} (KPI: {r['congestion_index']}/100)"
+            )
         map_df["color"] = colors
         map_df["radius"] = radius_list
-    
+        map_df["tooltip_title"] = tt_title
+        map_df["tooltip_detail"] = tt_detail
+
     # Dựng bản đồ 2D bằng PyDeck (pitch=0 để giữ phẳng 2D tinh gọn theo cam kết BTL)
     layers = []
-    
-    # Lớp 1: Các tâm điểm phân vùng TLC (263 Zones)
+
     if not map_df.empty:
         zone_layer = pdk.Layer(
             "ScatterplotLayer",
@@ -171,41 +186,39 @@ def render_tab2_geospatial_heatmap(data: Dict[str, Any]):
             auto_highlight=True,
         )
         layers.append(zone_layer)
-        
-    # Lớp 2: Lưới Geohash Grid tai nạn NYPD (Server-side aggregated clusters)
+
     if show_crashes and not clusters_df.empty:
         crash_map_df = clusters_df.copy()
         if sel_borough != "Tất cả Quận":
             crash_map_df = crash_map_df[crash_map_df["borough"].str.lower() == sel_borough.lower()]
-            
+        crash_map_df = crash_map_df.head(600).copy()
+        crash_map_df["tooltip_title"] = crash_map_df.apply(
+            lambda r: f"Ô lưới Geohash NYPD ({r['borough']} | {r['risk_tier']})", axis=1
+        )
+        crash_map_df["tooltip_detail"] = crash_map_df.apply(
+            lambda r: f"Tổng số vụ: {int(r['total_crashes']):,} | Bị thương: {int(r['total_injured']):,} | Tử vong: {int(r['total_killed']):,}", axis=1
+        )
+
         crash_layer = pdk.Layer(
             "ScatterplotLayer",
-            data=crash_map_df.head(600),
+            data=crash_map_df,
             get_position=["grid_lon", "grid_lat"],
-            get_color=[30, 41, 59, 140],  # Slate dark grid dots
+            get_color=[30, 41, 59, 140],
             get_radius=120,
             pickable=True,
         )
         layers.append(crash_layer)
-        
+
     view_state = pdk.ViewState(
         latitude=40.7580,
         longitude=-73.9855,
         zoom=10.5,
-        pitch=0,     # Bản đồ 2D phẳng
+        pitch=0,
         bearing=0
     )
-    
+
     tooltip = {
-        "html": """
-        <b>Khu vực:</b> {zone_name} (Mã: {location_id})<br/>
-        <b>Quận:</b> {borough}<br/>
-        <b>Vận tốc hiện tại:</b> {current_speed_kmh} km/h<br/>
-        <b>Trung vị lịch sử:</b> {baseline_median_speed_kmh} km/h<br/>
-        <b>Ngưỡng cảnh báo IQR:</b> {congestion_threshold_kmh} km/h<br/>
-        <b>Trạng thái:</b> {active_severity}<br/>
-        <b>Chỉ số tắc nghẽn:</b> {congestion_index} / 100
-        """,
+        "html": "<b>{tooltip_title}</b><br/>Quận: {borough}<br/>{tooltip_detail}",
         "style": {"backgroundColor": "#102C57", "color": "white", "fontSize": "12px"}
     }
     

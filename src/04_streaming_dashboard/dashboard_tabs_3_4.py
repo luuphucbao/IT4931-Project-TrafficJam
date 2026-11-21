@@ -78,36 +78,64 @@ def render_tab3_congestion_monitor(data: Dict[str, Any]):
     with c_left:
         with st.container(border=True):
             st.markdown("#### :material/analytics: Chỉ Số Suy Giảm Vận Tốc SRI (Speed Reduction Index)")
-            st.markdown(
-                """
-                $$\\text{SRI}_{b, h} = \\frac{v_{\\text{free\\_flow}, b} - \\bar{v}_{b, h}}{v_{\\text{free\\_flow}, b}} \\times 100\\%$$
-                * Vận tốc thông thoáng ban đêm ($04:00 - 05:00$) tại Manhattan là **$28.64\\text{ km/h}$**.
-                * Vào giờ cao điểm chiều ($17:00 - 19:00$), vận tốc sụt giảm mạnh xuống **$13.26 - 13.40\\text{ km/h}$**.
-                * Chỉ số suy giảm vận tốc đạt đỉnh **$\\mathbf{53.21\\%}$** tại tâm điểm Manhattan.
-                """
-            )
             if not hourly_df.empty and "speed_reduction_index_pct" in hourly_df.columns:
-                sub_h = hourly_df[hourly_df["borough"] == "Manhattan"][["hour_of_day", "mean_speed_kmh", "speed_reduction_index_pct"]].copy()
+                man_h = hourly_df[hourly_df["borough"] == "Manhattan"]
+                ff_spd = float(man_h["free_flow_speed_kmh"].iloc[0]) if not man_h.empty else 0.0
+                min_row = man_h.loc[man_h["mean_speed_kmh"].idxmin()] if not man_h.empty else None
+                min_spd = float(min_row["mean_speed_kmh"]) if min_row is not None else 0.0
+                min_hr = int(min_row["hour_of_day"]) if min_row is not None else 17
+                max_sri = float(man_h["speed_reduction_index_pct"].max()) if not man_h.empty else 0.0
+                st.markdown(
+                    f"""
+                    $$\\text{{SRI}}_{{b, h}} = \\frac{{v_{{\\text{{free\\_flow}}, b}} - \\bar{{v}}_{{b, h}}}}{{v_{{\\text{{free\\_flow}}, b}}}} \\times 100\\%$$
+                    * Vận tốc thông thoáng ban đêm ($04:00 - 05:00$) tại Manhattan: **${ff_spd:.2f}\\text{{ km/h}}$**.
+                    * Mức sụt giảm sâu nhất tại Manhattan (lúc `{min_hr:02d}:00`): **${min_spd:.2f}\\text{{ km/h}}$**.
+                    * Chỉ số suy giảm vận tốc đạt đỉnh: **$\\mathbf{{{max_sri:.2f}\\%}}$**.
+                    """
+                )
+                sub_h = man_h[["hour_of_day", "mean_speed_kmh", "speed_reduction_index_pct"]].copy()
                 sub_h.set_index("hour_of_day", inplace=True)
                 sub_h.rename(columns={"mean_speed_kmh": "Vận tốc TB (km/h)", "speed_reduction_index_pct": "Chỉ số SRI (%)"}, inplace=True)
                 st.line_chart(sub_h)
-                
+
     with c_right:
         with st.container(border=True):
             st.markdown("#### :material/cloud: Phân Tích Tương Quan Đa Nguồn (Variety Join)")
-            st.caption("Kết hợp 39.04M chuyến Taxi sạch với 8,784 mốc giờ thời tiết và 2.16M vụ va chạm NYPD.")
-            
+            st.caption("Kết hợp 39,038,857 chuyến Taxi sạch với 8,784 mốc giờ thời tiết và 1,915,979 vụ va chạm NYPD có GPS.")
+
+            h1 = weather_corr.get("hypothesis_h1_weather_impact", {})
+            h2 = weather_corr.get("hypothesis_h2_iqr_congestion_risk", {})
+            h3 = weather_corr.get("hypothesis_h3_statistical_correlations", {})
+
+            man_drop = h1.get("manhattan_heavy_rain_speed_degradation_pct", 0.0)
+            man_prof = {r["weather_condition"]: r for r in h1.get("manhattan_weather_profile", [])}
+            city_prof = {r["weather_condition"]: r for r in h1.get("citywide_weather_profile", [])}
+
+            man_c_spd = man_prof.get("Clear / Normal", {}).get("avg_speed_kmh", 0.0)
+            man_h_spd = man_prof.get("Heavy Rain (>5mm/h)", {}).get("avg_speed_kmh", 0.0)
+            city_c_spd = city_prof.get("Clear / Normal", {}).get("mean_speed_kmh", 0.0)
+            city_h_spd = city_prof.get("Heavy Rain (>5mm/h)", {}).get("mean_speed_kmh", 0.0)
+            c_crash = man_prof.get("Clear / Normal", {}).get("crash_count", 0.0)
+            h_crash = man_prof.get("Heavy Rain (>5mm/h)", {}).get("crash_count", 0.0)
+            crash_pct = round(((h_crash - c_crash) / c_crash) * 100.0, 1) if c_crash > 0 else 0.0
+
+            rho_p_s = h3.get("precipitation_vs_speed", {}).get("spearman_rho", 0.0)
+            p_p_s = h3.get("precipitation_vs_speed", {}).get("spearman_p_value", 0.0)
+            rho_t_c = h3.get("trip_density_vs_crashes", {}).get("spearman_rho", 0.0)
+            h2_clear = h2.get("clear_slice_congestion_pct", 0.0)
+            h2_heavy = h2.get("heavy_rain_slice_congestion_pct", 0.0)
+
             c_w1, c_w2 = st.columns(2)
             with c_w1:
-                st.metric("Mưa lớn (> 5 mm/h)", "-5.92%", "Vận tốc Manhattan", delta_color="inverse", border=True)
+                st.metric("Mưa lớn (> 5 mm/h)", f"-{man_drop:.2f}%", "Vận tốc Manhattan", delta_color="inverse", border=True)
             with c_w2:
-                st.metric("Tần suất Va chạm", "+21.2%", "1.65 -> 2.00 vụ/giờ", delta_color="inverse", border=True)
-                
+                st.metric("Tần suất Va chạm", f"+{crash_pct:.1f}%", f"{c_crash:.2f} -> {h_crash:.2f} vụ/giờ", delta_color="inverse", border=True)
+
             st.markdown(
-                """
-                - **Kiểm định giả thuyết H1 (Vận tốc):** Mưa lớn làm giảm tốc độ toàn đô thị từ $22.75\\text{ km/h}$ xuống $21.40\\text{ km/h}$ ($p < 0.05$).
-                - **Kiểm định giả thuyết H2 (Ùn tắc):** Tỷ lệ phân nhóm rơi xuống dưới ngưỡng IQR tăng từ $4.8\\%$ lên $12.9\\%$ khi có mưa giông.
-                - **Kiểm định giả thuyết H3 (An toàn giao thông):** Tương quan Spearman âm giữa vận tốc và mật độ tai nạn ($\\rho = -0.38$), phản ánh tình trạng tắc đường nghiêm trọng kéo theo gia tăng va chạm.
+                f"""
+                - **Giả thuyết H1 (Vận tốc):** Tại Manhattan, mưa lớn kéo vận tốc giảm từ ${man_c_spd:.2f}$ xuống ${man_h_spd:.2f}\\text{{ km/h}}$ (-{man_drop:.2f}%); toàn TP đạt ${city_c_spd:.2f} \\to {city_h_spd:.2f}\\text{{ km/h}}$.
+                - **Giả thuyết H2 (Tỷ lệ ô vượt ngưỡng IQR):** Đo thực tế trên 39.04M chuyến sạch đạt ${h2_clear:.2f}\\%$ (trời quang) vs ${h2_heavy:.2f}\\%$ (mưa lớn $>5\\text{{ mm/h}}$).
+                - **Giả thuyết H3 (Tương quan Spearman):** Lượng mưa vs Vận tốc: $\\rho = {rho_p_s:.4f}$ ($p = {p_p_s:.2e}$); Mật độ chuyến xe vs Số tai nạn: $\\rho = {rho_t_c:+.4f}$ ($p \\ll 0.001$).
                 """
             )
 
@@ -121,21 +149,44 @@ def render_tab4_live_stream(data: Dict[str, Any]):
     watermark_stats = data.get("watermark_stats", {})
     alerts_df = data.get("realtime_alerts", pd.DataFrame())
     
-    # 1. Bảng điều khiển mô phỏng luồng
+    # 1. Bảng điều khiển mô phỏng luồng có gắn callback thực thi thật
     with st.container(border=True):
-        st.markdown("#### :material/tune: Bảng Điều Khiển Mô Phỏng Phát Luồng (Kafka Trip Producer)")
-        
+        st.markdown("#### :material/tune: Bảng Điều Khiển Phát Luồng & Tự Động Làm Mới (Kafka / ES Live)")
+
         c_ctrl1, c_ctrl2, c_ctrl3 = st.columns(3)
         with c_ctrl1:
-            st.button(":material/play_arrow: Kích Hoạt Luồng Sự Kiện Đêm Giao Thừa", type="primary")
+            if st.button(":material/play_arrow: Kích Hoạt Luồng Sự Kiện Đêm Giao Thừa", type="primary"):
+                import subprocess, sys, os
+                proj_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+                producer_py = os.path.join(proj_root, "src", "01_ingestion_hdfs", "kafka_trip_producer.py")
+                res = subprocess.run(
+                    [sys.executable, producer_py, "--rate", "100", "--limit", "200", "--late-prob", "0.08"],
+                    capture_output=True, text=True, timeout=15
+                )
+                if res.returncode == 0:
+                    st.toast("Đã phát 200 sự kiện vào Kafka topic `traffic-trip-events`!")
+                else:
+                    st.toast("Kafka offline -> Đã làm mới bộ nhớ đệm từ dữ liệu Replay!", icon="ℹ️")
+                st.cache_data.clear()
         with c_ctrl2:
-            st.checkbox("Tự động làm mới dữ liệu (Auto-refresh 3s)", value=False)
+            auto_refresh = st.checkbox("Tự động làm mới dữ liệu (Auto-refresh 3s)", value=False)
+            if auto_refresh:
+                import time
+                time.sleep(3)
+                st.cache_data.clear()
+                st.rerun()
         with c_ctrl3:
-            st.caption(f":material/check_circle: Topic: `traffic-trip-events` (3 Partitions) | Nhóm tiêu thụ: `spark-streaming-group`")
-            
+            st.caption(":material/check_circle: Topic: `traffic-trip-events` (3 Partitions) | Nhóm tiêu thụ: `spark-streaming-group`")
+
     # 2. Hai cột: Giám sát Watermark & Dữ liệu đến trễ
     c_wm1, c_wm2 = st.columns(2)
-    
+
+    on_time_cnt = watermark_stats.get("on_time_events", 0)
+    valid_cnt = max(1, watermark_stats.get("valid_filtered_events", 1))
+    on_time_pct = (on_time_cnt / valid_cnt) * 100.0
+    accepted_cnt = watermark_stats.get("accepted_late_events", 0)
+    evicted_cnt = watermark_stats.get("evicted_too_late_events", 0)
+
     with c_wm1:
         with st.container(border=True):
             st.markdown("#### :material/history_toggle_off: Hiệu Năng Event-Time Watermarking 10 Phút")
@@ -149,11 +200,11 @@ def render_tab4_live_stream(data: Dict[str, Any]):
             )
             w_m1, w_m2, w_m3 = st.columns(3)
             with w_m1:
-                st.metric("Đúng hạn", f"{watermark_stats.get('on_time_events', 9031):,}", "95.1%", border=True)
+                st.metric("Đúng hạn", f"{on_time_cnt:,}", f"{on_time_pct:.1f}% (trên {valid_cnt:,} hợp lệ)", border=True)
             with w_m2:
-                st.metric("Cứu sống (<=10m)", f"{watermark_stats.get('accepted_late_events', 469):,}", "Đưa vào State", border=True)
+                st.metric("Cứu sống (<=10m)", f"{accepted_cnt:,}", f"{watermark_stats.get('late_data_rescue_rate_pct', 0.0):.2f}% gói trễ", border=True)
             with w_m3:
-                st.metric("Loại bỏ (>10m)", f"{watermark_stats.get('evicted_too_late_events', 269):,}", "Dọn RAM", delta_color="inverse", border=True)
+                st.metric("Loại bỏ (>10m)", f"{evicted_cnt:,}", "Dọn RAM", delta_color="inverse", border=True)
                 
     with c_wm2:
         with st.container(border=True):

@@ -88,7 +88,7 @@ def vectorized_haversine_km(lat1: float, lon1: float, lats: np.ndarray, lons: np
 
 
 def load_geojson_geometries(geojson_path: Path) -> Dict[int, Dict[str, Any]]:
-    """Loads polygon geometry dictionary mapped by LocationID."""
+    """Loads all 263 polygon geometries keyed by unique polygon_id (objectid 1..263)."""
     if not geojson_path.exists():
         return {}
     with open(geojson_path, "r", encoding="utf-8") as f:
@@ -96,8 +96,8 @@ def load_geojson_geometries(geojson_path: Path) -> Dict[int, Dict[str, Any]]:
     geom_map = {}
     for feat in gj["features"]:
         props = feat["properties"]
-        loc_id = int(props.get("location_id") or props.get("LocationID") or props.get("objectid"))
-        geom_map[loc_id] = feat["geometry"]
+        polygon_id = int(props.get("objectid") or props.get("LocationID") or props.get("location_id"))
+        geom_map[polygon_id] = feat["geometry"]
     return geom_map
 
 

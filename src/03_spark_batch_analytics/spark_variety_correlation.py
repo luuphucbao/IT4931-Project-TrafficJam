@@ -9,10 +9,10 @@ References: KeHoach_BTL_IT4931_Nhom (1).tex (Mục 3.1.3 - Trụ cột 3, dòng 
 Key Features:
   1. Joins 3 heterogeneous Big Data sources:
        - Mobility: 39.04M clean Yellow Taxi trips aggregated by (date, hour, borough).
-       - Meteorology: 8,784 hourly NYC weather records (precipitation, snowfall, temp).
+       - Meteorology: 8,784 hourly NYC weather records (temp, humidity, precipitation, rain, wind).
        - Safety: 2024 NYPD crash records (borough, collisions, casualties).
   2. Evaluates 3 scientific hypotheses:
-       - H1: Velocity degradation under heavy rain (>5mm/h) and snow.
+       - H1: Velocity degradation under heavy rain (>5mm/h) and light/moderate rain.
        - H2: Increased risk of IQR congestion threshold drops.
        - H3: Multi-source Pearson r and Spearman rho correlation matrix.
   3. Exports:
@@ -97,11 +97,9 @@ def run_variety_correlation_analytics(raw_dir: Path, reports_dir: Path, cleaned_
             temperature_2m_c,
             precipitation_mm,
             rain_mm,
-            snowfall_cm,
             wind_speed_kmh,
             is_heavy_rain,
-            is_rainy,
-            is_snowing
+            is_rainy
         FROM '{weather_str}'
     ),
     crashes_hourly AS (
@@ -126,16 +124,13 @@ def run_variety_correlation_analytics(raw_dir: Path, reports_dir: Path, cleaned_
         w.temperature_2m_c,
         w.precipitation_mm,
         w.rain_mm,
-        w.snowfall_cm,
         w.wind_speed_kmh,
         w.is_heavy_rain,
         w.is_rainy,
-        w.is_snowing,
         COALESCE(c.crash_count, 0) as crash_count,
         COALESCE(c.persons_injured, 0) as persons_injured,
         COALESCE(c.persons_killed, 0) as persons_killed,
         CASE 
-            WHEN w.is_snowing THEN 'Snow / Freezing'
             WHEN w.is_heavy_rain THEN 'Heavy Rain (>5mm/h)'
             WHEN w.is_rainy THEN 'Light/Moderate Rain'
             ELSE 'Clear / Normal'

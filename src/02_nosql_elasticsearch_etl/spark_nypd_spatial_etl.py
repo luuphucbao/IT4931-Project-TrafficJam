@@ -45,13 +45,17 @@ def load_taxi_zone_polygons(geojson_path: Path) -> tuple[List[Any], List[Dict[st
     for feat in gj["features"]:
         geom = shape(feat["geometry"])
         props = feat["properties"]
-        loc_id = int(props.get("location_id") or props.get("LocationID") or props.get("objectid"))
+        # Chuẩn hóa khóa đa giác duy nhất 1..263 theo objectid (tránh đụng độ 56/57 & 103/104/105)
+        polygon_id = int(props.get("objectid") or props.get("LocationID") or props.get("location_id"))
+        tlc_loc_id = int(props.get("location_id") or props.get("LocationID") or polygon_id)
         borough = props.get("borough", "Unknown")
         zone_name = props.get("zone", "Unknown")
 
         polygons.append(geom)
         zone_meta.append({
-            "location_id": loc_id,
+            "location_id": polygon_id,
+            "polygon_id": polygon_id,
+            "tlc_location_id": tlc_loc_id,
             "borough": borough,
             "zone_name": zone_name
         })

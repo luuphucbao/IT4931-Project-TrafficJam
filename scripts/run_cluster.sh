@@ -7,7 +7,7 @@
 #   --profile storage   (~2.5 GB RAM): namenode, datanode1, datanode2
 #   --profile batch     (~6.5 GB RAM): hdfs, spark master + 2 workers, mongodb, elasticsearch, postgres
 #   --profile streaming (~5.0 GB RAM): zookeeper, kafka, kafka-init, kafka-ui, spark, elasticsearch, postgres
-#   --profile full      (~11.5 GB RAM): Khởi động toàn bộ 12 containers theo 2 giai đoạn an toàn
+#   --profile full      (~11.5 GB RAM): Khởi động toàn bộ 15 services (14 container nền + kafka-init) theo 2 giai đoạn an toàn
 # ==============================================================================
 
 set -euo pipefail
@@ -28,7 +28,7 @@ while [[ $# -gt 0 ]]; do
             echo "  - storage   : Chỉ bật HDFS (~2.5 GB RAM) phục vụ nạp HDFS & benchmark I/O"
             echo "  - batch     : Bật HDFS + Spark + NoSQL/Elasticsearch (~6.5 GB RAM) phục vụ Trụ cột 2 & 3"
             echo "  - streaming : Bật Kafka Broker + UI + Spark + Elasticsearch (~5.0 GB RAM) phục vụ Trụ cột 4"
-            echo "  - full      : Khởi động toàn bộ 12 containers phân tầng chống sốc RAM (Mặc định)"
+            echo "  - full      : Khởi động toàn bộ 15 services (14 container nền + kafka-init) chống sốc RAM (Mặc định)"
             exit 0
             ;;
         *)

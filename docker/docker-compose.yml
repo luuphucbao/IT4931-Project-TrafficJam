@@ -2,9 +2,9 @@
 # HỆ THỐNG DỮ LIỆU LỚN GIÁM SÁT GIAO THÔNG ĐÔ THỊ (IT4931 - Big Data Cluster)
 # ==============================================================================
 # Trụ cột 1: Hạ tầng Cụm Docker phân tán đa dịch vụ (Lưu Phúc Bảo - Lead)
-# Bao gồm:
+# Tổng cộng 15 services (14 container chạy nền + 1 init container kafka-init):
 #  1. Hadoop HDFS (NameNode, 2 DataNodes, ResourceManager, NodeManager)
-#  2. Apache Kafka (Zookeeper, Kafka Broker, Kafka Topic Initializer, Kafka UI)
+#  2. Apache Kafka (Zookeeper, Kafka Broker, Kafka Topic Initializer kafka-init, Kafka UI)
 #  3. Apache Spark 3.5.0 (Spark Master, 2 Spark Workers)
 #  4. CSDL Bán cấu trúc & Phục vụ (MongoDB 6.0, Elasticsearch 8.12, PostgreSQL 15)
 # ==============================================================================
@@ -239,7 +239,8 @@ services:
       - SPARK_MODE=master
     volumes:
       - ../src:/opt/src
-      - ../data:/opt/data:ro
+      - ../data:/opt/data
+      - ../reports:/opt/reports
     networks:
       - bigdata-traffic-net
     mem_limit: 1024m
@@ -260,9 +261,11 @@ services:
       - SPARK_MASTER_URL=spark://spark-master:7077
     volumes:
       - ../src:/opt/src
-      - ../data:/opt/data:ro
+      - ../data:/opt/data
+      - ../reports:/opt/reports
     networks:
       - bigdata-traffic-net
+    # 1536m JVM Executor (spark.env) + ~512m Python Arrow/OS overhead
     mem_limit: 2048m
 
   spark-worker-2:
@@ -281,9 +284,11 @@ services:
       - SPARK_MASTER_URL=spark://spark-master:7077
     volumes:
       - ../src:/opt/src
-      - ../data:/opt/data:ro
+      - ../data:/opt/data
+      - ../reports:/opt/reports
     networks:
       - bigdata-traffic-net
+    # 1536m JVM Executor (spark.env) + ~512m Python Arrow/OS overhead
     mem_limit: 2048m
 
   # ============================================================================

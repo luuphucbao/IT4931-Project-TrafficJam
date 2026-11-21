@@ -25,6 +25,7 @@ import time
 import argparse
 import subprocess
 from typing import List, Tuple, Optional
+import pyarrow as pa
 import pyarrow.parquet as pq
 import pyarrow.csv as pcsv
 
@@ -36,7 +37,7 @@ if sys.platform == "win32":
     except AttributeError:
         pass
 
-HDFS_BENCHMARK_CSV_DIR = "/bigdata/traffic/benchmark/csv"
+HDFS_BENCHMARK_CSV_DIR = "/bigdata/traffic/raw/benchmark_csv"
 
 
 def resolve_raw_data_dir(custom_dir: Optional[str] = None) -> str:
@@ -79,7 +80,7 @@ def convert_parquet_to_csv(parquet_path: str, csv_path: str, batch_size: int = 2
     with open(csv_path, "wb") as f_out:
         writer = None
         for batch in pf.iter_batches(batch_size=batch_size):
-            table_batch = pyarrow.Table.from_batches([batch])
+            table_batch = pa.Table.from_batches([batch])
             if writer is None:
                 writer = pcsv.CSVWriter(f_out, table_batch.schema)
             writer.write_table(table_batch)

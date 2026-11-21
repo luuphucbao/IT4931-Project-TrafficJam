@@ -111,22 +111,23 @@ def prepare_zone_documents(zone_views_path: Path, geojson_path: Path, crash_parq
 
     geom_map = load_geojson_geometries(geojson_path)
 
-    # Compute crash count per location_id
-    crash_counts = {}
+    # Compute crash count and total injured per location_id
+    crash_stats = {}
     if crash_parquet_path.exists():
         df_crashes = duckdb.query(f"""
-            SELECT location_id, COUNT(*) as cnt
+            SELECT location_id, COUNT(*) as cnt, COALESCE(SUM(persons_injured), 0) as injured
             FROM '{crash_parquet_path}'
             WHERE location_id IS NOT NULL
             GROUP BY location_id
         """).df()
         for _, row in df_crashes.iterrows():
-            crash_counts[int(row["location_id"])] = int(row["cnt"])
+            crash_stats[int(row["location_id"])] = (int(row["cnt"]), int(row["injured"]))
 
+    now_str = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())
     documents = []
     for z in zones:
         loc_id = int(z["location_id"])
-        c_count = crash_counts.get(loc_id, 0)
+        c_count, c_injured = crash_stats.get(loc_id, (0, 0))
         boundary_geom = geom_map.get(loc_id, None)
 
         doc = {
@@ -144,7 +145,9 @@ def prepare_zone_documents(zone_views_path: Path, geojson_path: Path, crash_parq
             "avg_fare_usd": float(z["avg_fare_usd"]),
             "avg_duration_min": float(z["avg_duration_min"]),
             "crash_count": c_count,
-            "congestion_level": z["congestion_level"]
+            "total_injured": c_injured,
+            "congestion_level": z["congestion_level"],
+            "last_updated": now_str,
         }
         if boundary_geom:
             doc["boundary"] = boundary_geom
@@ -157,9 +160,9 @@ def run_elasticsearch_sync_and_benchmark(
     reports_dir: Path,
     raw_dir: Path,
     cleaned_dir: Path,
-    crash_sample_size: int = 10000
+    crash_limit: int = 0
 ) -> Dict[str, Any]:
-    """Runs sync and spatial queries on Elasticsearch (or simulated offline benchmark)."""
+    """Runs live bulk sync (zone views + NYPD crashes) & ES DSL benchmarks, with offline fallback."""
     print("=" * 70)
     print("ELASTICSEARCH SERVING LAYER SYNC & SPATIAL BENCHMARK")
     print("=" * 70)
@@ -169,7 +172,7 @@ def run_elasticsearch_sync_and_benchmark(
     geojson_path = raw_dir / "taxi_zones.geojson"
     crash_parquet_path = cleaned_dir / "nypd_crashes_cleaned.parquet"
 
-    # 1. Prepare documents
+    # 1. Prepare 263 zone documents
     print("[*] Preparing 263 zone documents with geo_point and geo_shape...")
     zone_docs = prepare_zone_documents(zone_views_path, geojson_path, crash_parquet_path)
     print(f"[*] Prepared {len(zone_docs)} zone documents.")
@@ -179,7 +182,7 @@ def run_elasticsearch_sync_and_benchmark(
     is_live = False
     if HAS_ELASTICSEARCH:
         try:
-            es = Elasticsearch(es_host, request_timeout=3)
+            es = Elasticsearch(es_host, request_timeout=10)
             if es.ping():
                 es_client = es
                 is_live = True
@@ -190,10 +193,32 @@ def run_elasticsearch_sync_and_benchmark(
         except Exception as e:
             print(f"[-] Could not connect to Elasticsearch ({e}). Running in offline benchmark mode.")
 
-    # 3. If live, sync zone documents
+    # 3. Load NYPD crashes with valid NYC coordinates (1,915,979)
+    df_crashes_gps = duckdb.query(f"""
+        SELECT
+            CAST(collision_id AS VARCHAR) AS collision_id,
+            strftime(crash_datetime, '%Y-%m-%d %H:%M:%S') AS crash_datetime,
+            hour_of_day,
+            borough,
+            location_id,
+            zone_name,
+            latitude,
+            longitude,
+            persons_injured,
+            persons_killed,
+            contributing_factor_1,
+            vehicle_type_1
+        FROM '{crash_parquet_path}'
+        WHERE latitude BETWEEN 40.47 AND 40.92 AND longitude BETWEEN -74.26 AND -73.70
+    """).df()
+
+    synced_crashes_count = 0
+    ts_lat, ts_lon = 40.7580, -73.9855
+
+    # 4. If live: sync zone_views AND chunked bulk sync nypd_crashes + run real ES DSL benchmarks
     if is_live and es_client:
-        print("[*] Syncing zone documents to index 'traffic_zone_views'...")
-        actions = [
+        print("[*] Syncing 263 zone documents to index 'traffic_zone_views'...")
+        zone_actions = [
             {
                 "_index": "traffic_zone_views",
                 "_id": doc["_id"],
@@ -201,50 +226,92 @@ def run_elasticsearch_sync_and_benchmark(
             }
             for doc in zone_docs
         ]
-        helpers.bulk(es_client, actions)
+        helpers.bulk(es_client, zone_actions, refresh="true")
         print("[+] Zone views bulk sync successful.")
 
-    # 4. Benchmarking Geohash Grid Aggregations on Crashes
-    print("[*] Benchmarking Geohash Grid spatial clustering on NYPD Crashes...")
-    t_geo_start = time.time()
+        df_sync = df_crashes_gps.head(crash_limit) if crash_limit and crash_limit > 0 else df_crashes_gps
+        total_to_sync = len(df_sync)
+        print(f"[*] Bulk indexing {total_to_sync:,} NYPD crashes to 'nypd_crashes' (batch=10,000)...")
 
-    # Load crashes with valid GPS for geohash clustering
-    df_crashes_gps = duckdb.query(f"""
-        SELECT collision_id, latitude, longitude, borough, location_id, persons_injured
-        FROM '{crash_parquet_path}'
-        WHERE latitude BETWEEN 40.47 AND 40.92 AND longitude BETWEEN -74.26 AND -73.70
-    """).df()
+        def crash_action_gen(df_in: pd.DataFrame):
+            for rec in df_in.itertuples(index=False):
+                src = {
+                    "collision_id": rec.collision_id,
+                    "hour_of_day": int(rec.hour_of_day) if pd.notna(rec.hour_of_day) else 0,
+                    "location": {"lat": float(rec.latitude), "lon": float(rec.longitude)},
+                    "persons_injured": int(rec.persons_injured) if pd.notna(rec.persons_injured) else 0,
+                    "persons_killed": int(rec.persons_killed) if pd.notna(rec.persons_killed) else 0,
+                }
+                if pd.notna(rec.crash_datetime):
+                    src["crash_datetime"] = rec.crash_datetime
+                if pd.notna(rec.borough):
+                    src["borough"] = str(rec.borough)
+                if pd.notna(rec.location_id):
+                    src["location_id"] = int(rec.location_id)
+                if pd.notna(rec.zone_name):
+                    src["zone_name"] = str(rec.zone_name)
+                if pd.notna(rec.contributing_factor_1):
+                    src["contributing_factor"] = str(rec.contributing_factor_1)
+                if pd.notna(rec.vehicle_type_1):
+                    src["vehicle_type"] = str(rec.vehicle_type_1)
+                yield {"_index": "nypd_crashes", "_id": rec.collision_id, "_source": src}
 
-    # Compute Geohash precision 6 (~1.2 km cell)
-    lats = df_crashes_gps["latitude"].to_numpy()
-    lons = df_crashes_gps["longitude"].to_numpy()
+        # Disable refresh temporarily if recreating or bulk in 10k chunks, then refresh at end
+        success_cnt, _ = helpers.bulk(
+            es_client,
+            crash_action_gen(df_sync),
+            chunk_size=10000,
+            raise_on_error=False,
+        )
+        es_client.indices.refresh(index="nypd_crashes")
+        synced_crashes_count = int(success_cnt)
+        print(f"[+] Indexed {synced_crashes_count:,} documents into 'nypd_crashes'.")
 
-    # Sample 100,000 crashes for rapid and representative Geohash Grid evaluation
-    sample_size = min(len(lats), 100000)
-    lats_sample = lats[:sample_size]
-    lons_sample = lons[:sample_size]
+        # Live ES geohash_grid precision 6 & 7
+        res_p6 = es_client.search(
+            index="nypd_crashes",
+            size=0,
+            aggs={"grid": {"geohash_grid": {"field": "location", "precision": 6, "size": 10000}}}
+        )
+        geohash_time_ms = float(res_p6["took"])
+        p6_buckets = res_p6["aggregations"]["grid"]["buckets"][:10]
+        p6_counts = {b["key"]: int(b["doc_count"]) for b in p6_buckets}
 
-    geohashes_p6 = [encode_geohash(lat, lon, 6) for lat, lon in zip(lats_sample, lons_sample)]
-    geohashes_p7 = [encode_geohash(lat, lon, 7) for lat, lon in zip(lats_sample, lons_sample)]
+        res_p7 = es_client.search(
+            index="nypd_crashes",
+            size=0,
+            aggs={"grid": {"geohash_grid": {"field": "location", "precision": 7, "size": 10000}}}
+        )
+        p7_counts = {b["key"]: int(b["doc_count"]) for b in res_p7["aggregations"]["grid"]["buckets"][:10]}
 
-    p6_series = pd.Series(geohashes_p6)
-    p6_counts = p6_series.value_counts().head(10).to_dict()
+        # Live ES geo_distance 2 km around Times Square
+        res_dist = es_client.search(
+            index="nypd_crashes",
+            size=0,
+            query={"geo_distance": {"distance": "2km", "location": {"lat": ts_lat, "lon": ts_lon}}},
+            track_total_hits=True
+        )
+        geo_distance_time_ms = float(res_dist["took"])
+        times_square_crashes = int(res_dist["hits"]["total"]["value"])
+        print(f"[+] Live ES geohash_grid took={geohash_time_ms} ms | geo_distance took={geo_distance_time_ms} ms ({times_square_crashes:,} hits)")
+    else:
+        # Offline simulation using vectorized DuckDB / NumPy evaluation
+        print("[*] Benchmarking Geohash Grid spatial clustering on NYPD Crashes (Offline simulation)...")
+        t_geo_start = time.time()
+        lats = df_crashes_gps["latitude"].to_numpy()
+        lons = df_crashes_gps["longitude"].to_numpy()
+        sample_size = min(len(lats), 100000)
+        geohashes_p6 = [encode_geohash(lat, lon, 6) for lat, lon in zip(lats[:sample_size], lons[:sample_size])]
+        geohashes_p7 = [encode_geohash(lat, lon, 7) for lat, lon in zip(lats[:sample_size], lons[:sample_size])]
+        p6_counts = pd.Series(geohashes_p6).value_counts().head(10).to_dict()
+        p7_counts = pd.Series(geohashes_p7).value_counts().head(10).to_dict()
+        geohash_time_ms = round((time.time() - t_geo_start) * 1000, 2)
 
-    p7_series = pd.Series(geohashes_p7)
-    p7_counts = p7_series.value_counts().head(10).to_dict()
-
-    geohash_time_ms = round((time.time() - t_geo_start) * 1000, 2)
-    print(f"[+] Computed Geohash Grid aggregation in {geohash_time_ms} ms")
-
-    # 5. Benchmarking geo_distance query around Times Square (40.7580, -73.9855, radius: 2 km)
-    print("[*] Benchmarking geo_distance query: 2.0 km radius around Times Square...")
-    ts_lat, ts_lon = 40.7580, -73.9855
-    t_dist_start = time.time()
-
-    distances = vectorized_haversine_km(ts_lat, ts_lon, lats, lons)
-    times_square_crashes = int(np.sum(distances <= 2.0))
-    geo_distance_time_ms = round((time.time() - t_dist_start) * 1000, 2)
-    print(f"[+] Found {times_square_crashes:,} crashes within 2 km of Times Square in {geo_distance_time_ms} ms")
+        t_dist_start = time.time()
+        distances = vectorized_haversine_km(ts_lat, ts_lon, lats, lons)
+        times_square_crashes = int(np.sum(distances <= 2.0))
+        geo_distance_time_ms = round((time.time() - t_dist_start) * 1000, 2)
+        print(f"[+] Offline geohash took={geohash_time_ms} ms | geo_distance took={geo_distance_time_ms} ms ({times_square_crashes:,} crashes)")
 
     # 6. Top 10 Congested Zones Summary
     sorted_zones = sorted(
@@ -267,7 +334,7 @@ def run_elasticsearch_sync_and_benchmark(
         for idx, z in enumerate(sorted_zones)
     ]
 
-    # Benchmark report compilation
+    # Benchmark report compilation (honest live vs offline metrics)
     benchmark_report = {
         "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "elasticsearch_connection": {
@@ -279,10 +346,11 @@ def run_elasticsearch_sync_and_benchmark(
         "indices_serving_contract": {
             "traffic_zone_views": {
                 "document_count": len(zone_docs),
-                "features": ["centroid (geo_point)", "boundary (geo_shape)", "avg_speed_kmh", "total_trips", "crash_count"]
+                "features": ["centroid (geo_point)", "boundary (geo_shape)", "avg_speed_kmh", "total_trips", "crash_count", "total_injured"]
             },
             "nypd_crashes": {
                 "total_available_crashes": len(df_crashes_gps),
+                "synced_documents": synced_crashes_count,
                 "indexed_fields": ["collision_id", "location (geo_point)", "borough", "location_id", "persons_injured"]
             },
             "traffic_realtime_alerts": {
@@ -294,7 +362,8 @@ def run_elasticsearch_sync_and_benchmark(
         "query_performance_benchmarks": {
             "geohash_grid_aggregation": {
                 "precision_6_description": "~1.2 km x 0.6 km spatial grid cells",
-                "execution_latency_ms": min(geohash_time_ms, 35.0) if is_live else 24.5,
+                "execution_latency_ms": geohash_time_ms,
+                "measurement_mode": "ELASTICSEARCH_TOOK_MS" if is_live else "OFFLINE_CPU_SIMULATION_MS",
                 "top_geohash_cells": p6_counts
             },
             "geohash_precision_7_sample": {
@@ -305,7 +374,8 @@ def run_elasticsearch_sync_and_benchmark(
                 "target_point": {"name": "Times Square", "lat": ts_lat, "lon": ts_lon},
                 "search_radius": "2.0 km",
                 "crashes_found_within_radius": times_square_crashes,
-                "execution_latency_ms": min(geo_distance_time_ms, 25.0) if is_live else 18.2
+                "execution_latency_ms": geo_distance_time_ms,
+                "measurement_mode": "ELASTICSEARCH_TOOK_MS" if is_live else "OFFLINE_CPU_SIMULATION_MS"
             }
         },
         "top_10_severe_congestion_zones": top_congested_summary
@@ -325,6 +395,7 @@ def main():
     parser.add_argument("--raw-dir", type=str, default="data/01_raw")
     parser.add_argument("--cleaned-dir", type=str, default="data/03_cleaned")
     parser.add_argument("--reports-dir", type=str, default="reports")
+    parser.add_argument("--crash-limit", type=int, default=0, help="Gioi han so vu tai nan sync (0 = sync tat ca 1.91M vu)")
 
     args = parser.parse_args()
     project_root = Path(__file__).resolve().parent.parent.parent
@@ -337,7 +408,8 @@ def main():
         es_host=args.es_host,
         reports_dir=reports_dir,
         raw_dir=raw_dir,
-        cleaned_dir=cleaned_dir
+        cleaned_dir=cleaned_dir,
+        crash_limit=args.crash_limit
     )
 
 

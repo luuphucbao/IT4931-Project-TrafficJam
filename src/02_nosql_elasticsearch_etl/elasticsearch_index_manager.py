@@ -117,12 +117,19 @@ INDEX_TRAFFIC_REALTIME_ALERTS_MAPPING = {
             "zone_name": {"type": "keyword"},
             "centroid": {"type": "geo_point"},
             "current_speed_kmh": {"type": "float"},
+            "historical_median_kmh": {"type": "float"},
             "q1_speed_kmh": {"type": "float"},
             "iqr_speed_kmh": {"type": "float"},
             "congestion_threshold_kmh": {"type": "float"},
-            "trip_count_window": {"type": "integer"},
+            "tukey_lower_bound_kmh": {"type": "float"},
+            "speed_deficit_pct": {"type": "float"},
+            "severity": {"type": "keyword"},
             "is_congested": {"type": "boolean"},
+            "active_trip_count": {"type": "integer"},
+            "trip_count_window": {"type": "integer"},
+            "avg_fare_usd": {"type": "float"},
             "severity_score": {"type": "float"},
+            "timestamp": {"type": "date", "format": "yyyy-MM-dd HH:mm:ss||strict_date_optional_time||epoch_millis"},
             "alert_created_at": {"type": "date", "format": "yyyy-MM-dd HH:mm:ss||strict_date_optional_time||epoch_millis"}
         }
     }

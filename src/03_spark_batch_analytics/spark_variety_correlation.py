@@ -57,39 +57,69 @@ def run_variety_correlation_analytics(raw_dir: Path, reports_dir: Path, cleaned_
     con = duckdb.connect(database=":memory:")
     con.execute("PRAGMA threads=4;")
 
-    raw_files_glob = str(raw_dir / "yellow_tripdata_2024-*.parquet").replace('\\', '/')
+    cleaned_taxi_files = sorted((cleaned_dir / "taxi").glob("year=2024/month=*/*.parquet"))
+    is_precleaned = len(cleaned_taxi_files) >= 12
+    taxi_glob = str(cleaned_dir / "taxi" / "year=2024" / "month=*" / "*.parquet").replace('\\', '/') if is_precleaned else str(raw_dir / "yellow_tripdata_2024-*.parquet").replace('\\', '/')
     centroids_str = str(centroids_json).replace('\\', '/')
     weather_str = str(weather_parquet).replace('\\', '/')
     crashes_str = str(crashes_parquet).replace('\\', '/')
+    iqr_parquet = reports_dir / "p03_congestion_iqr_matrix.parquet"
 
-    print("[*] Executing 3-Way Analytical Variety Join (Taxi x Weather x NYPD Crashes)...")
+    print(f"[*] Executing 3-Way Analytical Variety Join (precleaned={is_precleaned})...")
     t_join = time.time()
+
+    if is_precleaned:
+        taxi_hourly_cte = f"""
+        taxi_hourly AS (
+            SELECT
+                strftime(t.tpep_pickup_datetime, '%Y-%m-%d') as date_str,
+                t.hour_of_day::INT as hour_of_day,
+                z.borough,
+                COUNT(*) as trip_count,
+                ROUND(AVG(t.avg_speed_kmh), 2) AS avg_speed_kmh,
+                ROUND(AVG(t.fare_amount), 2) as avg_fare_usd
+            FROM '{taxi_glob}' t
+            JOIN zones z ON t.PULocationID = z.location_id
+            GROUP BY date_str, hour_of_day, z.borough
+        )"""
+    else:
+        taxi_hourly_cte = f"""
+        dedup_trips AS (
+            SELECT
+                t.PULocationID,
+                t.tpep_pickup_datetime,
+                (t.trip_distance * 1.60934) / ((epoch(t.tpep_dropoff_datetime) - epoch(t.tpep_pickup_datetime)) / 3600.0) AS avg_speed_kmh,
+                t.fare_amount
+            FROM '{taxi_glob}' t
+            WHERE t.PULocationID BETWEEN 1 AND 263 AND t.DOLocationID BETWEEN 1 AND 263
+              AND t.trip_distance BETWEEN 0.1 AND 100.0 AND t.fare_amount BETWEEN 2.50 AND 500.00 AND t.total_amount > 0.0
+              AND epoch(t.tpep_dropoff_datetime) - epoch(t.tpep_pickup_datetime) BETWEEN 60 AND 18000
+              AND t.tpep_pickup_datetime >= '2024-01-01' AND t.tpep_pickup_datetime < '2025-01-01'
+              AND (t.trip_distance * 1.60934) / ((epoch(t.tpep_dropoff_datetime) - epoch(t.tpep_pickup_datetime)) / 3600.0) BETWEEN 0.5 AND 150.0
+            QUALIFY ROW_NUMBER() OVER (
+                PARTITION BY t.VendorID, t.tpep_pickup_datetime, t.tpep_dropoff_datetime, t.PULocationID, t.DOLocationID, t.total_amount
+                ORDER BY t.tpep_pickup_datetime
+            ) = 1
+        ),
+        taxi_hourly AS (
+            SELECT
+                strftime(t.tpep_pickup_datetime, '%Y-%m-%d') as date_str,
+                EXTRACT(HOUR FROM t.tpep_pickup_datetime)::INT as hour_of_day,
+                z.borough,
+                COUNT(*) as trip_count,
+                ROUND(AVG(t.avg_speed_kmh), 2) AS avg_speed_kmh,
+                ROUND(AVG(t.fare_amount), 2) as avg_fare_usd
+            FROM dedup_trips t
+            JOIN zones z ON t.PULocationID = z.location_id
+            GROUP BY date_str, hour_of_day, z.borough
+        )"""
 
     query_join = f"""
     WITH zones AS (
         SELECT location_id, borough
         FROM read_json('{centroids_str}')
     ),
-    taxi_hourly AS (
-        SELECT 
-            strftime(t.tpep_pickup_datetime, '%Y-%m-%d') as date_str,
-            EXTRACT(HOUR FROM t.tpep_pickup_datetime)::INT as hour_of_day,
-            z.borough,
-            COUNT(*) as trip_count,
-            ROUND(AVG((t.trip_distance * 1.60934) / ((epoch(t.tpep_dropoff_datetime) - epoch(t.tpep_pickup_datetime)) / 3600.0)), 2) AS avg_speed_kmh,
-            ROUND(AVG(t.fare_amount), 2) as avg_fare_usd
-        FROM '{raw_files_glob}' t
-        JOIN zones z ON t.PULocationID = z.location_id
-        WHERE t.PULocationID BETWEEN 1 AND 263
-          AND t.DOLocationID BETWEEN 1 AND 263
-          AND t.trip_distance BETWEEN 0.1 AND 100.0
-          AND t.fare_amount BETWEEN 2.50 AND 500.00
-          AND t.total_amount > 0.0
-          AND epoch(t.tpep_dropoff_datetime) - epoch(t.tpep_pickup_datetime) BETWEEN 60 AND 18000
-          AND t.tpep_pickup_datetime >= '2024-01-01' AND t.tpep_pickup_datetime < '2025-01-01'
-          AND (t.trip_distance * 1.60934) / ((epoch(t.tpep_dropoff_datetime) - epoch(t.tpep_pickup_datetime)) / 3600.0) BETWEEN 0.5 AND 150.0
-        GROUP BY date_str, hour_of_day, z.borough
-    ),
+    {taxi_hourly_cte},
     weather AS (
         SELECT 
             date_str,
@@ -173,7 +203,53 @@ def run_variety_correlation_analytics(raw_dir: Path, reports_dir: Path, cleaned_
 
     manhattan_speed_drop_pct = round(((manhattan_clear - manhattan_heavy) / manhattan_clear) * 100, 2)
 
-    # 2. Hypothesis H3: Pearson & Spearman Correlations
+    # 2. Hypothesis H2: Empirical IQR Congestion Threshold Breach Risk under Heavy Rain vs Clear
+    h2_stats = {}
+    if iqr_parquet.exists() and is_precleaned:
+        iqr_str = str(iqr_parquet).replace('\\', '/')
+        h2_df = con.execute(f"""
+            WITH weather_cond AS (
+                SELECT date_str, hour_of_day,
+                       CASE WHEN is_heavy_rain THEN 'Heavy Rain (>5mm/h)'
+                            WHEN is_rainy THEN 'Light/Moderate Rain'
+                            ELSE 'Clear / Normal' END AS weather_condition
+                FROM '{weather_str}'
+            ),
+            zone_hour_trips AS (
+                SELECT
+                    strftime(t.tpep_pickup_datetime, '%Y-%m-%d') AS date_str,
+                    t.hour_of_day::INT AS hour_of_day,
+                    t.PULocationID AS location_id,
+                    COUNT(*) AS trips,
+                    AVG(t.avg_speed_kmh) AS obs_speed_kmh
+                FROM '{taxi_glob}' t
+                GROUP BY 1, 2, 3
+            )
+            SELECT
+                w.weather_condition,
+                COUNT(*) AS zone_hour_slices,
+                SUM(z.trips) AS total_trips,
+                SUM(CASE WHEN z.obs_speed_kmh < q.congestion_threshold_kmh THEN 1 ELSE 0 END) AS congested_slices,
+                SUM(CASE WHEN z.obs_speed_kmh < q.congestion_threshold_kmh THEN z.trips ELSE 0 END) AS congested_trips,
+                ROUND(SUM(CASE WHEN z.obs_speed_kmh < q.congestion_threshold_kmh THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2) AS slice_congestion_rate_pct,
+                ROUND(SUM(CASE WHEN z.obs_speed_kmh < q.congestion_threshold_kmh THEN z.trips ELSE 0 END) * 100.0 / SUM(z.trips), 2) AS trip_congestion_rate_pct
+            FROM zone_hour_trips z
+            JOIN '{iqr_str}' q ON z.location_id = q.location_id AND z.hour_of_day = q.hour_of_day
+            JOIN weather_cond w ON z.date_str = w.date_str AND z.hour_of_day = w.hour_of_day
+            GROUP BY w.weather_condition
+        """).df()
+        clear_row = h2_df[h2_df["weather_condition"] == "Clear / Normal"]
+        heavy_row = h2_df[h2_df["weather_condition"] == "Heavy Rain (>5mm/h)"]
+        h2_stats = {
+            "breakdown": h2_df.to_dict(orient="records"),
+            "clear_slice_congestion_pct": float(clear_row["slice_congestion_rate_pct"].iloc[0]) if not clear_row.empty else 0.0,
+            "heavy_rain_slice_congestion_pct": float(heavy_row["slice_congestion_rate_pct"].iloc[0]) if not heavy_row.empty else 0.0,
+            "clear_trip_congestion_pct": float(clear_row["trip_congestion_rate_pct"].iloc[0]) if not clear_row.empty else 0.0,
+            "heavy_rain_trip_congestion_pct": float(heavy_row["trip_congestion_rate_pct"].iloc[0]) if not heavy_row.empty else 0.0,
+        }
+    con.close()
+
+    # 3. Hypothesis H3: Pearson & Spearman Correlations
     clean_numeric = df_joined[["trip_count", "avg_speed_kmh", "precipitation_mm", "temperature_2m_c", "crash_count"]].dropna()
 
     p_precip_speed, p_pval_precip_speed = stats.pearsonr(clean_numeric["precipitation_mm"], clean_numeric["avg_speed_kmh"])
@@ -191,6 +267,7 @@ def run_variety_correlation_analytics(raw_dir: Path, reports_dir: Path, cleaned_
             "manhattan_heavy_rain_speed_degradation_pct": manhattan_speed_drop_pct,
             "conclusion": f"Heavy rain significantly depresses Manhattan average traffic speed by {manhattan_speed_drop_pct}% compared to clear baseline conditions."
         },
+        "hypothesis_h2_iqr_congestion_risk": h2_stats,
         "hypothesis_h3_statistical_correlations": {
             "precipitation_vs_speed": {
                 "pearson_r": round(float(p_precip_speed), 4),

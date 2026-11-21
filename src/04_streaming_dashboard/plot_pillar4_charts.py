@@ -98,29 +98,41 @@ def plot_watermark_and_sliding_window(reports_dir: Path, dpi: int = 300):
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5.5))
     fig.suptitle("SPARK STRUCTURED STREAMING: 10-MINUTE EVENT-TIME WATERMARKING & LATE DATA ENGINE", fontsize=12, fontweight="bold", y=0.98)
 
-    # Subplot A: Mô hình hóa đường tiến triển Event Time vs Watermark Line
-    # Tạo 100 điểm mốc thời gian sự kiện
-    np.random.seed(42)
-    time_steps = np.linspace(0, 60, 100) # 60 phút
-    max_event_times = time_steps + np.random.uniform(0, 1, 100) * 0.5
-    watermark_line = np.maximum(0, max_event_times - 10.0) # Watermark = Max - 10m
+    # Subplot A: Đọc tiến trình Event-Time vs Watermark thực tế từ p04_streaming_telemetry.json
+    telem_file = reports_dir / "p04_streaming_telemetry.json"
+    if telem_file.exists():
+        with open(telem_file, "r", encoding="utf-8") as tf:
+            telem = json.load(tf)
+        prog = telem.get("event_time_progression", [])
+        pts = telem.get("sampled_events", [])
+    else:
+        prog, pts = [], []
+
+    if prog:
+        df_prog = pd.DataFrame(prog)
+        time_steps = df_prog["wall_clock_min"].to_numpy()
+        max_event_times = df_prog["max_event_time_min"].to_numpy()
+        watermark_line = df_prog["watermark_min"].to_numpy()
+    else:
+        time_steps = np.array([0.0, 60.0])
+        max_event_times = np.array([0.0, 60.0])
+        watermark_line = np.array([-10.0, 50.0])
 
     ax1.plot(time_steps, max_event_times, color=COLOR_NAVY, linewidth=2.0, label="Max Event-Time Observed ($T_{max}$)")
     ax1.plot(time_steps, watermark_line, color=COLOR_CRIMSON, linestyle="--", linewidth=2.0, label="10-Minute Watermark Threshold ($T_{max} - 10m$)")
     ax1.fill_between(time_steps, watermark_line, max_event_times, color=COLOR_TEAL, alpha=0.15, label="Active Window Retention Zone (State Store)")
 
-    # Giả lập một số điểm sự kiện On-time, Accepted Late và Evicted
-    on_time_pts_x = np.random.uniform(5, 55, 30)
-    on_time_pts_y = on_time_pts_x + np.random.uniform(-0.5, 0.5, 30)
-    ax1.scatter(on_time_pts_x, on_time_pts_y, color=COLOR_NAVY, s=25, alpha=0.7, label=f"On-Time Events ({stats['on_time_events']:,})")
-
-    accepted_late_x = np.random.uniform(15, 55, 12)
-    accepted_late_y = accepted_late_x - np.random.uniform(2.0, 8.5, 12)
-    ax1.scatter(accepted_late_x, accepted_late_y, color=COLOR_AMBER, s=40, marker="^", label=f"Accepted Late <=10m ({stats['accepted_late_events']:,})")
-
-    evicted_x = np.random.uniform(25, 55, 8)
-    evicted_y = evicted_x - np.random.uniform(11.5, 15.0, 8)
-    ax1.scatter(evicted_x, evicted_y, color=COLOR_CRIMSON, s=45, marker="x", label=f"Evicted Too-Late >10m ({stats['evicted_too_late_events']:,})")
+    if pts:
+        df_pts = pd.DataFrame(pts)
+        on_pts = df_pts[df_pts["watermark_status"] == "ON_TIME"]
+        acc_pts = df_pts[df_pts["watermark_status"] == "ACCEPTED_LATE"]
+        ev_pts = df_pts[df_pts["watermark_status"] == "EVICTED_TOO_LATE"]
+        if not on_pts.empty:
+            ax1.scatter(on_pts["wall_clock_min"], on_pts["event_time_min"], color=COLOR_NAVY, s=25, alpha=0.7, label=f"On-Time Events ({stats['on_time_events']:,})")
+        if not acc_pts.empty:
+            ax1.scatter(acc_pts["wall_clock_min"], acc_pts["event_time_min"], color=COLOR_AMBER, s=40, marker="^", label=f"Accepted Late <=10m ({stats['accepted_late_events']:,})")
+        if not ev_pts.empty:
+            ax1.scatter(ev_pts["wall_clock_min"], ev_pts["event_time_min"], color=COLOR_CRIMSON, s=45, marker="x", label=f"Evicted Too-Late >10m ({stats['evicted_too_late_events']:,})")
 
     ax1.set_title("(A) Event-Time Progression vs 10-Minute Dynamic Watermark Line")
     ax1.set_xlabel("Stream Wall-Clock Elapsed Time (Minutes)")
@@ -216,12 +228,17 @@ def plot_serving_latency_and_geohash_benchmark(reports_dir: Path, dpi: int = 300
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5.5))
     fig.suptitle("LAMBDA SERVING LAYER BENCHMARK: SUB-100MS LATENCY & STREAMING THROUGHPUT", fontsize=12, fontweight="bold", y=0.98)
 
-    # Subplot A: Đối sánh độ trễ phục vụ giữa các phương thức
-    modes = ["Quét GPS Thô\n(2.16M Raw Points)", "Geohash Grid\nServer Aggregation", "Serving Cache\n(Streamlit Warm)"]
+    # Subplot A: Đối sánh độ trễ phục vụ đo thực tế (không nhân hệ số)
+    nypd_cnt = bench.get("total_nypd_crashes_evaluated", 1915979)
+    modes = [
+        f"Quét GPS Hợp Lệ\n({nypd_cnt/1e6:.2f}M NYC Points)",
+        f"Geohash Grid\n({bench.get('serving_mode', 'Server Agg')})",
+        "Serving Cache\n(Streamlit Warm)"
+    ]
     latencies = [
-        bench.get("latency_raw_gps_scan_ms", 20.31) * 3.5, # Mô phỏng tải đầy đủ JSON payload lên client
-        bench.get("latency_server_geohash_grid_ms", 83.9),
-        bench.get("latency_cached_serving_query_ms", 5.09)
+        bench.get("latency_raw_gps_scan_ms", 0.0),
+        bench.get("latency_server_geohash_grid_ms", 0.0),
+        bench.get("latency_cached_serving_query_ms", 0.0)
     ]
     colors = [COLOR_SLATE, COLOR_TEAL, COLOR_NAVY]
 
@@ -235,19 +252,30 @@ def plot_serving_latency_and_geohash_benchmark(reports_dir: Path, dpi: int = 300
     ax1.axhline(100.0, color=COLOR_CRIMSON, linestyle="--", linewidth=1.8, label="Dashboard SLA Threshold (< 100 ms)")
     ax1.set_title("(A) Geospatial Query Latency vs Serving SLA Limit")
     ax1.set_ylabel("Query Latency (Milliseconds)")
-    ax1.set_ylim(0, max(latencies) * 1.25)
+    ax1.set_ylim(0, max(max(latencies), 100.0) * 1.25)
     ax1.legend(loc="upper right")
 
-    # Subplot B: Thông lượng xử lý Spark Streaming qua các micro-batch
-    batch_indices = np.arange(1, 11)
-    batch_rates = np.array([420, 680, 890, 1150, 1280, 1320, 1290, 1310, 1300, 1340])
-    batch_latency = np.array([1.2, 0.95, 0.82, 0.74, 0.68, 0.65, 0.66, 0.64, 0.65, 0.63])
+    # Subplot B: Thông lượng & độ trễ thực đo qua các micro-batch từ p04_streaming_telemetry.json
+    telem_file = reports_dir / "p04_streaming_telemetry.json"
+    mb_rows = []
+    if telem_file.exists():
+        with open(telem_file, "r", encoding="utf-8") as tf:
+            mb_rows = json.load(tf).get("micro_batches", [])
+    if mb_rows:
+        df_mb = pd.DataFrame(mb_rows)
+        batch_indices = df_mb["batch_id"].to_numpy()
+        batch_rates = df_mb["throughput_msg_per_sec"].to_numpy()
+        batch_latency = df_mb["batch_duration_sec"].to_numpy()
+    else:
+        batch_indices = np.array([1])
+        batch_rates = np.array([0.0])
+        batch_latency = np.array([0.0])
 
     ax2_twin = ax2.twinx()
-    l1 = ax2.plot(batch_indices, batch_rates, color=COLOR_NAVY, marker="o", linewidth=2.0, label="Ingestion Throughput (msg/s)")
-    l2 = ax2_twin.plot(batch_indices, batch_latency, color=COLOR_CRIMSON, marker="s", linestyle="--", linewidth=2.0, label="Batch Processing Time (s)")
+    l1 = ax2.plot(batch_indices, batch_rates, color=COLOR_NAVY, marker="o", linewidth=2.0, label="Throughput (records/s)")
+    l2 = ax2_twin.plot(batch_indices, batch_latency, color=COLOR_CRIMSON, marker="s", linestyle="--", linewidth=2.0, label="Batch Duration (s)")
 
-    ax2.set_title("(B) Spark Structured Streaming Micro-Batch Performance")
+    ax2.set_title("(B) Streaming Micro-Batch Empirical Performance")
     ax2.set_xlabel("Streaming Micro-Batch Sequence")
     ax2.set_ylabel("Throughput (Messages / Second)", color=COLOR_NAVY)
     ax2_twin.set_ylabel("Batch Duration (Seconds)", color=COLOR_CRIMSON)

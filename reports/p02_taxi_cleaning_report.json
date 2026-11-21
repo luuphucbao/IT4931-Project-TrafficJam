@@ -1,7 +1,7 @@
 {
   "dataset_name": "NYC Yellow Taxi Trip Records (2024)",
   "pipeline_engine": "DuckDB Vectorized C++ / PyArrow Kernel",
-  "timestamp_utc": "2026-10-31T13:42:03Z",
+  "timestamp_utc": "2026-11-21T04:11:47Z",
   "total_files_processed": 12,
   "overall_summary": {
     "total_raw_trips": 41169720,
@@ -9,8 +9,8 @@
     "total_filtered_trips": 2130863,
     "overall_retention_rate_pct": 94.82,
     "total_duplicates_removed": 5,
-    "total_processing_time_sec": 12.02,
-    "throughput_rows_per_sec": 3425426.6
+    "total_processing_time_sec": 22.23,
+    "throughput_rows_per_sec": 1851867.7
   },
   "quality_gates": {
     "gate_1_spatial_boundaries": "PULocationID and DOLocationID in [1, 263]",
@@ -32,7 +32,7 @@
       "duplicates_removed": 0,
       "final_clean_trips": 2828303,
       "retention_rate_pct": 95.4,
-      "duration_sec": 0.87
+      "duration_sec": 1.84
     },
     {
       "month": "yellow_tripdata_2024-02",
@@ -46,7 +46,7 @@
       "duplicates_removed": 1,
       "final_clean_trips": 2860847,
       "retention_rate_pct": 95.12,
-      "duration_sec": 0.88
+      "duration_sec": 1.8
     },
     {
       "month": "yellow_tripdata_2024-03",
@@ -60,7 +60,7 @@
       "duplicates_removed": 0,
       "final_clean_trips": 3384883,
       "retention_rate_pct": 94.48,
-      "duration_sec": 0.89
+      "duration_sec": 1.79
     },
     {
       "month": "yellow_tripdata_2024-04",
@@ -74,7 +74,7 @@
       "duplicates_removed": 0,
       "final_clean_trips": 3358842,
       "retention_rate_pct": 95.58,
-      "duration_sec": 0.9
+      "duration_sec": 1.83
     },
     {
       "month": "yellow_tripdata_2024-05",
@@ -88,7 +88,7 @@
       "duplicates_removed": 0,
       "final_clean_trips": 3556757,
       "retention_rate_pct": 95.51,
-      "duration_sec": 0.91
+      "duration_sec": 1.89
     },
     {
       "month": "yellow_tripdata_2024-06",
@@ -102,7 +102,7 @@
       "duplicates_removed": 0,
       "final_clean_trips": 3368782,
       "retention_rate_pct": 95.19,
-      "duration_sec": 0.94
+      "duration_sec": 1.84
     },
     {
       "month": "yellow_tripdata_2024-07",
@@ -116,7 +116,7 @@
       "duplicates_removed": 0,
       "final_clean_trips": 2921914,
       "retention_rate_pct": 94.96,
-      "duration_sec": 0.89
+      "duration_sec": 1.79
     },
     {
       "month": "yellow_tripdata_2024-08",
@@ -130,7 +130,7 @@
       "duplicates_removed": 0,
       "final_clean_trips": 2817930,
       "retention_rate_pct": 94.59,
-      "duration_sec": 0.91
+      "duration_sec": 2.16
     },
     {
       "month": "yellow_tripdata_2024-09",
@@ -144,7 +144,7 @@
       "duplicates_removed": 1,
       "final_clean_trips": 3418535,
       "retention_rate_pct": 94.1,
-      "duration_sec": 1.04
+      "duration_sec": 1.75
     },
     {
       "month": "yellow_tripdata_2024-10",
@@ -158,7 +158,7 @@
       "duplicates_removed": 1,
       "final_clean_trips": 3611969,
       "retention_rate_pct": 94.21,
-      "duration_sec": 1.32
+      "duration_sec": 1.83
     },
     {
       "month": "yellow_tripdata_2024-11",
@@ -172,7 +172,7 @@
       "duplicates_removed": 1,
       "final_clean_trips": 3451885,
       "retention_rate_pct": 94.67,
-      "duration_sec": 1.21
+      "duration_sec": 2.03
     },
     {
       "month": "yellow_tripdata_2024-12",
@@ -186,7 +186,7 @@
       "duplicates_removed": 1,
       "final_clean_trips": 3458210,
       "retention_rate_pct": 94.27,
-      "duration_sec": 1.26
+      "duration_sec": 1.68
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
-  "timestamp_utc": "2026-10-31T14:06:35Z",
+  "timestamp_utc": "2026-11-21T04:16:44Z",
   "total_active_od_pairs": 49069,
-  "total_clean_trips_accounted": 39038862,
+  "total_clean_trips_accounted": 39038857,
   "top_corridor_highlights": {
     "rank_1": {
       "origin": "Upper East Side South (Manhattan)",
@@ -17,7 +17,7 @@
     {
       "pu_borough": "Manhattan",
       "do_borough": "Manhattan",
-      "total_trips": 32871084
+      "total_trips": 32871079
     },
     {
       "pu_borough": "Queens",
@@ -443,7 +443,7 @@
       "do_location_id": 239,
       "do_borough": "Manhattan",
       "do_zone": "Upper West Side South",
-      "trip_count": 83224,
+      "trip_count": 83223,
       "avg_speed_kmh": 15.97,
       "avg_duration_min": 5.21,
       "avg_distance_miles": 0.8,

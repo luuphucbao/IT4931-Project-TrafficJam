@@ -1,23 +1,24 @@
 {
-  "timestamp_utc": "2026-10-31T14:14:37Z",
+  "timestamp_utc": "2026-11-21T04:17:16Z",
   "dataset_trips": 39038857,
+  "benchmark_engine": "DUCKDB_LOCAL_CACHE_SIMULATION",
   "caching_evaluation": {
-    "no_cache_baseline_sec": 0.94,
-    "in_memory_cached_actions_sec": 0.35,
-    "speedup_factor": 2.66,
-    "speedup_percentage": 166.0,
+    "no_cache_baseline_sec": 1.75,
+    "in_memory_cached_actions_sec": 1.58,
+    "speedup_factor": 1.11,
+    "speedup_percentage": 11.0,
     "actions_breakdown": {
       "action_1_hourly_aggregation": {
-        "no_cache_sec": 0.49,
-        "cached_sec": 0.17
+        "no_cache_sec": 1.0,
+        "cached_sec": 0.95
       },
       "action_2_od_corridors": {
-        "no_cache_sec": 0.31,
-        "cached_sec": 0.14
+        "no_cache_sec": 0.53,
+        "cached_sec": 0.45
       },
       "action_3_zone_fares": {
-        "no_cache_sec": 0.14,
-        "cached_sec": 0.05
+        "no_cache_sec": 0.22,
+        "cached_sec": 0.18
       }
     }
   },
@@ -31,12 +32,14 @@
       "join_strategy": "BroadcastHashJoin chosen over SortMergeJoin when joining taxi records with 263 TLC zones and 8,784 weather entries.",
       "shuffle_elimination": "Zero shuffle bytes sent over the network for dimensions lookup, eliminating intermediate disk spills."
     },
-    "stage_4_code_generation": "Whole-Stage Code Generation (Janino compiler) fusing filters, projections, and hash aggregations into a single tight loop."
+    "stage_4_code_generation": "Whole-Stage Code Generation (Janino compiler) fusing filters, projections, and hash aggregations into a single tight loop.",
+    "spark_physical_plan_excerpt": null
   },
   "postgresql_serving_status": {
     "target_host": "localhost:5432/traffic_db",
     "is_live": false,
     "status": "OFFLINE_DDL_READY",
+    "upserted_row_counts": {},
     "ddl_file": "D:\\Hust\\Junior_year\\First_semester\\IT4931\\IT4931-Project-TrafficJam\\reports\\p03_serving_postgres_ddl.sql"
   }
 }

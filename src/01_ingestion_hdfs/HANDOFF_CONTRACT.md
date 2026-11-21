@@ -4,9 +4,9 @@
 > **Đề tài:** Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực  
 > **Người bàn giao (Trụ cột 1):** **Lưu Phúc Bảo** (Lead | MSSV: `202416131`)  
 > **Bên tiếp nhận:**  
-> - **Nguyễn Hùng Anh (Trụ cột 2 - MSSV: 20235282):** Thiết kế NoSQL MongoDB, ETL pipeline đồng bộ Elasticsearch & Truy vấn không gian - thời gian đa chiều  
-> - **Đặng Trung Hiếu (Trụ cột 3 - MSSV: 20235332):** Động cơ Xử lý Lô Apache Spark, Xu hướng Giờ cao điểm, Tương quan Đa nguồn & Thuật toán Thống kê IQR Phát hiện Kẹt xe  
-> - **Bùi Anh Minh (Trụ cột 4 - MSSV: 20235339):** Xử lý luồng Spark Structured Streaming với Watermarking 10 phút & Bảng điều khiển giám sát trực quan Streamlit  
+> - **Nguyễn Hùng Anh (Trụ cột 2 - MSSV: 202416113):** Thiết kế NoSQL MongoDB, ETL pipeline đồng bộ Elasticsearch & Truy vấn không gian - thời gian đa chiều  
+> - **Đặng Trung Hiếu (Trụ cột 3 - MSSV: 202416201):** Động cơ Xử lý Lô Apache Spark, Xu hướng Giờ cao điểm, Tương quan Đa nguồn & Thuật toán Thống kê IQR Phát hiện Kẹt xe  
+> - **Bùi Anh Minh (Trụ cột 4 - MSSV: 202400059):** Xử lý luồng Spark Structured Streaming với Watermarking 10 phút & Bảng điều khiển giám sát trực quan Streamlit  
 
 ---
 

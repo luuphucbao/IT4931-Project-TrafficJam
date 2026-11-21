@@ -1,0 +1,103 @@
+% !TeX program = xelatex
+% !TeX encoding = utf-8
+\documentclass[10pt,a4paper]{article}
+
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+
+\usepackage[top=1.5cm, bottom=1.5cm, left=1.7cm, right=1.7cm]{geometry}
+\usepackage{array,booktabs,tabularx}
+\usepackage{enumitem}
+\setlist[itemize]{nosep, leftmargin=1.3em, itemsep=1.5pt, topsep=2pt}
+\usepackage{titlesec}
+\usepackage{amsmath}
+
+\titleformat{\section}{\normalsize\bfseries}{\thesection.}{0.4em}{}[\vspace{1pt}\hrule]
+\titlespacing*{\section}{0pt}{7pt}{4pt}
+
+\pagestyle{plain}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+\sloppy
+
+\begin{center}
+    \textbf{ĐẠI HỌC BÁCH KHOA HÀ NỘI -- TRƯỜNG CNTT \& TT (SOICT)}\\
+    {\large \textbf{PHIẾU TÓM TẮT BÁO CÁO TIẾN ĐỘ BÀI TẬP LỚN (IT4931)}}\\[3pt]
+    \small \textbf{Đề tài:} Hệ thống dữ liệu lớn giám sát, phân tích lưu lượng chuyến đi và phát hiện điểm nóng ùn tắc giao thông đô thị theo thời gian thực\\
+    \textbf{GVHD:} TS. Vũ Tuyết Trinh \quad|\quad \textbf{Thời lượng trình bày:} 15 phút \quad|\quad \textbf{Tiến độ:} Hoàn thành 3/4 trụ cột (hết Tuần 9)
+\end{center}
+
+\vspace{2pt}
+{\small
+\begin{tabularx}{\textwidth}{|c|l|c|X|c|c|}
+\hline
+\textbf{STT} & \textbf{Họ và tên} & \textbf{MSSV} & \textbf{Trụ cột chuyên môn} & \textbf{Trạng thái} & \textbf{Trình bày} \\
+\hline
+1 & Bùi Anh Minh & 202400059 & Mở đầu (3V, Kiến trúc) \& Trụ cột 4 (Streaming, UI) & Đang làm (T10--13) & 02:30 (P1) \\
+\hline
+2 & Lưu Phúc Bảo (Lead) & 202416131 & Trụ cột 1: Cụm Docker, Ingestion \& HDFS Lake & \textbf{Hoàn thành} & 04:00 (P2) \\
+\hline
+3 & Nguyễn Hùng Anh & 202416113 & Trụ cột 2: MongoDB, Elasticsearch \& Spark ETL & \textbf{Hoàn thành} & 04:00 (P3) \\
+\hline
+4 & Đặng Trung Hiếu & 202416201 & Trụ cột 3: Spark Batch, Xu hướng, O-D \& IQR & \textbf{Hoàn thành} & 04:30 (P4) \\
+\hline
+\end{tabularx}
+}
+
+\section{Tổng quan dữ liệu 3V \& Kiến trúc hệ thống (Bùi Anh Minh)}
+\begin{itemize}
+    \item \textbf{Định hướng:} Tập trung vào hạ tầng lưu trữ và xử lý phân tán; không dùng Machine Learning/Deep Learning phức tạp, phát hiện tắc nghẽn bằng thống kê mô tả và phân vị IQR minh bạch.
+    \item \textbf{Dữ liệu thực tế (29 tệp, $\approx$ 4.88 GB):}
+    \begin{itemize}
+        \item \textit{Volume:} 12 tháng Yellow Taxi 2024 gồm \textbf{41,169,720 chuyến đi} (4.14 GB Raw CSV / 660.9 MB Parquet Snappy).
+        \item \textit{Velocity:} \texttt{stream\_sample\_10k.json} (10,000 sự kiện) phát luồng qua Kafka Producer (50--150 sự kiện/giây).
+        \item \textit{Variety:} Taxi Parquet + GeoJSON (263 đa giác \texttt{taxi\_zones}) + thời tiết (8,784 giờ năm 2024) + tai nạn NYPD (\textbf{2,161,034 vụ} có tọa độ GPS).
+    \end{itemize}
+    \item \textbf{Kiến trúc Lambda 4 tầng:} Thu thập (Batch + Kafka) $\to$ Lưu trữ (HDFS + MongoDB) $\to$ Xử lý (Spark Batch \& Streaming) $\to$ Phục vụ \& Hiển thị (Elasticsearch + PostgreSQL + Streamlit).
+\end{itemize}
+
+\section{Trụ cột 1: Hạ tầng Docker, Ingestion \& Hồ dữ liệu HDFS (Lưu Phúc Bảo)}
+\begin{itemize}
+    \item \textbf{Cụm Docker (\texttt{docker-compose.yml}):} Đóng gói 14 containers trên mạng nội bộ \texttt{bigdata-traffic-net} (HDFS 1 NameNode + 2 DataNodes + YARN; Kafka + Zookeeper + Kafka UI; Spark 3.5: 1 Master + 2 Workers; MongoDB 6.0, Elasticsearch 8.12, PostgreSQL 15).
+    \item \textbf{Tối ưu RAM máy cá nhân:} Script \texttt{run\_cluster.ps1} bật cụm phân tầng theo profile (riêng \texttt{storage} tốn $\approx$ 2.5 GB RAM), giới hạn \texttt{mem\_limit} từng container và cố định ES Heap \texttt{-Xms1g -Xmx1g}.
+    \item \textbf{HDFS Data Lake (\texttt{/bigdata/traffic/raw/}):} Block Size 128 MB, Replication = 2. Phân vùng theo \textbf{tháng} (\texttt{/year=2024/\allowbreak month=01..12}) để tránh lỗi \textit{Small Files}; mỗi tệp Parquet 47.65--61.37 MB (1 block). Tổng \textbf{53 Logical Blocks} (12 Parquet, 37 CSV đối chứng, 4 phụ trợ) $\to$ \textbf{106 Physical Blocks}.
+    \item \textbf{Benchmark Parquet vs Raw CSV:} Parquet tiết kiệm \textbf{84.4\%} dung lượng (660.9 MB vs 4,237.11 MB, nén 6.41$\times$); đọc toàn bảng nhanh hơn \textbf{15.97$\times$} (0.0181s vs 0.2885s); đọc lọc/cắt cột nhanh hơn \textbf{18.49$\times$} (0.0216s vs 0.3997s).
+    \item \textbf{Chịu lỗi \& Kafka Producer:} Kiểm thử tắt \texttt{datanode2} qua NameNode JMX vẫn đọc liên tục nhờ Rep=2. Producer (\texttt{kafka\_trip\_producer.py}) đẩy vào topic \texttt{traffic-trip-events} (3 Partitions, \texttt{key = PULocationID}), giữ nguyên \texttt{pickup}/\texttt{dropoff} gốc để tính vận tốc, gắn \texttt{event\_time = now()} và tiêm \textbf{8\% gói tin trễ 2--12 phút} phục vụ kiểm thử Watermark 10 phút ở Trụ cột 4.
+\end{itemize}
+
+\section{Trụ cột 2: MongoDB, Elasticsearch Geo-Index \& Spark ETL (Nguyễn Hùng Anh)}
+\begin{itemize}
+    \item \textbf{NoSQL MongoDB:} Lưu 263 đa giác \texttt{taxi\_zones} kèm chỉ mục không gian \texttt{2dsphere}, trích xuất tọa độ tâm hình học thực tế (\texttt{centroid\_lat}, \texttt{centroid\_lon}) và Bounding Box (không sinh tọa độ ngẫu nhiên). Chuẩn hóa 8,784 giờ thời tiết từ UTC sang \texttt{America/New\_York} (kể cả EST/EDT) và gắn cờ mưa lớn (\texttt{> 5.0 mm/h}).
+    \item \textbf{Elasticsearch 8.12 (Heap 1 GB):} Không đẩy 41.17M chuyến thô vào ES; tách 3 Index (3 Shards, 0 Replicas): \texttt{traffic\_zone\_\allowbreak views} (263 vùng tổng hợp), \texttt{nypd\_crashes} (1,915,979 vụ có GPS hợp lệ) và \texttt{traffic\_realtime\_alerts} (sẵn sàng cho P4). Benchmark truy vấn \texttt{geohash\_grid} (cấp 6) đạt 24.5 ms, \texttt{geo\_distance} 2 km quanh Times Square đạt 18.2 ms.
+    \item \textbf{Pipeline ETL Taxi 5 tầng:} Lọc mã vùng $[1, 263]$, quãng đường $[0.1, 100]$ dặm, cước $[\$2.50, \$500]$, điền khuyết 4.73\% thiếu \texttt{passenger\_count}/\allowbreak\texttt{RatecodeID}, lọc thời lượng $[60\text{s}, 18000\text{s}]$ \& vận tốc $[0.5, 150]$ km/h, khử trùng lặp. Kết quả giữ lại \textbf{39,038,857 chuyến sạch} (tỷ lệ \textbf{94.82\%}, xử lý 12.02s).
+    \item \textbf{Spatial Join NYPD:} Dùng Broadcast STRtree đối chiếu tọa độ GPS với 263 đa giác vùng, khôi phục \textbf{456,990 bản ghi} bị thiếu \texttt{BOROUGH} (\textbf{68.36\%} số ca thiếu), giảm tỷ lệ khuyết từ 30.94\% xuống 9.79\% trong 19.97s.
+\end{itemize}
+
+\section{Trụ cột 3: Spark Batch Analytics, Xu hướng, O-D \& Ngưỡng IQR (Đặng Trung Hiếu)}
+\begin{itemize}
+    \item \textbf{Đa chiều \& Chỉ số SRI:} Gom nhóm 6 Quận $\times$ 24 giờ (144 tổ hợp) và Ngày thường/Cuối tuần. Tại Manhattan, vận tốc ban đêm đạt 28.64 km/h nhưng cao điểm chiều (15h--18h) giảm còn 13.26 km/h (suy giảm \textbf{53.7\%}).
+    \item \textbf{Chuỗi thời gian \& Ma trận O-D:} Tính trung bình trượt \texttt{MA\_7}, \texttt{MA\_28} cho 366 ngày năm 2024 qua Window Functions. Thống kê \textbf{49,069 cặp O-D}: 86.9\% chuyến đi là nội quận (Manhattan nội quận 32.87M chuyến); tuyến đông nhất là Upper East Side South $\to$ North (275,528 chuyến, 15.53 km/h).
+    \item \textbf{Ma trận ngưỡng IQR (6,312 ô = 263 vùng $\times$ 24 giờ):} Dùng \texttt{percentile\_approx(..., 10000)} (thuật toán Greenwald-Khanna một lượt quét) để tránh sort toàn cục gây OOM. Nội suy phân cấp từ mức nền Quận cho 1,494 ô thưa ($n < 30$), đạt \textbf{độ phủ 100\% (0 NULL)}. Ngưỡng kẹt xe: $\max(5.0, Q_1 - 0.5\times\text{IQR})$; điểm nghẽn nổi bật: Garment District (11.09 km/h), Penn Station, Times Square (11.16 km/h).
+    \item \textbf{Tương quan 3 nguồn (Variety Join):} Kết hợp 35,745 ô giờ (Taxi + Thời tiết + NYPD): khi mưa lớn ($>5\text{ mm/h}$) ở Manhattan, vận tốc giảm từ 18.59 xuống 17.49 km/h (\textbf{giảm 5.92\%}), tai nạn tăng từ 1.65 lên 2.00 vụ/giờ; tương quan Spearman mật độ xe -- tai nạn $\rho = +0.1724$ ($p \ll 0.001$).
+    \item \textbf{Tối ưu \& Serving DB:} Bật In-Memory Caching cho 3 action liên tiếp rút thời gian từ 0.94s xuống 0.35s (\textbf{nhanh 2.66$\times$}); xuất 4 bảng Batch Views và DDL PostgreSQL (\texttt{p03\_serving\_postgres\_ddl.sql}).
+\end{itemize}
+
+\section{Kế hoạch tiếp theo (Tuần 10--15 -- Bùi Anh Minh)}
+\begin{itemize}
+    \item \textbf{Trụ cột 4:} Lập trình Spark Structured Streaming đọc từ Kafka \texttt{traffic-trip-events} (Watermark 10 phút, Sliding Window 5 phút, Broadcast Join ma trận IQR 6,312 ô) $\to$ đẩy cảnh báo vào Elasticsearch \texttt{traffic\_realtime\_alerts} $\to$ xây Dashboard Streamlit 4 tab.
+    \item \textbf{Tích hợp \& Bảo vệ:} Kiểm thử End-to-End toàn cụm trên Docker (Tuần 12), hoàn thiện báo cáo LaTeX và diễn tập vấn đáp (Tuần 13--15).
+\end{itemize}
+
+\vspace{6pt}
+\noindent\textbf{Ghi chú / Nhận xét của Giảng viên:}\\[8pt]
+\noindent\rule{\textwidth}{0.3pt}\\[20pt]
+\noindent\rule{\textwidth}{0.3pt}\\[20pt]
+\noindent\rule{\textwidth}{0.3pt}\\[20pt]
+\noindent\rule{\textwidth}{0.3pt}\\[20pt]
+\noindent\rule{\textwidth}{0.3pt}\\[20pt]
+\noindent\rule{\textwidth}{0.3pt}\\[20pt]
+\noindent\rule{\textwidth}{0.3pt}\\[20pt]
+\noindent\rule{\textwidth}{0.3pt}
+
+\end{document}

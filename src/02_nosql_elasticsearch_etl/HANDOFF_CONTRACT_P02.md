@@ -4,8 +4,8 @@
 **Phân hệ:** Trụ cột 2 — Lưu trữ NoSQL MongoDB, Elasticsearch Serving Layer & PySpark Batch ETL Pipeline  
 **Kỹ sư phụ trách:** Nguyễn Hùng Anh (MSSV: `202416113` — Thành viên kỹ thuật)  
 **Bên tiếp nhận:**  
-- **Trụ cột 3:** Đặng Trung Hiếu (MSSV: `202416104`) — Phân tích Thống kê, Mô hình Tương quan & Phát hiện Bất thường  
-- **Trụ cột 4:** Bùi Anh Minh (MSSV: `202416147`) — Luồng Xử lý Dữ liệu Thời gian thực & Dashboard Phục vụ  
+- **Trụ cột 3:** Đặng Trung Hiếu (MSSV: `202416201`) — Phân tích Thống kê, Mô hình Tương quan & Phát hiện Bất thường  
+- **Trụ cột 4:** Bùi Anh Minh (MSSV: `202400059`) — Luồng Xử lý Dữ liệu Thời gian thực & Dashboard Phục vụ  
 
 ---
 

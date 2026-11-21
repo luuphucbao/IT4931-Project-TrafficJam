@@ -1,0 +1,599 @@
+% !TeX program = xelatex
+% !TeX encoding = utf-8
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+\usepackage{fontspec}
+\setsansfont{Arial}
+\setmainfont{Times New Roman}
+
+\usepackage{amsmath,amssymb,booktabs,tabularx}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+
+% Color-blind safe semantic palette
+\definecolor{positive}{HTML}{0173B2}   % Blue
+\definecolor{negative}{HTML}{DE8F05}   % Orange
+\definecolor{emphasis}{HTML}{029E73}   % Green
+\definecolor{neutral}{gray}{0.52}      % Muted gray
+\definecolor{softbg}{HTML}{F4F7FA}
+
+\newcommand{\pos}[1]{\textcolor{positive}{#1}}
+\newcommand{\con}[1]{\textcolor{negative}{#1}}
+\newcommand{\HL}[1]{\textcolor{emphasis}{#1}}
+
+\title[Báo cáo Tiến độ IT4931]{Hệ Thống Dữ Liệu Lớn Giám Sát Lưu Lượng Chuyến Đi \& Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị}
+\subtitle{Báo Cáo Tiến Độ Bài Tập Lớn (Hoàn Thành 3/4 — Hết Tuần 9)}
+\author[IT4931 - HUST]{Bùi Anh Minh \and Lưu Phúc Bảo \and Nguyễn Hùng Anh \and Đặng Trung Hiếu}
+\institute[SOICT - HUST]{Trường Công nghệ Thông tin \& Truyền thông (SOICT) -- ĐHBK Hà Nội\\GVHD: TS. Vũ Tuyết Trinh}
+\date{Học phần: IT4931 -- Lưu Trữ Và Xử Lý Dữ Liệu Lớn}
+
+\begin{document}
+
+% ==============================================================================
+% SLIDE 1: MỞ ĐẦU, PHÂN CÔNG 4 Phần & NGUYÊN TẮC CỐT LÕI
+% ==============================================================================
+\begin{frame}{Đề Tài, Phân Công 4 Phần \& Tiến Độ Hiện Tại}
+\vspace{-4pt}
+\begin{center}
+  \small \textbf{\pos{Đề tài:}} \textit{Hệ thống dữ liệu lớn giám sát lưu lượng chuyến đi \& phát hiện điểm nóng ùn tắc giao thông theo thời gian thực} \quad (\textbf{GVHD:} TS. Vũ Tuyết Trinh)
+\end{center}
+
+\vspace{-4pt}
+\footnotesize
+\begin{table}
+\centering
+\renewcommand{\arraystretch}{1.05}
+\begin{tabularx}{\textwidth}{|c|l|c|X|c|c|}
+\hline
+\textbf{TT} & \textbf{Thành viên} & \textbf{MSSV} & \textbf{Phần chuyên môn đảm nhiệm} & \textbf{Trạng thái} & \textbf{Thời lượng} \\
+\hline
+1 & Bùi Anh Minh & 202400059 & Mở đầu (3V, Kiến trúc) \& \textbf{Phần 4:} Streaming, UI & \con{Đang làm (T10--13)} & 02:30 (P1) \\
+\hline
+2 & Lưu Phúc Bảo (Lead) & 202416131 & \textbf{Phần 1:} Cụm Docker, Ingestion \& HDFS Lake & \HL{\textbf{Hoàn thành 100\%}} & 04:00 (P2) \\
+\hline
+3 & Nguyễn Hùng Anh & 202416113 & \textbf{Phần 2:} MongoDB, Elasticsearch \& Spark ETL & \HL{\textbf{Hoàn thành 100\%}} & 04:00 (P3) \\
+\hline
+4 & Đặng Trung Hiếu & 202416201 & \textbf{Phần 3:} Spark Batch, Xu hướng, O-D \& IQR & \HL{\textbf{Hoàn thành 100\%}} & 04:30 (P4) \\
+\hline
+\end{tabularx}
+\end{table}
+
+\vspace{-4pt}
+\begin{columns}[T]
+  \column{0.48\textwidth}
+  \begin{block}{Nguyên tắc 1: Trọng tâm Big Data}
+    \begin{itemize}
+      \item Tập trung hạ tầng lưu trữ \& xử lý phân tán.
+      \item \con{Không sa đà ML/DL}; dùng thống kê \& IQR minh bạch.
+    \end{itemize}
+  \end{block}
+  \column{0.48\textwidth}
+  \begin{exampleblock}{Nguyên tắc 2: 4 Phần khép kín}
+    \begin{itemize}
+      \item Mỗi thành viên tự chủ End-to-End (code, biểu đồ, bảo vệ).
+      \item Tiến độ: \HL{\textbf{3/4 Phần xong}} ($\approx 75\%$ nền tảng).
+    \end{itemize}
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 2: DỮ LIỆU THỰC TẾ & CHỨNG MINH ĐẶC TRƯNG 3V
+% ==============================================================================
+\begin{frame}{Dữ Liệu Thực Tế NYC 2024 \& Chứng Minh 3V}
+\vspace{-4pt}
+\footnotesize
+\begin{table}
+\centering
+\renewcommand{\arraystretch}{1.02}
+\begin{tabularx}{\textwidth}{|l|c|c|c|X|}
+\hline
+\textbf{Bộ dữ liệu thực tế (29 tệp)} & \textbf{Định dạng} & \textbf{Dung lượng} & \textbf{Số bản ghi} & \textbf{Vai trò 3V \& Phần} \\
+\hline
+\texttt{yellow\_tripdata\_2024-[01..12]} & Parquet & 660.9 MB & 41,169,720 & \pos{\textbf{Volume:}} Fact Table chính HDFS (P1--P3) \\
+\hline
+\texttt{yellow\_tripdata\_2024-[01..12]} & Raw CSV & 4,237.11 MB & 41,169,720 & \pos{\textbf{Volume:}} Đối chứng Benchmark I/O (P1) \\
+\hline
+\texttt{stream\_sample\_10k.json} & JSON Lines & 3.97 MB & 10,000 & \HL{\textbf{Velocity:}} Nguồn phát Kafka 50--150/s (P1, P4) \\
+\hline
+\texttt{NYPD\_Crash\_Data.parquet} & Parquet & 74.84 MB & 2,161,034 & \con{\textbf{Variety:}} Sự cố va chạm GPS (P2--P4) \\
+\hline
+\texttt{taxi\_zones.geojson} \& \texttt{lookup} & GeoJSON/CSV & 3.72 MB & 263 / 265 & \con{\textbf{Variety:}} Đa giác GIS, tâm thật (P2--P4) \\
+\hline
+\texttt{nyc\_weather\_2024\_full.json} & JSON & 0.75 MB & 8,784 giờ & \con{\textbf{Variety:}} Khí tượng 366 ngày (P2, P3) \\
+\hline
+\end{tabularx}
+\end{table}
+
+\vspace{-2pt}
+\begin{columns}[T]
+  \column{0.31\textwidth}
+  \begin{block}{Volume (Dung lượng)}
+    \textbf{41.17M} chuyến đi ($\approx 4.88\text{ GB}$ tổng kho dữ liệu).
+  \end{block}
+  \column{0.31\textwidth}
+  \begin{exampleblock}{Velocity (Vận tốc)}
+    Kafka \texttt{traffic-trip-events} + tiêm 8\% trễ 4G.
+  \end{exampleblock}
+  \column{0.31\textwidth}
+  \begin{alertblock}{Variety (Đa dạng)}
+    Structured (Parquet), Semi-structured (JSON) \& GIS.
+  \end{alertblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 3: KIẾN TRÚC LAMBDA (BATCH / SPEED / SERVING) & TRẠNG THÁI TRIỂN KHAI
+% ==============================================================================
+\begin{frame}{Kiến Trúc Lambda \& Trạng Thái Triển Khai}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={rounded corners=3pt, text width=1.62cm, minimum height=0.9cm, align=center, font=\scriptsize, inner sep=2pt},
+  done/.style={box, draw=emphasis!90, fill=emphasis!8},
+  wip/.style={box, draw=negative!95, fill=negative!12},
+  neu/.style={box, draw=positive!80, fill=positive!6},
+  hdr/.style={font=\scriptsize\bfseries, text=positive},
+  band/.style={draw=neutral!70, rounded corners=4pt, fill=softbg},
+  blbl/.style={font=\tiny\bfseries, text=neutral},
+  arr/.style={-{Stealth[length=2mm]}, thick, black!70},
+  parr/.style={arr, negative},
+  st/.style={font=\tiny}
+]
+  % ---- Nền các tầng Lambda ----
+  \fill[band] (3.85,-0.55) rectangle (9.85,1.82);   % Batch layer
+  \fill[band] (3.85,-1.85) rectangle (9.85,-0.65);  % Speed layer
+  \fill[band] (10.0,-1.78) rectangle (12.0,1.82);   % Serving layer
+  \node[blbl, anchor=south west] at (3.85,1.82) {BATCH LAYER};
+  \node[blbl, anchor=south west] at (3.9,-1.78) {SPEED LAYER};
+  \node[blbl, anchor=south] at (11.0,1.82) {SERVING LAYER};
+
+  % ---- Tiêu đề cột ----
+  \node[hdr] at (0.8,2.45) {Nguồn dữ liệu};
+  \node[hdr] at (2.75,2.45) {Thu thập};
+  \node[hdr] at (6.85,2.45) {Lưu trữ \& Xử lý};
+  \node[hdr] at (11.0,2.45) {Phục vụ};
+  \node[hdr] at (13.0,2.45) {Truy vấn};
+  \node[hdr] at (15.0,2.45) {Trực quan};
+
+  % ---- Nguồn ----
+  \node[neu, minimum width=1.6cm, minimum height=3.3cm] (src) at (0.8,0)
+    {\textbf{NYC 2024}\\[3pt]Taxi\\41.17M chuyến\\[3pt]NYPD\\2.16M vụ\\[3pt]Thời tiết\\8,784 giờ\\[3pt]GeoJSON\\263 vùng};
+
+  % ---- Thu thập ----
+  \node[done] (bulk) at (2.75,1.15) {\textbf{Bulk load}\\lịch sử 2024\\{\color{emphasis}\tiny[P1 - Xong]}};
+  \node[done] (kafka) at (2.75,-1.15) {\textbf{Kafka}\\{\tiny trip-events}\\{\tiny 3 partitions} {\color{emphasis}\tiny[P1]}};
+
+  % ---- Batch layer ----
+  \node[done] (hdfs) at (4.85,1.15) {\textbf{HDFS}\\(All Data)\\{\tiny 53 / 106 block} {\color{emphasis}\tiny[P1]}};
+  \node[done] (etl)  at (6.85,1.15) {\textbf{Spark ETL}\\39.04M sạch\\+ NYPD {\color{emphasis}\tiny[P2]}};
+  \node[done] (ana)  at (8.85,1.15) {\textbf{Spark}\\\textbf{Analytics}\\{\tiny O-D, SRI, IQR 6,312 ô} {\color{emphasis}\tiny[P3]}};
+  \node[done, minimum height=0.7cm] (mongo) at (6.85,-0.08) {\textbf{MongoDB} {\color{emphasis}\tiny[P2]}\\{\tiny 263 vùng + thời tiết}};
+
+  % ---- Speed layer ----
+  \node[wip, minimum height=0.8cm] (stream) at (8.85,-1.25) {\textbf{Spark Streaming}\\{\tiny watermark 10'} {\color{negative}\tiny[P4]}};
+
+  % ---- Serving layer ----
+  \node[done, minimum width=1.75cm] (pg) at (11.0,1.15) {\textbf{PostgreSQL}\\batch view\\{\tiny 4 bảng} {\color{emphasis}\tiny[P3]}};
+  \node[wip,  minimum width=1.75cm] (es) at (11.0,-1.15) {\textbf{Elasticsearch}\\real-time view\\{\tiny geo-index} {\color{negative}\tiny[P2/P4]}};
+
+  % ---- Truy vấn & Trực quan ----
+  \node[neu, text width=1.25cm, minimum height=3.2cm] (qry) at (13.0,0)
+    {\textbf{Query}\\[4pt]SQL\\{\tiny (PostgreSQL)}\\[4pt]ES DSL\\{\tiny geo query}};
+  \node[wip, text width=1.6cm, minimum height=3.2cm] (ui) at (15.0,0)
+    {\textbf{Streamlit}\\Dashboard\\[4pt]4 tab\\bản đồ nhiệt\\cảnh báo\\[4pt]{\color{negative}\tiny[P4 - T10--13]}};
+
+  % ---- Luồng dữ liệu ----
+  \draw[arr] (src.east |- bulk) -- (bulk);
+  \draw[arr] (src.east |- kafka) -- (kafka);
+  \draw[arr] (bulk) -- (hdfs);
+  \draw[arr] (hdfs) -- (etl);
+  \draw[arr] (etl) -- (ana);
+  \draw[arr] (etl) -- (mongo);
+  \draw[arr] (ana) -- (pg);
+  \draw[parr] (kafka) -- (kafka -| stream.west);
+  \fill[negative] (4.85,-1.15) circle (1.3pt);
+  \draw[-{Stealth[length=2mm]}, thick, draw=negative, fill=negative, dash pattern=on 3pt off 2pt] (4.85,-1.15) -- node[st, left, text=negative, align=right, pos=0.45] {lưu sự\\kiện mới} (hdfs.south);
+  \draw[parr] (ana) -- node[st, right, align=left] {ngưỡng\\IQR} (stream);
+  \draw[parr] (stream) -- (es);
+  \draw[arr] (pg) -- (pg -| qry.west);
+  \draw[parr] (es) -- (es -| qry.west);
+  \draw[arr] (qry) -- (ui);
+
+  % ---- Vòng phản hồi ----
+  \draw[arr, positive] (ui.south) -- ++(0,-0.35) -| node[st, pos=0.25, below, text=positive]
+    {Vòng phản hồi: cảnh báo kẹt xe $\rightarrow$ điều phối giao thông \;·\; ngưỡng IQR được tính lại định kỳ từ dữ liệu mới} (src.south);
+
+  % ---- Chú giải ----
+  \node[st, anchor=north east, align=right] at (15.85,-2.45)
+    {\textcolor{emphasis}{$\blacksquare$} Đã xong \quad \textcolor{negative}{$\blacksquare$} Đang làm (P4) \quad \textcolor{negative}{- - -} nối ở P4};
+\end{tikzpicture}%
+}
+
+\vspace{6pt}
+\begin{block}{Tóm tắt tiến độ tại mốc hết Tuần 9 (Sprint 3)}
+  \HL{\textbf{Đã xong 3/4 Phần (Xanh):}} P1 (HDFS/Kafka), P2 (MongoDB/ES/ETL), P3 (Spark Batch/IQR). \quad
+  \con{\textbf{Giai đoạn tới (Vàng):}} P4 nối luồng Streaming \& dựng Dashboard (Tuần 10--13).
+\end{block}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 4: SƠ ĐỒ CỤM DOCKER & KHỞI ĐỘNG PHÂN TẦNG (Phần 1)
+% ==============================================================================
+\begin{frame}{Phần 1: Cụm Docker Phân Tầng \& Mạng Nội Bộ}
+\begin{columns}[T]
+  \column{0.61\textwidth}
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.28cm and 0.25cm,
+    box/.style={draw=positive!80, fill=white, rounded corners=2pt, minimum width=2.25cm, minimum height=0.58cm, align=center, font=\scriptsize},
+    tier/.style={draw=neutral!60, dashed, fill=softbg, rounded corners=4pt, inner sep=5pt},
+    lbl/.style={font=\scriptsize\bfseries, text=positive}
+  ]
+    \node[box] (nn) {\textbf{namenode}\\{\color{neutral}1.5G | :9870}};
+    \node[box, right=of nn] (dn1) {\textbf{datanode1}\\{\color{neutral}1.0G | :9864}};
+    \node[box, right=of dn1] (dn2) {\textbf{datanode2}\\{\color{neutral}1.0G | Rep=2}};
+    \node[box, below=0.18cm of nn] (rm) {\textbf{resourcemanager}\\{\color{neutral}1.0G | YARN}};
+    \node[box, right=of rm] (nm) {\textbf{nodemanager}\\{\color{neutral}1.0G | YARN}};
+    \node[lbl, anchor=west] at ([yshift=0.38cm]nn.north west) {1. Tầng Lưu trữ \& Tài nguyên (Profile: storage)};
+    \begin{scope}[on background layer]
+      \node[tier, fit=(nn)(dn1)(dn2)(rm)(nm)] (t1) {};
+    \end{scope}
+
+    \node[box, draw=emphasis!80, below=0.78cm of rm] (zk) {\textbf{zookeeper}\\{\color{neutral}0.5G}};
+    \node[box, draw=emphasis!80, right=of zk] (kf) {\textbf{kafka + init}\\{\color{neutral}1.0G | :29092}};
+    \node[box, draw=emphasis!80, right=of kf] (kui) {\textbf{kafka-ui}\\{\color{neutral}0.5G | :8085}};
+    \node[box, draw=negative!90, below=0.16cm of zk] (sm) {\textbf{spark-master}\\{\color{neutral}1.0G | :8080}};
+    \node[box, draw=negative!90, right=of sm] (sw1) {\textbf{spark-worker-1}\\{\color{neutral}2.0G}};
+    \node[box, draw=negative!90, right=of sw1] (sw2) {\textbf{spark-worker-2}\\{\color{neutral}2.0G}};
+    \node[lbl, text=emphasis, anchor=west] at ([yshift=0.35cm]zk.north west) {2. Tầng Luồng (Kafka) \& Xử lý (Spark 3.5)};
+    \begin{scope}[on background layer]
+      \node[tier, fit=(zk)(kf)(kui)(sm)(sw1)(sw2)] (t2) {};
+    \end{scope}
+
+    \node[box, draw=black!65, below=0.78cm of sm] (mg) {\textbf{mongodb 6.0}\\{\color{neutral}1.0G | 2dsphere}};
+    \node[box, draw=black!65, right=of mg] (es) {\textbf{elastic 8.12}\\{\color{neutral}2.0G (Heap 1G)}};
+    \node[box, draw=black!65, right=of es] (pg) {\textbf{postgres 15}\\{\color{neutral}0.5G | Serving}};
+    \node[lbl, text=black!80, anchor=west] at ([yshift=0.35cm]mg.north west) {3. Tầng Lưu trữ Bán cấu trúc \& Serving DBs};
+    \begin{scope}[on background layer]
+      \node[tier, fit=(mg)(es)(pg)] (t3) {};
+    \end{scope}
+
+    \node[draw=positive, fill=positive!10, rounded corners=3pt, minimum width=7.2cm, font=\scriptsize\bfseries, below=0.22cm of t3] (net)
+      {Mạng nội bộ: \texttt{bigdata-traffic-net} (14 containers qua hostname)};
+  \end{tikzpicture}
+
+  \column{0.36\textwidth}
+  \small
+  \begin{block}{Đóng gói hạ tầng Docker}
+    \begin{itemize}
+      \item Cụm Big Data \textbf{14 containers} trong \texttt{docker-compose.yml}.
+      \item Giao tiếp qua hostname (\texttt{namenode:9000}, \texttt{kafka:9092}).
+    \end{itemize}
+  \end{block}
+
+  \vspace{2pt}
+  \begin{exampleblock}{Khởi động phân tầng}
+    \begin{itemize}
+      \item \HL{\textbf{Chống OOM:}} \texttt{run\_cluster.ps1} bật \texttt{storage} ($\approx 2.5\text{G}$) trước \texttt{full}.
+      \item Giới hạn cứng \texttt{mem\_limit}; ES Heap \texttt{-Xms1g -Xmx1g}.
+    \end{itemize}
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 5: PHÂN BỔ BLOCK HDFS & CHỐNG SMALL FILES (Phần 1)
+% ==============================================================================
+\begin{frame}{Phần 1: Phân Bổ Block HDFS \& Chống Small Files}
+\begin{columns}[T]
+  \column{0.48\textwidth}
+  \centering
+  \includegraphics[width=\textwidth,height=0.52\textheight,keepaspectratio]{../reports/p01_datanode_block_distribution.png}\\
+  {\small\color{neutral}106 Physical Blocks trên 2 DataNodes (\texttt{Rep=2})}
+
+  \column{0.48\textwidth}
+  \centering
+  \includegraphics[width=\textwidth,height=0.52\textheight,keepaspectratio]{../reports/p01_storage_and_blocks_comparison.png}\\
+  {\small\color{neutral}Dung lượng \& số Block: Parquet vs Raw CSV}
+\end{columns}
+
+\vspace{4pt}
+\small
+\begin{block}{Hồ dữ liệu \texttt{/bigdata/traffic/raw/} (Block 128 MB, Replication = 2)}
+  \begin{itemize}
+    \item \pos{\textbf{Chống Small Files:}} Phân vùng theo \textbf{tháng} (\texttt{/year=2024/month=01..12}) thay vì 366 ngày; mỗi tệp Parquet \textbf{47.65--61.37 MB} (\textbf{1 block/tháng}).
+    \item \HL{\textbf{Quy mô khối:}} Tổng \textbf{53 Logical Blocks} (12 Parquet + 37 CSV + 4 phụ trợ) $\to$ \textbf{106 Physical Blocks}, đọc liên tục khi tắt 1 DataNode.
+  \end{itemize}
+\end{block}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 6: BENCHMARK I/O PARQUET VS CSV & KAFKA PRODUCER (Phần 1)
+% ==============================================================================
+\begin{frame}{Phần 1: Benchmark I/O \& Kafka Giả Lập Trễ 4G}
+\begin{columns}[T]
+  \column{0.51\textwidth}
+  \centering
+  \includegraphics[width=\textwidth,height=0.54\textheight,keepaspectratio]{../reports/p01_io_throughput_benchmark.png}
+
+  \vspace{4pt}
+  \begin{itemize}
+    \item \pos{\textbf{Tiết kiệm 84.4\% đĩa:}} \textbf{660.9 MB} (Parquet) vs \textbf{4,237.11 MB} (CSV) — tỉ lệ nén \textbf{6.41$\times$}.
+    \item \HL{\textbf{Tốc độ đọc vượt trội:}} Full Scan nhanh \textbf{15.97$\times$} (\texttt{0.0181s} vs \texttt{0.2885s}); Projection/Pushdown nhanh \textbf{18.49$\times$}.
+  \end{itemize}
+
+  \column{0.46\textwidth}
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.34cm,
+    sbox/.style={draw=positive!85, fill=white, rounded corners=3pt, text width=5.6cm, align=center, font=\scriptsize, inner sep=4pt},
+    arr/.style={-{Stealth[length=2.2mm]}, thick, positive}
+  ]
+    \node[sbox] (src) {\textbf{Nguồn phát:} \texttt{stream\_sample\_10k.json}\\(10,000 sự kiện thực tế giao thừa)};
+    \node[sbox, draw=emphasis!90, below=of src] (prod) {\textbf{Kafka Producer} (\texttt{kafka\_trip\_producer.py})\\
+      $\bullet$ Giữ nguyên \texttt{pickup}/\texttt{dropoff} để tính đúng $v$\\
+      $\bullet$ Gắn \texttt{event\_time = now()}\\
+      $\bullet$ \con{\textbf{Tiêm 8\% trễ 4G}} (lùi \texttt{event\_time} 2--12 phút)};
+    \node[sbox, draw=negative!90, below=of prod] (topic) {\textbf{Topic:} \texttt{traffic-trip-events}\\(3 Partitions, băm theo \texttt{key = PULocationID})};
+
+    \draw[arr] (src) -- (prod);
+    \draw[arr] (prod) -- (topic);
+  \end{tikzpicture}
+
+  \vspace{5pt}
+  \begin{exampleblock}{Sẵn sàng Phần 4 (Watermark 10p)}
+    \begin{itemize}
+      \item Sự kiện trễ $\le 10$ phút được gom đúng cửa sổ; trễ $> 10$ phút bị loại bỏ để tránh tràn RAM.
+    \end{itemize}
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 7: NOSQL MONGODB & ELASTICSEARCH GEO-INDEX (Phần 2)
+% ==============================================================================
+\begin{frame}{Phần 2: NoSQL MongoDB \& Elasticsearch Geo-Index}
+\begin{columns}[T]
+  \column{0.48\textwidth}
+  \begin{block}{MongoDB 6.0 (\texttt{mongodb\_ingestor.py})}
+    \begin{itemize}
+      \item \textbf{\texttt{taxi\_zones}:} Lưu 263 đa giác GeoJSON kèm chỉ mục không gian \texttt{2dsphere}.
+      \item \pos{\textbf{Tâm hình học thật:}} Trích xuất \texttt{centroid\_lat}, \texttt{centroid\_lon} \& Bounding Box (không sinh tọa độ ngẫu nhiên).
+      \item \textbf{\texttt{weather\_hourly}:} Chuẩn hóa 8,784 giờ từ \textbf{UTC} sang \texttt{America/New\_York} (xử lý EST/EDT); gắn cờ \texttt{is\_heavy\_rain} ($>5.0\text{ mm/h}$).
+    \end{itemize}
+  \end{block}
+
+  \column{0.48\textwidth}
+  \begin{exampleblock}{Elasticsearch 8.12 (Heap 1 GB -- 3 Shards)}
+    \begin{itemize}
+      \item \con{\textbf{Không đẩy 41.17M chuyến thô}} vào ES để bảo vệ Heap \texttt{1 GB}.
+      \item \textbf{\texttt{traffic\_zone\_views}:} 263 vùng tổng hợp (\texttt{geo\_point} + \texttt{geo\_shape}).
+      \item \textbf{\texttt{nypd\_crashes}:} 1,915,979 vụ có GPS hợp lệ.
+      \item \textbf{\texttt{traffic\_realtime\_alerts}:} Sẵn sàng cho Phần 4.
+    \end{itemize}
+  \end{exampleblock}
+\end{columns}
+
+\vspace{3pt}
+\footnotesize
+\begin{table}
+\centering
+\begin{tabular}{llcc}
+\toprule
+\textbf{Truy vấn không gian (Offline Benchmark)} & \textbf{Phạm vi kiểm chứng} & \textbf{Kết quả} & \textbf{Độ trễ} \\
+\midrule
+\texttt{geohash\_grid} aggregation (precision 6) & 1,915,979 điểm GPS tai nạn & Ô lưới $\sim 1.2\times 0.6\text{ km}$ & \HL{\textbf{24.5 ms}} \\
+\texttt{geo\_distance} (Times Square) & Bán kính \textbf{2 km} quanh Times Sq. & \textbf{130,513} vụ va chạm & \HL{\textbf{18.2 ms}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 8: PHỄU LÀM SẠCH 5 TẦNG SPARK TAXI ETL (Phần 2)
+% ==============================================================================
+\begin{frame}{Phần 2: Pipeline Làm Sạch 41.17M Chuyến Taxi}
+\begin{columns}[T]
+  \column{0.53\textwidth}
+  \centering
+  \includegraphics[width=\textwidth,height=0.66\textheight,keepaspectratio]{../reports/p02_etl_cleaning_funnel.png}\\
+  {\small\color{neutral}Phễu lọc chất lượng 5 tầng (\texttt{spark\_taxi\_etl.py})}
+
+  \column{0.44\textwidth}
+  \footnotesize
+  \begin{block}{5 Tầng kiểm định chất lượng}
+    \begin{enumerate}
+      \item \textbf{Không gian:} \texttt{PU/DOLocationID} $\in [1, 263]$ (bỏ 264, 265).
+      \item \textbf{Quãng đường \& Cước:} $d \in [0.1, 100]$ dặm; $\text{fare} \in [\$2.50, \$500]$.
+      \item \textbf{Điền khuyết (4.73\%):} \texttt{passenger\_\allowbreak count}=1, \texttt{RatecodeID}=1.
+      \item \textbf{Thời lượng \& Vận tốc:} $\Delta t \in [60\text{s}, 18000\text{s}]$; $v \in [0.5, 150]\text{ km/h}$.
+      \item \textbf{Khử trùng lặp:} \texttt{dropDuplicates} (loại 5 dòng).
+    \end{enumerate}
+  \end{block}
+
+  \vspace{2pt}
+  \begin{exampleblock}{Kết quả đầu ra sạch}
+    \HL{\textbf{39,038,857 chuyến sạch}} (giữ \textbf{94.82\%}, loại 2.13M dị biệt) trong \textbf{12.02s}.
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 9: KHÔI PHỤC QUẬN NYPD BẰNG SPATIAL JOIN (Phần 2)
+% ==============================================================================
+\begin{frame}{Phần 2: Spatial Join NYPD \& Bản Đồ Mật Độ 263 Vùng}
+\begin{columns}[T]
+  \column{0.48\textwidth}
+  \centering
+  \includegraphics[width=\textwidth,height=0.46\textheight,keepaspectratio]{../reports/p02_nypd_spatial_join_recovery.png}\\
+  {\small\color{neutral}Khôi phục Quận thiếu qua Broadcast STRtree}
+
+  \column{0.48\textwidth}
+  \centering
+  \includegraphics[width=\textwidth,height=0.46\textheight,keepaspectratio]{../reports/p02_zone_speed_and_crash_density.png}\\
+  {\small\color{neutral}Phân bố 263 tâm vùng: Vận tốc vs Tai nạn}
+\end{columns}
+
+\vspace{2pt}
+\footnotesize
+\begin{block}{Xử lý 2,161,034 vụ tai nạn NYPD (\texttt{spark\_nypd\_spatial\_etl.py})}
+  \begin{itemize}
+    \item \con{\textbf{Bài toán:}} Dữ liệu gốc khuyết \textbf{30.94\%} tên Quận (\texttt{BOROUGH}, 668,540 vụ), nhưng phần lớn vẫn còn GPS hợp lệ.
+    \item \HL{\textbf{Giải pháp \& Kết quả:}} Dùng \textbf{Broadcast Spatial Join (STRtree)} đối chiếu GPS với 263 đa giác $\to$ khôi phục \textbf{456,990 bản ghi} (\textbf{68.36\%} số ca thiếu), giảm tỷ lệ khuyết xuống \textbf{9.79\%} trong \textbf{19.97 giây}.
+  \end{itemize}
+\end{block}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 10: HỒ SƠ 24H, CHỈ SỐ SRI & MOVING AVERAGE 366 NGÀY (Phần 3)
+% ==============================================================================
+\begin{frame}{Phần 3: Hồ Sơ 24h, Chỉ Số SRI \& Xu Hướng 366 Ngày}
+\begin{columns}[T]
+  \column{0.58\textwidth}
+  \centering
+  \includegraphics[width=\textwidth,height=0.66\textheight,keepaspectratio]{../reports/p03_moving_average_and_peak_trend.png}\\
+  {\small\color{neutral}Trung bình trượt \texttt{MA\_7}, \texttt{MA\_28} (366 ngày) \& Hồ sơ 24h theo Quận}
+
+  \column{0.39\textwidth}
+  \small
+  \begin{block}{Đa chiều 6 Quận $\times$ 24h (144 ô)}
+    \begin{itemize}
+      \item Phân tách Ngày thường vs Cuối tuần và 4 khung giờ trong ngày.
+      \item \textbf{Chỉ số SRI (Speed Reduction Index):} đo \% sụt giảm vận tốc so với ban đêm.
+      \item \con{\textbf{Manhattan:}} Ban đêm \textbf{28.64 km/h} $\to$ Cao điểm chiều (15h--18h) còn \textbf{13.26 km/h} (\textbf{giảm 53.7\%}).
+    \end{itemize}
+  \end{block}
+
+  \vspace{2pt}
+  \begin{exampleblock}{Window Functions 366 ngày}
+    \begin{itemize}
+      \item Tính \texttt{MA\_7} và \texttt{MA\_28} làm mượt nhiễu tuần, nhận diện nhịp mùa vụ 2024.
+    \end{itemize}
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 11: MA TRẬN LƯU LƯỢNG ĐIỂM ĐI - ĐIỂM ĐẾN O-D (Phần 3)
+% ==============================================================================
+\begin{frame}{Phần 3: Ma Trận Lưu Lượng Điểm Đi -- Điểm Đến (O-D)}
+\begin{columns}[T]
+  \column{0.58\textwidth}
+  \centering
+  \includegraphics[width=\textwidth,height=0.66\textheight,keepaspectratio]{../reports/p03_od_matrix_and_corridors.png}\\
+  {\small\color{neutral}Heatmap O-D cấp Quận \& Top hành lang huyết mạch}
+
+  \column{0.39\textwidth}
+  \small
+  \begin{block}{Thống kê 49,069 cặp O-D}
+    \begin{itemize}
+      \item \HL{\textbf{86.9\% chuyến đi là nội quận}} (riêng nội quận Manhattan chiếm \textbf{32.87 triệu} chuyến).
+      \item \textbf{3.79\%} chuyến đi bắt đầu và kết thúc trong cùng 1 Zone.
+    \end{itemize}
+  \end{block}
+
+  \vspace{2pt}
+  \begin{exampleblock}{Hành lang đông đúc nhất}
+    \begin{itemize}
+      \item \textbf{Top 1:} Upper East Side South $\to$ Upper East Side North.
+      \item Lưu lượng: \textbf{275,528 chuyến}; vận tốc TB chỉ \textbf{15.53 km/h} (7.37 phút).
+    \end{itemize}
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 12: GIẢI THUẬT THỐNG KÊ PHÂN VỊ IQR 6,312 Ô (Phần 3)
+% ==============================================================================
+\begin{frame}{ Phần 3: Ma Trận Ngưỡng Ùn Tắc IQR (6,312 Ô)}
+\begin{columns}[T]
+  \column{0.54\textwidth}
+  \centering
+  \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{../reports/p03_iqr_speed_boxplot_24h.png}\\
+  {\small\color{neutral}Boxplot phân vị 24h Manhattan \& Dải ngưỡng động IQR}
+
+  \column{0.43\textwidth}
+  \small
+  \begin{block}{Greenwald-Khanna \& Phủ 100\%}
+    \begin{itemize}
+      \item \pos{\textbf{Tránh OOM:}} Dùng \texttt{percentile\_approx(..., 10000)} một lượt quét thay vì sort 39M dòng.
+      \item \textbf{6,312 ô} ($263\text{ vùng} \times 24\text{ giờ}$): 4,818 ô mẫu dày ($n \ge 30$) + \textbf{1,494 ô thưa} nội suy phân cấp từ Quận $\to$ \HL{\textbf{0 NULL}}.
+      \item Ngưỡng kẹt xe: $\max(5.0, Q_1 - 0.5\times\text{IQR})$; Tukey: $\max(3.0, Q_1 - 1.5\times\text{IQR})$.
+    \end{itemize}
+  \end{block}
+
+  \vspace{2pt}
+  \begin{alertblock}{Top điểm nghẽn cao điểm chiều}
+    Garment District (med \textbf{11.09}, ngưỡng \textbf{5.24 km/h}), Penn Station, Times Square (\textbf{11.16 km/h}).
+  \end{alertblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 13: TƯƠNG QUAN ĐA NGUỒN & BENCHMARK CACHING (Phần 3)
+% ==============================================================================
+\begin{frame}{Phần 3: Variety Join 3 Nguồn \& Tối Ưu Caching}
+\begin{columns}[T]
+  \column{0.55\textwidth}
+  \centering
+  \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{../reports/p03_variety_weather_crash_and_cache_benchmark.png}\\
+  {\small\color{neutral}Tác động của mưa lên tốc độ/tai nạn \& Benchmark Cache}
+
+  \column{0.42\textwidth}
+  \small
+  \begin{block}{Variety Join (35,745 ô giờ)}
+    \begin{itemize}
+      \item Kết hợp \textbf{Taxi + Thời tiết + NYPD}.
+      \item Mưa lớn ($>5\text{ mm/h}$) ở Manhattan: tốc độ giảm $18.59 \to 17.49\text{ km/h}$ (\con{\textbf{giảm 5.92\%}}); tai nạn tăng $1.65 \to 2.00\text{ vụ/h}$.
+      \item Spearman mật độ xe -- tai nạn: $\rho = +0.1724$ ($p \ll 0.001$).
+    \end{itemize}
+  \end{block}
+
+  \vspace{2pt}
+  \begin{exampleblock}{Caching \& Serving DB}
+    \begin{itemize}
+      \item In-Memory Cache (3 actions): $0.94\text{s} \to 0.35\text{s}$ (\HL{\textbf{nhanh 2.66$\times$}}).
+      \item Xuất 4 Batch Views + DDL PostgreSQL cho Phần 4.
+    \end{itemize}
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 14: KẾT THÚC & LỆNH KIỂM CHỨNG NHANH (Phần 1 - 3)
+% ==============================================================================
+\begin{frame}{Tổng Kết Tiến Độ \& Kiểm Chứng Nhanh (Phần 1 -- 3)}
+\begin{columns}[T]
+  \column{0.48\textwidth}
+  \begin{block}{Trạng thái bàn giao hiện tại}
+    \begin{itemize}
+      \item \HL{\textbf{Đã xong 3/4 Phần:}} HDFS/Kafka, MongoDB/ES/ETL, Spark Batch/IQR.
+      \item \con{\textbf{Tuần 10--15 (Bùi Anh Minh):}} Nối Spark Streaming (Watermark 10p + IQR) \& Streamlit Dashboard 4 tab; tích hợp Docker toàn cụm \& bảo vệ.
+    \end{itemize}
+  \end{block}
+
+  \column{0.48\textwidth}
+  \begin{exampleblock}{Lệnh kiểm chứng nhanh (Terminal)}
+    \scriptsize
+    \texttt{python src/01\_ingestion\_hdfs/\allowbreak verify\_local\_dataset.py --fast-csv-check}\\[3pt]
+    \texttt{python src/01\_ingestion\_hdfs/\allowbreak test\_pillar1\_handoff.py}\\[3pt]
+    \texttt{python src/02\_nosql\_elasticsearch\_etl/\allowbreak test\_pillar2\_handoff.py}\\[3pt]
+    \texttt{python src/03\_spark\_batch\_analytics/\allowbreak test\_pillar3\_handoff.py}
+  \end{exampleblock}
+\end{columns}
+
+\vspace{12pt}
+\centering
+{\Large\bfseries\pos{Xin cảm ơn TS. Vũ Tuyết Trinh và các bạn đã lắng nghe!}}\\[4pt]
+{\small Nhóm xin sẵn sàng chạy demo kiểm chứng nhanh Phần 1--3 và trả lời câu hỏi.}
+\end{frame}
+
+\end{document}

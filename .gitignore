@@ -62,8 +62,19 @@ checkpoint/
 checkpoints/
 
 # ==========================================
-# IDE & OS-specific files
+# IDE, LaTeX build artifacts & OS files
 # ==========================================
+*.aux
+*.log
+*.synctex.gz
+*.nav
+*.snm
+*.toc
+*.out
+*.fls
+*.fdb_latexmk
+*.bbl
+*.blg
 .idea/
 .vscode/
 *.swp

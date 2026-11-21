@@ -109,7 +109,7 @@ Bảng điều khiển được tổ chức khoa học theo quy chuẩn công ng
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────────┐
-│  BANNER KPI ĐẦU TRANG: Volume 84.52M | Nén HDFS 6.41x | Kafka Stream | Kẹt xe 64/263 │
+│  BANNER KPI ĐẦU TRANG: Volume 84.52M | Nén HDFS 6.41x | Kafka Stream | Kẹt xe 67/263 │
 ├─────────────────┬──────────────────┬───────────────────┬─────────────────────────┤
 │ Tab 1: Hạ Tầng  │ Tab 2: Bản Đồ    │ Tab 3: Điểm Nóng  │ Tab 4: Luồng Trực Tiếp  │
 │ 3V & Lambda     │ Nhiệt 2D Tinh Gọn│ IQR & Tương Quan  │ & Watermarking 10 Phút  │
@@ -120,8 +120,8 @@ Bảng điều khiển được tổ chức khoa học theo quy chuẩn công ng
 - **Quy mô Dữ liệu (Volume):** `84.52M` bản ghi / `4.88 GB` đĩa (`41.17M` chuyến taxi + `2.16M` va chạm NYPD + `8,784` mốc giờ thời tiết).
 - **Hệ số Nén Hồ HDFS:** `6.41x` (Dữ liệu taxi thô CSV `4.14 GB` được nén Snappy Parquet còn `660.9 MB`, tiết kiệm $84.4\%$ dung lượng đĩa).
 - **Luồng Kafka (Velocity):** Đã thu nạp và xử lý `9,500` sự kiện qua cơ chế Watermarking 10 phút.
-- **Điểm nóng Kẹt xe:** `64/263` khu vực TLC đang có cảnh báo vượt ngưỡng IQR (`CRITICAL` hoặc `WARNING`).
-- **Độ trễ Phục vụ (Serving Latency):** `5.09 ms` (Đạt chuẩn SLA $< 100\text{ ms}$ nhờ Server-side Geohash Grid và Cache).
+- **Điểm nóng Kẹt xe:** `67/263` khu vực TLC đang có cảnh báo vượt ngưỡng IQR (`CRITICAL`).
+- **Độ trễ Phục vụ (Serving Latency):** `11.05 ms` (cached serving layer, Đạt chuẩn SLA $< 100\text{ ms}$ nhờ Server-side Geohash Grid và Cache; nhanh hơn $9.4\times$ so với quét GPS thô $103.68\text{ ms}$).
 - **Tác động Mưa lớn:** Giảm vận tốc toàn đô thị `-5.92%` và làm gia tăng tai nạn giao thông `+21.2%`.
 
 ---
@@ -141,10 +141,10 @@ Bảng điều khiển được tổ chức khoa học theo quy chuẩn công ng
 * **Các thành phần chính:**
   1. **Bộ lọc tương tác:** Lọc theo Quận (`Borough`), bật/tắt lớp tai nạn NYPD, hoặc chỉ hiển thị các vùng đang kẹt xe.
   2. **Lớp 1 — 263 Vùng Đón khách TLC (Choropleth Centroids):**
-     - 🟢 **Xanh lá ($> 35\text{ km/h}$):** Giao thông thông thoáng, lưu thông tự do.
-     - 🟠 **Vàng cam ($20 \div 35\text{ km/h}$):** Mật độ trung bình, lưu thông chậm.
-     - 🔴 **Đỏ rực ($< 20\text{ km/h}$ hoặc vượt ngưỡng IQR):** Tắc nghẽn nghiêm trọng (Garment District, Times Square, Upper East Side...).
-  3. **Lớp 2 — Lưới Geohash Grid Tai Nạn NYPD:** Rút gọn 2.16 triệu điểm GPS thô thành **974 ô lưới đại diện** ($\sim 1.1\text{ km}$), giúp bản đồ phản hồi chỉ trong **$5.09\text{ ms}$**.
+     - 🟢 **Xanh lá ($\ge 25\text{ km/h}$):** Giao thông thông thoáng, lưu thông tự do.
+     - 🟠 **Vàng cam ($15 \div 25\text{ km/h}$):** Mật độ trung bình, lưu thông chậm.
+     - 🔴 **Đỏ rực ($< 15\text{ km/h}$ hoặc vượt ngưỡng IQR):** Tắc nghẽn nghiêm trọng (Garment District, Times Square, Upper East Side...).
+  3. **Lớp 2 — Lưới Geohash Grid Tai Nạn NYPD:** Rút gọn $1,915,979$ điểm GPS hợp lệ (từ $2.16\text{M}$ vụ va chạm) thành **974 ô lưới đại diện** ($\sim 1.1\text{ km}$), giúp tầng phục vụ cache phản hồi chỉ trong **$11.05\text{ ms}$**.
   4. **Bảng Danh sách Điểm nóng & Top 10 Hành lang O-D:** Tra cứu nhanh các tuyến đường đông đúc nhất thành phố (ví dụ: Tuyến nội vùng Upper East Side `237 -> 236` và tuyến liên vùng Sân bay JFK `132 -> 161`).
 
 ---
@@ -158,7 +158,7 @@ Bảng điều khiển được tổ chức khoa học theo quy chuẩn công ng
   2. **Chỉ số Suy giảm Vận tốc SRI (Speed Reduction Index):**
      - Đồ thị đối sánh 24 giờ của Manhattan: Vận tốc ban đêm đạt $28.64\text{ km/h}$, đến giờ cao điểm chiều ($17\text{h}–19\text{h}$) tụt xuống $13.26\text{ km/h}$, tương ứng mức suy giảm **$\mathbf{53.21\%}$**.
   3. **Phân tích Tương quan Đa nguồn (Variety Join):**
-     - Chứng minh mưa lớn ($> 5\text{ mm/h}$) làm giảm vận tốc đô thị từ $22.75\text{ km/h}$ xuống $21.40\text{ km/h}$ ($p < 0.05$).
+     - Chứng minh mưa lớn ($> 5\text{ mm/h}$) làm giảm vận tốc trung bình tại Manhattan từ $18.59\text{ km/h}$ xuống $17.49\text{ km/h}$ ($-5.92\%$) và tăng tần suất tai nạn từ $1.65 \to 2.00\text{ vụ/giờ}$ ($p < 0.05$).
      - Tần suất va chạm giao thông tăng từ $1.65$ lên $2.00$ vụ/giờ ($+21.2\%$).
 
 ---
@@ -168,8 +168,8 @@ Bảng điều khiển được tổ chức khoa học theo quy chuẩn công ng
 * **Các thành phần chính:**
   1. **Bảng điều khiển Mô phỏng Kafka:** Nút bấm phát luồng sự kiện đêm Giao thừa và bật tự động cập nhật dữ liệu.
   2. **Hiệu năng Event-Time Watermarking 10 Phút:**
-     - Hiển thị tỷ lệ cứu sống dữ liệu trễ mạng 4G đạt **$63.55\%$** ($469$ gói tin trễ $\le 10$ phút được giữ lại đưa vào State Store).
-     - Loại bỏ chính xác $269$ gói tin trễ quá hạn ($> 10$ phút) để giải phóng RAM Executor, triệt tiêu nguy cơ OOM.
+     - Hiển thị tỷ lệ cứu sống dữ liệu trễ mạng 4G đạt **$77.91\%$** ($575$ gói tin trễ $\le 10$ phút được giữ lại đưa vào State Store).
+     - Loại bỏ chính xác $163$ gói tin trễ quá hạn ($> 10$ phút) để giải phóng RAM Executor, triệt tiêu nguy cơ OOM.
   3. **Dòng Cảnh Báo Tức Thời từ Elasticsearch (`traffic_realtime_alerts` Live Feed):** Cập nhật danh sách các vùng vừa bị gắn cờ `CRITICAL` và `WARNING` theo từng cửa sổ trượt 5 phút.
 
 ---
@@ -193,7 +193,7 @@ Phần này hướng dẫn chi tiết quy trình thực thi End-to-End từ khâ
 ```bash
 cd D:\Hust\Junior_year\First_semester\IT4931\IT4931-Project-TrafficJam
 
-# Khởi động toàn bộ 10 container
+# Khởi động toàn bộ 15 dịch vụ Docker (14 container nền + kafka-init)
 docker compose -f docker/docker-compose.yml up -d
 
 # Kiểm tra trạng thái các container (Đảm bảo tất cả đều Up)
@@ -228,7 +228,7 @@ python src/01_ingestion_hdfs/kafka_trip_producer.py --rate 100 --late-prob 0.08
 - **Tab Web phụ trách:** **Tab 1: Bức tranh Hạ tầng 3V & Kiến trúc Lambda**.
 - **Tệp mã nguồn cần mở:** [`src/04_streaming_dashboard/dashboard_tabs_1_2.py`](file:///D:/Hust/Junior_year/First_semester/IT4931/IT4931-Project-TrafficJam/src/04_streaming_dashboard/dashboard_tabs_1_2.py) $\to$ Hàm `render_tab1_infrastructure_3v(data)`.
 - **Nội dung cần rà soát & chỉnh sửa:**
-  1. *Bảng 10 Dịch vụ Cụm Docker:* Rà soát danh sách `services_data` (dòng 34–46), chỉnh sửa lại cổng mạng (Port) hoặc mô tả vai trò của từng container nếu nhóm có thay đổi cấu hình `docker-compose.yml`.
+  1. *Bảng 15 Dịch vụ Cụm Docker:* Rà soát danh sách cấu hình `check_live_cluster_services()` trong `ui_components.py` nếu nhóm có thay đổi cổng mạng (Port) trong `docker-compose.yml`.
   2. *Thẻ KPI Hạ tầng HDFS:* Kiểm tra các số liệu thông lượng đọc/ghi HDFS (MB/s), tỷ lệ nén Parquet vs CSV ($6.41\times$), số khối logic (53 blocks) và vật lý (106 blocks trên DataNode 1 & 2).
   3. *Trình diễn trong buổi bảo vệ:* Bảo chịu trách nhiệm trực tiếp mở Tab 1 để thuyết minh về kiến trúc phân tán HDFS và cơ chế chịu lỗi DataNode cho hội đồng.
 
@@ -239,7 +239,7 @@ python src/01_ingestion_hdfs/kafka_trip_producer.py --rate 100 --late-prob 0.08
 #### 1. Lệnh thực thi Pipeline Backend:
 ```bash
 # 1. Chạy Spark ETL làm sạch 41.17M chuyến xe Yellow Taxi (chuẩn hóa vận tốc km/h, lọc nhiễu)
-python src/02_nosql_elasticsearch_etl/spark_taxi_cleaning_etl.py
+python src/02_nosql_elasticsearch_etl/spark_taxi_etl.py
 
 # 2. Thực thi Spatial Join STRtree khôi phục 456,990 vụ tai nạn NYPD khuyết Quận
 python src/02_nosql_elasticsearch_etl/spark_nypd_spatial_etl.py
@@ -255,7 +255,7 @@ python src/02_nosql_elasticsearch_etl/plot_pillar2_charts.py --dpi 300
 - **Nội dung cần rà soát & chỉnh sửa:**
   1. *Lớp Lưới Geohash Grid:* Tại dòng 163–177 của `dashboard_tabs_1_2.py`, Hùng Anh có thể tùy chỉnh bán kính chấm hiển thị (`get_radius=120`), màu sắc ô lưới hoặc độ trong suốt của 974 ô tai nạn NYPD.
   2. *Tọa độ tâm thực tế:* Rà soát tệp `reports/p02_taxi_zone_centroids.json` để chắc chắn 263 tọa độ tâm `(centroid_lat, centroid_lon)` hiển thị chuẩn xác trên bản đồ New York, không bị lệch ra ngoài biển hay sang bang khác.
-  3. *Trình diễn trong buổi bảo vệ:* Hùng Anh chịu trách nhiệm thuyết minh về việc dùng Geohash Grid Aggregation rút gọn 2.16M điểm GPS tai nạn để Web vẽ trong $5\text{ ms}$ mà không bị treo trình duyệt.
+  3. *Trình diễn trong buổi bảo vệ:* Hùng Anh chịu trách nhiệm thuyết minh về việc dùng Geohash Grid Aggregation rút gọn $1,915,979$ điểm GPS tai nạn hợp lệ thành $974$ ô lưới để Web phục vụ trong $11.05\text{ ms}$ (cache) mà không bị treo trình duyệt.
 
 ---
 
@@ -323,8 +323,8 @@ streamlit run src/04_streaming_dashboard/app.py
   - [`src/04_streaming_dashboard/dashboard_tabs_3_4.py`](file:///D:/Hust/Junior_year/First_semester/IT4931/IT4931-Project-TrafficJam/src/04_streaming_dashboard/dashboard_tabs_3_4.py) $\to$ Hàm `render_tab4_live_stream(data)`.
 - **Nội dung cần rà soát & chỉnh sửa:**
   1. *Thanh Banner KPI:* Chỉnh sửa các thẻ Metric card đầu trang nếu cần nhấn mạnh thêm các số liệu ấn tượng khác của nhóm.
-  2. *Bản đồ nhiệt 2D (Tab 2):* Kiểm tra màu sắc phân tầng vận tốc: Xanh ($> 35\text{ km/h}$), Vàng ($20 \div 35\text{ km/h}$), Đỏ ($< 20\text{ km/h}$ hoặc vượt ngưỡng IQR), tooltip hiển thị khi rê chuột vào từng vùng.
-  3. *Tab 4 Luồng trực tiếp:* Kiểm tra hoạt động của nút bấm kích hoạt mô phỏng, bảng theo dõi Watermarking (On-time 9,031, Accepted 469, Evicted 269) và danh sách cảnh báo kẹt xe tức thời từ Elasticsearch.
+  2. *Bản đồ nhiệt 2D (Tab 2):* Kiểm tra màu sắc phân tầng vận tốc: Xanh ($\ge 25\text{ km/h}$), Vàng ($15 \div 25\text{ km/h}$), Đỏ ($< 15\text{ km/h}$ hoặc vượt ngưỡng IQR), tooltip hiển thị khi rê chuột vào từng vùng.
+  3. *Tab 4 Luồng trực tiếp:* Kiểm tra hoạt động của nút bấm kích hoạt mô phỏng, bảng theo dõi Watermarking (On-time 9,031, Accepted 575, Evicted 163) và danh sách cảnh báo kẹt xe tức thời từ Elasticsearch.
   4. *Điều phối kịch bản Live Demo:* Minh là người trực tiếp cầm chuột điều khiển màn hình máy chiếu, chuyển lần lượt qua các Tab khớp với lời nói của Bảo $\to$ Anh $\to$ Hiếu $\to$ Minh trong 4 phút bảo vệ trước hội đồng.
 
 ---
@@ -365,7 +365,7 @@ python src/04_streaming_dashboard/app.py --verify-headless
 [*] 1. Bảng hợp nhất Serving View (263 khu vực TLC): 263 dòng (NULL: 0)
 [*] 2. Lưới Geohash Grid NYPD Crashes: 974 ô lưới
 [*] 3. Bảng cảnh báo thời gian thực: 4540 dòng
-[*] 4. Thống kê Watermarking: On-Time=9031, Accepted=469, Evicted=269
+[*] 4. Thống kê Watermarking: On-Time=9031, Accepted=575, Evicted=163
 [*] 5. Chuỗi thời gian 366 ngày: 366 ngày | Ma trận O-D: 49069 hành lang
 [*] 6. Ma trận 6,312 Ngưỡng IQR: 6312 phân nhóm
 [+] TẤT CẢ 6 HẠNG MỤC DỮ LIỆU CỦA 4 TAB DASHBOARD ĐỀU HỢP LỆ 100%!
@@ -414,7 +414,7 @@ Khi đứng trước Hội đồng của **TS. Vũ Tuyết Trinh**, nhóm cần 
      - **Bảo (TV 1):** Nêu rõ tại sao chọn HDFS Block 128MB, hệ số nhân bản `Replication = 2`, hệ số nén Snappy Parquet $6.41\times$, và cơ chế băm partition Kafka theo `PULocationID`.
      - **Anh (TV 2):** Nêu rõ tại sao chọn MongoDB (hỗ trợ GeoJSON, CP trong định lý CAP), phễu làm sạch Spark ETL giữ lại $94.82\%$, và dùng thuật toán STRtree Spatial Join khôi phục $456,990$ vụ tai nạn NYPD.
      - **Hiếu (TV 3):** Trình bày sự ưu việt của giải thuật tóm tắt luồng Greenwald-Khanna `percentile_approx` (tính phân vị trong 1 lượt quét mà không bị OOM), chỉ số suy giảm vận tốc SRI Manhattan đạt $53.21\%$, và tương quan mưa lớn làm tăng $21.2\%$ tai nạn.
-     - **Minh (TV 4):** Trình bày cơ chế Watermarking 10 phút cứu sống $63.55\%$ gói tin trễ, hợp nhất Lambda Serving Layer không trùng lặp, và kỹ thuật Geohash Grid giúp Streamlit vẽ bản đồ 2.16 triệu điểm GPS trong $5.09\text{ ms}$.
+     - **Minh (TV 4):** Trình bày cơ chế Watermarking 10 phút cứu sống $77.91\%$ gói tin trễ ($575$ gói), hợp nhất Lambda Serving Layer không trùng lặp, và kỹ thuật Geohash Grid giúp Streamlit phục vụ bản đồ từ $1,915,979$ điểm GPS hợp lệ trong $11.05\text{ ms}$ (cache).
 
 3. **Khi thực hiện Demo trực tiếp (Live Demo):**
    - Minh (TV 4) mở giao diện Web tại `http://localhost:8501`.

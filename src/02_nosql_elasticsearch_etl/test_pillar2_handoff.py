@@ -46,6 +46,8 @@ class TestPillar2Handoff(unittest.TestCase):
             centroids = json.load(f)
 
         self.assertEqual(len(centroids), 263, f"Expected exactly 263 zones, got {len(centroids)}")
+        unique_loc_ids = {c["location_id"] for c in centroids}
+        self.assertEqual(len(unique_loc_ids), 263, "Duplicate location_id found in centroids JSON!")
 
         for c in centroids:
             self.assertIn("location_id", c)
@@ -57,13 +59,16 @@ class TestPillar2Handoff(unittest.TestCase):
             self.assertTrue(40.47 <= lat <= 40.95, f"Latitude {lat} out of NYC bounds for zone {c['location_id']}")
             self.assertTrue(-74.30 <= lon <= -73.65, f"Longitude {lon} out of NYC bounds for zone {c['location_id']}")
 
-        # Verify Weather Timezone
+        # Verify Weather Timezone (and absence of nonexistent snowfall columns)
         weather_file = self.reports_dir / "p02_weather_ny_tz_2024.parquet"
         self.assertTrue(weather_file.exists(), f"Weather Parquet missing: {weather_file}")
         weather_df = pd.read_parquet(weather_file)
         self.assertEqual(len(weather_df), 8784, f"Expected 8,784 hourly weather records in 2024, got {len(weather_df)}")
         self.assertTrue("ny_datetime" in weather_df.columns or "ny_datetime_hour" in weather_df.columns)
         self.assertIn("is_heavy_rain", weather_df.columns)
+        self.assertNotIn("snowfall_cm", weather_df.columns)
+        self.assertNotIn("snowfall", weather_df.columns)
+        self.assertNotIn("is_snowing", weather_df.columns)
 
     def test_02_elasticsearch_index_mappings_contract(self):
         """Test 2: Verifies Elasticsearch 8.12 index mapping schemas (geo_point, geo_shape, shards/replicas)."""
@@ -86,6 +91,8 @@ class TestPillar2Handoff(unittest.TestCase):
         self.assertEqual(props_zones["boundary"]["type"], "geo_shape")
         self.assertEqual(props_zones["total_trips"]["type"], "long")
         self.assertEqual(props_zones["avg_speed_kmh"]["type"], "float")
+        self.assertIn("total_injured", props_zones)
+        self.assertIn("last_updated", props_zones)
 
         # NYPD crashes mapping
         props_crashes = mappings["nypd_crashes"]["mappings"]["properties"]
@@ -95,6 +102,10 @@ class TestPillar2Handoff(unittest.TestCase):
         props_alerts = mappings["traffic_realtime_alerts"]["mappings"]["properties"]
         self.assertEqual(props_alerts["centroid"]["type"], "geo_point")
         self.assertEqual(props_alerts["is_congested"]["type"], "boolean")
+        self.assertEqual(props_alerts["severity"]["type"], "keyword")
+        self.assertIn("historical_median_kmh", props_alerts)
+        self.assertIn("tukey_lower_bound_kmh", props_alerts)
+        self.assertIn("timestamp", props_alerts)
 
     def test_03_taxi_etl_cleaning_and_kmh_velocity(self):
         """Test 3: Verifies 41.17M Yellow Taxi cleaning funnel (retention >= 94.5%, no outliers)."""
@@ -115,6 +126,7 @@ class TestPillar2Handoff(unittest.TestCase):
         self.assertTrue(zone_views_file.exists(), f"Zone views parquet missing: {zone_views_file}")
         df_zones = pd.read_parquet(zone_views_file)
         self.assertEqual(len(df_zones), 263)
+        self.assertEqual(int(df_zones["total_trips"].sum()), 39038857)
 
         # Check speed bounds
         active_zones = df_zones[df_zones["total_trips"] > 0]

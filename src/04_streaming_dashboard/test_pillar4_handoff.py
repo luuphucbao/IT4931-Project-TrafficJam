@@ -56,6 +56,13 @@ class TestPillar4Handoff(unittest.TestCase):
         required_cols = {"window_start", "window_end", "location_id", "active_trip_count", "current_speed_kmh"}
         self.assertTrue(required_cols.issubset(set(df_metrics.columns)))
 
+        telemetry_path = self.reports_dir / "p04_streaming_telemetry.json"
+        self.assertTrue(telemetry_path.exists(), f"Thiếu tệp {telemetry_path}")
+        with open(telemetry_path, "r", encoding="utf-8") as f:
+            telemetry = json.load(f)
+        self.assertGreater(len(telemetry.get("event_time_progression", [])), 0)
+        self.assertGreater(len(telemetry.get("micro_batches", [])), 0)
+
     def test_02_realtime_iqr_alert_detection_and_es_sink(self):
         """Test 2: Kiểm chứng Broadcast Join với 6,312 ngưỡng IQR và phân tầng cảnh báo."""
         alerts_path = self.reports_dir / "p04_realtime_congestion_alerts.parquet"
@@ -107,6 +114,7 @@ class TestPillar4Handoff(unittest.TestCase):
         with open(bench_path, "r", encoding="utf-8") as f:
             bench = json.load(f)
             
+        self.assertEqual(bench["total_nypd_crashes_evaluated"], 1915979)
         self.assertTrue(bench["sla_met_sub_100ms"])
         self.assertLess(bench["latency_cached_serving_query_ms"], 100.0)
 

@@ -202,7 +202,13 @@ class TestPillar1Handoff(unittest.TestCase):
         self.assertNotIn("Quốc Huy", c_text, "Hợp đồng bàn giao chưa cập nhật nhân sự Trụ cột 3!")
         self.assertIn("Đặng Trung Hiếu", c_text)
         self.assertIn("1.60934", c_text)
-        self.assertIn("zone_baseline_iqr", c_text)
+        self.assertIn("p03_congestion_iqr_matrix", c_text)
+
+        export_csv_path = os.path.join(self.project_root, "src", "01_ingestion_hdfs", "export_raw_csv.py")
+        self.assertTrue(os.path.isfile(export_csv_path), "Thiếu tệp export_raw_csv.py")
+        with open(export_csv_path, "r", encoding="utf-8") as f:
+            exp_text = f.read()
+        self.assertIn("import pyarrow", exp_text, "export_raw_csv.py phải import pyarrow!")
 
         report_path = os.path.join(self.reports_dir, "p01_chapter1_and_section2_1.tex")
         self.assertTrue(os.path.isfile(report_path), "Thiếu tệp p01_chapter1_and_section2_1.tex")
@@ -235,7 +241,7 @@ def run_standalone_test_suite():
     print(f"  [+] Test 3 (Kafka Stream & km/h Velocity): 4G Delay 8% | 1.60934 factor        -> PASS")
     print(f"  [+] Test 4 (Benchmark & Vector PDF Artifacts): 3 .pdf vector + 3 .png 300 DPI  -> PASS")
     print(f"  [+] Test 5 (Fault-Tolerance & JMX Module): Failover redirection logic          -> PASS")
-    print(f"  [+] Test 6 (Contract & LaTeX Report Sync): Zero MLlib | zone_baseline_iqr      -> PASS")
+    print(f"  [+] Test 6 (Contract & LaTeX Report Sync): Zero MLlib | p03_congestion_iqr_matrix -> PASS")
     print("-" * 104)
 
     if result.wasSuccessful():

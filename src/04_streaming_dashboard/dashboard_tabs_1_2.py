@@ -93,6 +93,35 @@ def add_deviation(zones: pd.DataFrame) -> pd.DataFrame:
     return z
 
 
+def snapshot_zones(unified: pd.DataFrame, alerts: pd.DataFrame, window_start: str) -> pd.DataFrame:
+    """
+    Trạng thái từng khu vực trong MỘT cửa sổ 5 phút: màu (mức lệch), viền (dưới ngưỡng) và danh sách
+    đều lấy từ cùng cửa sổ này, nên không còn chuyện tô "nhanh hơn" mà lại viền "đang kẹt".
+    Khu vực không có cửa sổ đủ số chuyến tối thiểu ở thời điểm này thì để trống.
+    """
+    z = unified[["location_id", "borough", "zone_name", "centroid_lat", "centroid_lon", "historical_total_trips",
+                 "baseline_median_speed_kmh", "congestion_threshold_kmh"]].copy()
+    w = alerts[alerts["window_start"] == window_start]
+    if "is_evaluated" in w.columns:
+        w = w[w["is_evaluated"].astype(bool)]
+    # Cửa sổ vắt qua hai giờ đón (vd. 23 giờ và 0 giờ) có hai dòng cho cùng khu vực: giữ dòng nhiều chuyến hơn
+    w = w.sort_values("active_trip_count").groupby("location_id").tail(1)
+    w = w[["location_id", "active_trip_count", "current_speed_kmh", "historical_median_kmh",
+           "congestion_threshold_kmh", "speed_deficit_pct", "is_congested"]].rename(
+        columns={"historical_median_kmh": "win_median", "congestion_threshold_kmh": "win_threshold"})
+    z = z.merge(w, on="location_id", how="left")
+    has = z["active_trip_count"].notna()
+    z["baseline_median_speed_kmh"] = z["win_median"].where(has, z["baseline_median_speed_kmh"])
+    z["congestion_threshold_kmh"] = z["win_threshold"].where(has, z["congestion_threshold_kmh"])
+    z["is_congested"] = z["is_congested"].eq(True)
+    z["deviation_pct"] = z["speed_deficit_pct"].where(has)
+    z["realtime_trip_count"] = z["active_trip_count"].fillna(0)
+    cls = z["deviation_pct"].apply(deviation_class)
+    z["deviation_label"] = cls.apply(lambda c: c[0] if c else "Không đủ dữ liệu")
+    z["deviation_color"] = cls.apply(lambda c: c[1] if c else None)
+    return z
+
+
 def _build_zone_geojson(geojson: Dict[str, Any], zones: pd.DataFrame, only_congested: bool) -> Dict[str, Any]:
     by_id = zones.set_index("location_id")
     features = []
@@ -109,13 +138,13 @@ def _build_zone_geojson(geojson: Dict[str, Any], zones: pd.DataFrame, only_conge
             continue
         color = r["deviation_color"]
         if color is None:
-            line1 = "Chưa có dữ liệu luồng"
+            line1 = "Không đủ số chuyến tối thiểu trong cửa sổ này"
             line2 = f"Ngưỡng kẹt xe {fmt_dec(r['congestion_threshold_kmh'])} km/h"
         else:
             dev = r["deviation_pct"]
             line1 = (f"{r['deviation_label']}: {'chậm' if dev >= 0 else 'nhanh'} hơn {fmt_dec(abs(dev), 0)}%"
                      + (", thấp hơn ngưỡng" if congested else ""))
-            line2 = (f"Vận tốc hiện tại {fmt_dec(r['current_speed_kmh'])} km/h, "
+            line2 = (f"Trung vị {fmt_dec(r['current_speed_kmh'])} km/h từ {fmt_int(r['realtime_trip_count'])} chuyến, "
                      f"ngưỡng {fmt_dec(r['congestion_threshold_kmh'])} km/h")
         g = copy.copy(f)
         g["properties"] = {
@@ -139,11 +168,13 @@ def render_tab2_geospatial_heatmap(data: Dict[str, Any]):
     if unified.empty:
         st.info("Chưa có bảng phục vụ hợp nhất. Chạy pipeline P04 để tạo reports/p04_unified_zone_serving_view.parquet.")
         return
-    _map_fragment(unified, clusters, geojson, data.get("od_corridors", pd.DataFrame()))
+    _map_fragment(unified, clusters, geojson, data.get("od_corridors", pd.DataFrame()),
+                  data.get("realtime_alerts", pd.DataFrame()))
 
 
 @st.fragment
-def _map_fragment(unified: pd.DataFrame, clusters: pd.DataFrame, geojson: Dict[str, Any], od: pd.DataFrame):
+def _map_fragment(unified: pd.DataFrame, clusters: pd.DataFrame, geojson: Dict[str, Any], od: pd.DataFrame,
+                  alerts: pd.DataFrame):
     """Fragment: đổi bộ lọc bản đồ chỉ chạy lại phần này, không chạy lại cả 4 tab."""
     c1, c2, c3 = st.columns([1.2, 1, 1])
     with c1:
@@ -153,7 +184,20 @@ def _map_fragment(unified: pd.DataFrame, clusters: pd.DataFrame, geojson: Dict[s
     with c3:
         show_crashes = st.toggle("Phủ mật độ tai nạn NYPD", value=False, key="map_crash")
 
-    zones = add_deviation(unified if borough == "Toàn thành phố" else unified[unified["borough"] == borough])
+    when = None
+    if not alerts.empty and "window_start" in alerts.columns:
+        ev = alerts[alerts["is_evaluated"].astype(bool)] if "is_evaluated" in alerts.columns else alerts
+        per = ev.groupby("window_start")["is_congested"].sum().sort_index()
+        times = per.index.tolist()
+        peak = per.idxmax()
+        when = st.select_slider(
+            "Thời điểm (cửa sổ 5 phút bắt đầu lúc, giờ phát lại)", options=times, value=peak, key="map_time",
+            format_func=lambda t: t[11:16],
+            help=f"Mặc định {peak[11:16]}: lúc nhiều khu vực dưới ngưỡng nhất.")
+        base = snapshot_zones(unified, alerts, when)
+    else:
+        base = add_deviation(unified)
+    zones = base if borough == "Toàn thành phố" else base[base["borough"] == borough]
     congested = zones[zones["is_congested"]].sort_values("deviation_pct", ascending=False)
 
     map_col, list_col = st.columns([1.9, 1], gap="large")
@@ -213,9 +257,10 @@ def _map_fragment(unified: pd.DataFrame, clusters: pd.DataFrame, geojson: Dict[s
         legend_deviation()
 
     with list_col:
-        _render_deviation_distribution(zones)
-        st.markdown(f"### {fmt_int(len(congested))} khu vực đang kẹt")
-        st.caption("Thấp hơn ngưỡng IQR của chính khu vực đó. Cột Lệch: chậm hơn trung vị lịch sử cùng khung giờ.")
+        _render_deviation_distribution(zones, when)
+        st.markdown(f"### {fmt_int(len(congested))} khu vực kẹt" + (f" lúc {when[11:16]}" if when else ""))
+        st.caption("Trung vị vận tốc trong cửa sổ thấp hơn ngưỡng IQR của chính khu vực đó. "
+                   "Cột Lệch: chậm hơn trung vị lịch sử cùng khung giờ.")
         if congested.empty:
             st.success("Không khu vực nào trong phạm vi đang chọn thấp hơn ngưỡng.")
         else:
@@ -232,14 +277,15 @@ def _map_fragment(unified: pd.DataFrame, clusters: pd.DataFrame, geojson: Dict[s
     _render_od_corridors(od, borough)
 
 
-def _render_deviation_distribution(zones: pd.DataFrame):
+def _render_deviation_distribution(zones: pd.DataFrame, when: str = None):
     has = zones[zones["deviation_color"].notna()]
     if has.empty:
         return
     counts = has["deviation_label"].value_counts().reindex(DEVIATION_LABELS, fill_value=0).reset_index()
     counts.columns = ["Mức", "Số khu vực"]
     slower = int(has["deviation_pct"].ge(25).sum())
-    st.markdown(f"**{fmt_int(slower)}/{fmt_int(len(has))} khu vực có luồng đang chậm hơn thường lệ từ 25% trở lên**")
+    st.markdown(f"**{fmt_int(slower)}/{fmt_int(len(has))} khu vực đủ dữ liệu"
+                + (f" lúc {when[11:16]}" if when else "") + " chậm hơn thường lệ từ 25% trở lên**")
     chart = alt.Chart(counts).mark_bar(cornerRadiusEnd=2).encode(
         y=alt.Y("Mức:N", sort=DEVIATION_LABELS, title=None, axis=alt.Axis(labelLimit=200)),
         x=alt.X("Số khu vực:Q", title=None, axis=alt.Axis(tickMinStep=1)),

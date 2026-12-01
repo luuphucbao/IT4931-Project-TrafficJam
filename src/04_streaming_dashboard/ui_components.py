@@ -83,9 +83,9 @@ def legend_deviation():
         for c, t in zip(DEVIATION_COLORS, DEVIATION_LABELS)
     )
     extra = (f'<span><span class="tj-swatch" style="background:transparent;border:1px solid {MUTED}"></span>'
-             f'Chưa có dữ liệu luồng</span>'
+             f'Không đủ dữ liệu trong cửa sổ</span>'
              f'<span><span class="tj-swatch" style="background:transparent;border:2.5px solid {ASPHALT}"></span>'
-             f'Viền đậm: thấp hơn ngưỡng IQR, đang kẹt</span>')
+             f'Viền đậm: dưới ngưỡng IQR trong cửa sổ đang chọn</span>')
     st.markdown(f'<div class="tj-legend">{items}{extra}</div>', unsafe_allow_html=True)
 BOROUGHS = ["Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island", "EWR"]
 
@@ -463,7 +463,7 @@ def render_kpi_banner(unified_df: pd.DataFrame, watermark_stats: Dict[str, Any],
     latency = serving_benchmark.get("latency_cached_serving_query_ms")
 
     cards = [
-        ("critical", "Khu vực đang kẹt xe",
+        ("critical", "Khu vực có cảnh báo trong giờ phát lại",
          f"{fmt_int(len(congested))}<small> / {fmt_int(total)}</small>",
          f"{fmt_int(with_stream)} khu vực có dữ liệu luồng"),
         ("", "Vận tốc hụt so với trung vị",

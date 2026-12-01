@@ -46,7 +46,7 @@ from ui_components import (
     load_od_corridor_matrix,
     load_weather_correlation,
     load_iqr_thresholds_matrix,
-    load_zone_geojson,
+    load_zone_geojson_light,
     render_kpi_banner,
     inject_theme,
     page_header,
@@ -76,7 +76,7 @@ def load_all_dashboard_data() -> dict:
         "od_corridors": load_od_corridor_matrix(),
         "weather_correlation": load_weather_correlation(),
         "iqr_matrix": load_iqr_thresholds_matrix(),
-        "zone_geojson": load_zone_geojson(),
+        "zone_geojson": load_zone_geojson_light(),
     }
 
 

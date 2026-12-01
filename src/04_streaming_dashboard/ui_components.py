@@ -301,6 +301,39 @@ def load_zone_geojson() -> Dict[str, Any]:
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
+def load_zone_geojson_light(tolerance_deg: float = 0.0002, digits: int = 5) -> Dict[str, Any]:
+    """
+    Bản ranh giới đã giản lược cho bản đồ: Douglas-Peucker với dung sai ~20 m và làm tròn tọa độ 5 chữ số
+    (~1 m). Mắt thường không thấy khác ở mức thu phóng của dashboard, nhưng dữ liệu gửi xuống trình duyệt
+    nhỏ đi nhiều lần. Chỉ giữ location_id trong properties.
+    """
+    raw = load_zone_geojson()
+    if not raw:
+        return {}
+    try:
+        from shapely.geometry import shape, mapping
+    except ImportError:
+        return raw
+
+    def _round(obj):
+        if isinstance(obj, (list, tuple)):
+            if obj and isinstance(obj[0], (int, float)):
+                return [round(float(v), digits) for v in obj]
+            return [_round(o) for o in obj]
+        return obj
+
+    feats = []
+    for f in raw.get("features", []):
+        props = f.get("properties", {})
+        loc = props.get("location_id") or props.get("LocationID")
+        geom = shape(f["geometry"]).simplify(tolerance_deg, preserve_topology=True)
+        g = mapping(geom)
+        feats.append({"type": "Feature", "properties": {"location_id": loc},
+                      "geometry": {"type": g["type"], "coordinates": _round(g["coordinates"])}})
+    return {"type": "FeatureCollection", "features": feats}
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
 def list_report_files() -> pd.DataFrame:
     """Danh sách tệp kết quả mà dashboard đọc, kèm thời điểm sinh ra."""
     _, reports_dir = get_project_paths()

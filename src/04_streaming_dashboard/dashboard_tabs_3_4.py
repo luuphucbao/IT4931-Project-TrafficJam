@@ -31,7 +31,9 @@ def render_tab3_congestion_monitor(data: Dict[str, Any]):
     _render_weather(data.get("weather_correlation", {}))
 
 
+@st.fragment
 def _render_threshold_lookup(iqr: pd.DataFrame):
+    """Fragment: đổi quận, khu vực hoặc giờ chỉ chạy lại khối tra cứu này."""
     if iqr.empty:
         st.info("Chưa có reports/p03_congestion_iqr_matrix.parquet.")
         return
@@ -108,6 +110,7 @@ def _render_sri_heatmap(hourly: pd.DataFrame):
     st.altair_chart(style_chart(chart, height=230), theme=None, width="stretch")
 
 
+@st.cache_data(show_spinner=False)
 def _detect_anomalies(ts: pd.DataFrame) -> pd.DataFrame:
     """
     Tách xu hướng (trung vị trượt 15 ngày) và mùa vụ tuần (độ lệch trung vị theo thứ),

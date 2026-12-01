@@ -131,7 +131,12 @@ def render_tab2_geospatial_heatmap(data: Dict[str, Any]):
     if unified.empty:
         st.info("Chưa có bảng phục vụ hợp nhất. Chạy pipeline P04 để tạo reports/p04_unified_zone_serving_view.parquet.")
         return
+    _map_fragment(unified, clusters, geojson, data.get("od_corridors", pd.DataFrame()))
 
+
+@st.fragment
+def _map_fragment(unified: pd.DataFrame, clusters: pd.DataFrame, geojson: Dict[str, Any], od: pd.DataFrame):
+    """Fragment: đổi bộ lọc bản đồ chỉ chạy lại phần này, không chạy lại cả 4 tab."""
     c1, c2, c3 = st.columns([1.2, 1, 1])
     with c1:
         borough = st.selectbox("Quận", ["Toàn thành phố"] + BOROUGHS, key="map_borough")
@@ -216,7 +221,7 @@ def render_tab2_geospatial_heatmap(data: Dict[str, Any]):
                          column_config={"Hiện tại": st.column_config.NumberColumn(help="km/h", format="%.1f"),
                                         "Ngưỡng": st.column_config.NumberColumn(help="km/h", format="%.1f")})
 
-    _render_od_corridors(data.get("od_corridors", pd.DataFrame()), borough)
+    _render_od_corridors(od, borough)
 
 
 def _render_deviation_distribution(zones: pd.DataFrame):

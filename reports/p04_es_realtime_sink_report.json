@@ -1,12 +1,12 @@
 {
-  "es_host": "http://localhost:9200",
+  "es_host": "http://localhost:1",
   "index_name": "traffic_realtime_alerts",
   "total_evaluated_window_slices": 4569,
-  "total_congested_alerts": 590,
-  "critical_alerts_count": 589,
-  "warning_alerts_count": 1,
-  "normal_slices_count": 3979,
+  "total_congested_alerts": 175,
+  "critical_alerts_count": 62,
+  "warning_alerts_count": 113,
+  "normal_slices_count": 2836,
   "sync_status": "OFFLINE_SAVED",
   "synced_documents": 0,
-  "response_message": "Elasticsearch unreachable: HTTPConnectionPool(host='localhost', port=9200): Max retries exceeded with url: / (Caused by NewConnectionError(\"HTTPCon. Saved to Parquet/JSON."
+  "response_message": "Elasticsearch unreachable: HTTPConnectionPool(host='localhost', port=1): Max retries exceeded with url: / (Caused by NewConnectionError('<urllib3.c. Saved to Parquet/JSON."
 }

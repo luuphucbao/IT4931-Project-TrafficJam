@@ -1,0 +1,20 @@
+# Giao diện dashboard (đồng bộ với bảng màu trong src/04_streaming_dashboard/ui_components.py)
+# Chạy từ thư mục gốc dự án: streamlit run src/04_streaming_dashboard/app.py
+
+[theme]
+base = "light"
+primaryColor = "#0F5C45"
+backgroundColor = "#F3F5F6"
+secondaryBackgroundColor = "#E4E9EC"
+textColor = "#1E2B33"
+borderColor = "#DDE3E6"
+baseRadius = "small"
+
+[client]
+toolbarMode = "minimal"
+
+[server]
+headless = true
+
+[browser]
+gatherUsageStats = false

@@ -29,6 +29,9 @@ from typing import Dict, List, Any, Tuple
 import duckdb
 import pandas as pd
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from alert_rules import classify_windows, DEFAULT_MIN_TRIPS
+
 try:
     import requests
 except ImportError:
@@ -59,7 +62,8 @@ def resolve_paths() -> Tuple[str, str, str, str, str]:
 def detect_realtime_alerts(
     iqr_matrix_path: str,
     window_metrics_path: str,
-    centroids_path: str
+    centroids_path: str,
+    min_trips: int = DEFAULT_MIN_TRIPS,
 ) -> pd.DataFrame:
     """
     Thực hiện Broadcast Join giữa ma trận chỉ số cửa sổ trượt và ma trận 6,312 ngưỡng IQR.
@@ -113,32 +117,19 @@ def detect_realtime_alerts(
         COALESCE(i.median_speed_kmh, 20.0) AS historical_median_kmh,
         COALESCE(i.congestion_threshold_kmh, 12.0) AS congestion_threshold_kmh,
         COALESCE(i.tukey_lower_bound_kmh, 8.0) AS tukey_lower_bound_kmh,
-        ROUND(((COALESCE(i.median_speed_kmh, 20.0) - m.current_speed_kmh) / NULLIF(COALESCE(i.median_speed_kmh, 20.0), 0)) * 100.0, 2) AS speed_deficit_pct,
         m.avg_fare_usd,
-        m.late_rescued_count,
-        CASE 
-            WHEN m.current_speed_kmh < COALESCE(i.tukey_lower_bound_kmh, 8.0) 
-                 OR ((COALESCE(i.median_speed_kmh, 20.0) - m.current_speed_kmh) / NULLIF(COALESCE(i.median_speed_kmh, 20.0), 0)) >= 0.35 
-            THEN 'CRITICAL'
-            WHEN m.current_speed_kmh < COALESCE(i.congestion_threshold_kmh, 12.0) 
-            THEN 'WARNING'
-            ELSE 'NORMAL'
-        END AS severity,
-        CASE 
-            WHEN m.current_speed_kmh < COALESCE(i.congestion_threshold_kmh, 12.0)
-                 OR m.current_speed_kmh < COALESCE(i.tukey_lower_bound_kmh, 8.0)
-                 OR ((COALESCE(i.median_speed_kmh, 20.0) - m.current_speed_kmh) / NULLIF(COALESCE(i.median_speed_kmh, 20.0), 0)) >= 0.35 
-            THEN true
-            ELSE false
-        END AS is_congested
+        m.late_rescued_count
     FROM metrics m
     LEFT JOIN iqr i
       ON m.location_id = i.location_id AND m.pickup_hour = i.hour_of_day
-    ORDER BY m.window_start, speed_deficit_pct DESC
     """
     
     alerts_df = con.execute(query).df()
     con.close()
+
+    # Phân loại theo quy tắc dùng chung với chế độ cụm (Spark): đủ số chuyến tối thiểu, trung vị dưới ngưỡng IQR
+    alerts_df = classify_windows(alerts_df, min_trips=min_trips)
+    alerts_df = alerts_df.sort_values(["window_start", "speed_deficit_pct"], ascending=[True, False]).reset_index(drop=True)
     
     # Sinh alert_id lũy đẳng
     alert_ids = []
@@ -252,6 +243,8 @@ def main():
     parser = argparse.ArgumentParser(description="Pillar 4: Real-time IQR Congestion Alert Detector & Elasticsearch Sink")
     parser.add_argument("--es-host", default="http://localhost:9200", help="Địa chỉ Elasticsearch REST API")
     parser.add_argument("--limit", type=int, default=0, help="Giới hạn số cảnh báo sync lên ES (0 = đồng bộ tất cả)")
+    parser.add_argument("--min-trips", type=int, default=DEFAULT_MIN_TRIPS,
+                        help="Số chuyến tối thiểu trong một cửa sổ để được đánh giá (mặc định 3)")
     args = parser.parse_args()
 
     project_root, reports_dir, iqr_matrix_path, window_metrics_path, centroids_path = resolve_paths()
@@ -263,7 +256,7 @@ def main():
     print(f"[*] Chỉ số cửa sổ trượt        : {window_metrics_path}")
     
     # 1. Phát hiện cảnh báo thời gian thực
-    alerts_df = detect_realtime_alerts(iqr_matrix_path, window_metrics_path, centroids_path)
+    alerts_df = detect_realtime_alerts(iqr_matrix_path, window_metrics_path, centroids_path, min_trips=args.min_trips)
     print(f"[+] Đã xử lý {len(alerts_df):,} phân nhóm cửa sổ trượt qua ma trận IQR.")
     
     congested_count = int(alerts_df["is_congested"].sum())
@@ -273,9 +266,11 @@ def main():
     print("\n--- PHÂN LOẠI CẢNH BÁO ÙN TẮC THỜI GIAN THỰC ---")
     print(f"  - Tổng phân nhóm đánh giá      : {len(alerts_df):,}")
     print(f"  - Phân nhóm bị ùn tắc (Alert)  : {congested_count:,} ({congested_count/len(alerts_df)*100:.1f}%)")
-    print(f"    * Cảnh báo Đỏ (CRITICAL)     : {critical_count:,} (Vận tốc < Tukey Bound hoặc sụt giảm >= 35%)")
-    print(f"    * Cảnh báo Vàng (WARNING)    : {warning_count:,} (Vận tốc < Congestion Threshold)")
-    print(f"    * Lưu thông bình thường      : {len(alerts_df) - congested_count:,}")
+    low_sample = int((alerts_df["severity"] == "LOW_SAMPLE").sum())
+    print(f"    * Cảnh báo Đỏ (CRITICAL)     : {critical_count:,} (dưới ngưỡng và dưới Tukey hoặc hụt >= 50%)")
+    print(f"    * Cảnh báo Vàng (WARNING)    : {warning_count:,} (trung vị dưới ngưỡng IQR)")
+    print(f"    * Không đủ {args.min_trips} chuyến (bỏ qua) : {low_sample:,}")
+    print(f"    * Lưu thông bình thường      : {len(alerts_df) - congested_count - low_sample:,}")
     
     # Top 5 điểm nóng tắc nghẽn nhất đêm Giao thừa
     print("\n--- TOP 5 ĐIỂM NÓNG ÙN TẮC ĐÊM GIAO THỪA (NEW YEAR'S EVE PEAK) ---")

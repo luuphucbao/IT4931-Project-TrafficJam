@@ -48,6 +48,9 @@ try:
 except ImportError:
     requests = None
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from alert_rules import classify_windows, DEFAULT_MIN_TRIPS
+
 # Cấu hình UTF-8 cho Windows console
 if sys.platform == "win32":
     try:
@@ -237,7 +240,9 @@ def run_watermark_and_sliding_window_engine(
         e.PULocationID AS location_id,
         e.pickup_hour,
         COUNT(*) AS active_trip_count,
-        ROUND(AVG(e.speed_kmh), 2) AS current_speed_kmh,
+        -- Vận tốc đại diện = trung vị (bền với một chuyến bất thường); giữ trung bình để đối chiếu
+        ROUND(MEDIAN(e.speed_kmh), 2) AS current_speed_kmh,
+        ROUND(AVG(e.speed_kmh), 2) AS mean_speed_kmh,
         ROUND(MIN(e.speed_kmh), 2) AS min_speed_kmh,
         ROUND(MAX(e.speed_kmh), 2) AS max_speed_kmh,
         ROUND(AVG(e.fare_amount), 2) AS avg_fare_usd,
@@ -316,6 +321,120 @@ def run_watermark_and_sliding_window_engine(
     return stats, window_metrics_df
 
 
+def default_checkpoint_dir() -> str:
+    """
+    Checkpoint của truy vấn luồng nằm trên HDFS để chạy lại sau sự cố không mất offset Kafka và state cửa sổ.
+    Trong container (spark-submit trên spark-master) dùng tên dịch vụ `namenode`; trên máy host dùng localhost.
+    Có thể ghi đè bằng biến môi trường STREAMING_CHECKPOINT_DIR hoặc tham số --checkpoint-dir.
+    """
+    env = os.environ.get("STREAMING_CHECKPOINT_DIR")
+    if env:
+        return env
+    host = "namenode" if os.path.exists("/.dockerenv") else "localhost"
+    return f"hdfs://{host}:9000/checkpoints/p04_realtime_alerts"
+
+
+def kafka_connector_package() -> str:
+    """Gói connector Kafka khớp phiên bản Spark/Scala đang chạy (3.5 -> Scala 2.12, 4.x -> Scala 2.13)."""
+    ver = pyspark.__version__.split("+")[0]
+    scala = "2.13" if int(ver.split(".")[0]) >= 4 else "2.12"
+    return f"org.apache.spark:spark-sql-kafka-0-10_{scala}:{ver}"
+
+
+KAFKA_PAYLOAD_FIELDS = [
+    ("VendorID", "int"), ("tpep_pickup_datetime", "string"), ("tpep_dropoff_datetime", "string"),
+    ("passenger_count", "double"), ("trip_distance", "double"), ("RatecodeID", "double"),
+    ("store_and_fwd_flag", "string"), ("PULocationID", "int"), ("DOLocationID", "int"), ("payment_type", "int"),
+    ("fare_amount", "double"), ("extra", "double"), ("mta_tax", "double"), ("tip_amount", "double"),
+    ("tolls_amount", "double"), ("improvement_surcharge", "double"), ("total_amount", "double"),
+    ("congestion_surcharge", "double"), ("Airport_fee", "double"), ("orig_trip_duration_sec", "double"),
+    ("event_time", "string"), ("is_simulated_late", "boolean"), ("simulated_delay_seconds", "double"),
+]
+
+
+def build_alert_stream(spark, df_value, iqr_path: str, watermark_minutes: int, window_minutes: int, slide_minutes: int):
+    """
+    Biến luồng thông điệp (cột `value` là chuỗi JSON, giống Kafka sau khi cast string) thành luồng chỉ số cửa sổ
+    đã ghép ngưỡng IQR. Tách riêng khỏi nguồn để kiểm chứng được cùng logic với nguồn tệp khi không có Kafka.
+    """
+    types = {"int": IntegerType(), "double": DoubleType(), "string": StringType(), "boolean": BooleanType()}
+    schema = StructType([StructField(n, types[t], True) for n, t in KAFKA_PAYLOAD_FIELDS])
+
+    df_iqr = spark.read.parquet(iqr_path).select(
+        "location_id", "hour_of_day", "borough", "zone_name", "centroid_lat", "centroid_lon",
+        F.col("median_speed_kmh").alias("historical_median_kmh"), "congestion_threshold_kmh", "tukey_lower_bound_kmh",
+    )
+
+    df_events = df_value.select(F.from_json(F.col("value").cast("string"), schema).alias("d")).select("d.*") \
+        .withColumn("event_time_ts", F.to_timestamp("event_time", "yyyy-MM-dd HH:mm:ss")) \
+        .withColumn("pickup_hour", F.hour(F.to_timestamp("tpep_pickup_datetime", "yyyy-MM-dd HH:mm:ss"))) \
+        .withColumn("speed_kmh", F.round((F.col("trip_distance") * F.lit(1.60934))
+                                         / (F.col("orig_trip_duration_sec") / F.lit(3600.0)), 2)) \
+        .filter(F.col("event_time_ts").isNotNull() & F.col("PULocationID").between(1, 263)
+                & (F.col("orig_trip_duration_sec") >= 60.0) & F.col("speed_kmh").between(0.5, 150.0))
+
+    df_windowed = df_events.withWatermark("event_time_ts", f"{watermark_minutes} minutes").groupBy(
+        F.window("event_time_ts", f"{window_minutes} minutes", f"{slide_minutes} minutes").alias("w"),
+        F.col("PULocationID").alias("location_id"),
+        F.col("pickup_hour"),
+    ).agg(
+        F.count("*").cast("int").alias("active_trip_count"),
+        # Vận tốc đại diện = trung vị (xấp xỉ một lượt); trung bình giữ để đối chiếu
+        F.round(F.percentile_approx("speed_kmh", 0.5, 1000), 2).alias("current_speed_kmh"),
+        F.round(F.avg("speed_kmh"), 2).alias("mean_speed_kmh"),
+        F.round(F.avg("fare_amount"), 2).alias("avg_fare_usd"),
+        F.sum(F.when(F.col("is_simulated_late"), 1).otherwise(0)).cast("int").alias("late_rescued_count"),
+        F.max("event_time_ts").alias("last_event_ts"),
+    )
+
+    return df_windowed.join(
+        F.broadcast(df_iqr),  # 6.312 dòng: phát tới mọi executor, không shuffle dữ liệu luồng
+        (df_windowed["location_id"] == df_iqr["location_id"]) & (df_windowed["pickup_hour"] == df_iqr["hour_of_day"]),
+        "left",
+    ).select(
+        F.date_format(F.col("w.start"), "yyyy-MM-dd HH:mm:ss").alias("window_start"),
+        F.date_format(F.col("w.end"), "yyyy-MM-dd HH:mm:ss").alias("window_end"),
+        df_windowed["location_id"], "pickup_hour",
+        F.coalesce("borough", F.lit("Unknown")).alias("borough"),
+        F.coalesce(F.col("zone_name"), F.concat(F.lit("Zone "), df_windowed["location_id"].cast("string"))).alias("zone_name"),
+        F.coalesce("centroid_lat", F.lit(40.75)).alias("centroid_lat"),
+        F.coalesce("centroid_lon", F.lit(-73.98)).alias("centroid_lon"),
+        "active_trip_count", "current_speed_kmh", "mean_speed_kmh",
+        F.coalesce("historical_median_kmh", F.lit(20.0)).alias("historical_median_kmh"),
+        F.coalesce("congestion_threshold_kmh", F.lit(12.0)).alias("congestion_threshold_kmh"),
+        F.coalesce("tukey_lower_bound_kmh", F.lit(8.0)).alias("tukey_lower_bound_kmh"),
+        "avg_fare_usd", "late_rescued_count",
+        F.date_format("last_event_ts", "yyyy-MM-dd HH:mm:ss").alias("last_event_time"),
+    )
+
+
+def _es_bulk_lines(pdf: pd.DataFrame) -> List[str]:
+    """Cửa sổ kẹt -> index với _id cố định; cửa sổ đã đánh giá nhưng không kẹt -> delete cùng _id.
+    Nhờ vậy chạy lại một micro-batch (sau sự cố) cho cùng kết quả, và cửa sổ hết kẹt không còn nằm trong ES."""
+    lines, now_iso = [], datetime.now().isoformat()
+    for r in pdf.itertuples(index=False):
+        aid = f"alert_{int(r.location_id)}_{int(datetime.strptime(r.window_start, '%Y-%m-%d %H:%M:%S').timestamp())}"
+        if r.is_congested:
+            lines.append(json.dumps({"index": {"_index": "traffic_realtime_alerts", "_id": aid}}))
+            lines.append(json.dumps({
+                "alert_id": aid, "window_start": r.window_start, "window_end": r.window_end,
+                "location_id": int(r.location_id), "pickup_hour": int(r.pickup_hour),
+                "borough": r.borough, "zone_name": r.zone_name,
+                "centroid": {"lat": float(r.centroid_lat), "lon": float(r.centroid_lon)},
+                "centroid_lat": float(r.centroid_lat), "centroid_lon": float(r.centroid_lon),
+                "current_speed_kmh": float(r.current_speed_kmh), "mean_speed_kmh": float(r.mean_speed_kmh),
+                "historical_median_kmh": float(r.historical_median_kmh),
+                "congestion_threshold_kmh": float(r.congestion_threshold_kmh),
+                "tukey_lower_bound_kmh": float(r.tukey_lower_bound_kmh),
+                "speed_deficit_pct": float(r.speed_deficit_pct), "severity": r.severity, "is_congested": True,
+                "active_trip_count": int(r.active_trip_count), "avg_fare_usd": float(r.avg_fare_usd),
+                "timestamp": now_iso,
+            }))
+        elif r.is_evaluated:
+            lines.append(json.dumps({"delete": {"_index": "traffic_realtime_alerts", "_id": aid}}))
+    return lines
+
+
 def run_cluster_streaming_pipeline(
     reports_dir: str,
     bootstrap_servers: str,
@@ -324,200 +443,131 @@ def run_cluster_streaming_pipeline(
     watermark_minutes: int = 10,
     window_minutes: int = 5,
     slide_minutes: int = 1,
-    checkpoint_dir: str = "/tmp/it4931_streaming_checkpoint",
-    trigger_once: bool = False
+    checkpoint_dir: str = None,
+    trigger_once: bool = False,
+    trigger_seconds: int = 10,
+    min_trips: int = DEFAULT_MIN_TRIPS,
+    source: str = "kafka",
+    source_dir: str = None,
+    save_dir: str = None,
 ) -> None:
     """
-    Real PySpark Structured Streaming job reading 22-field JSON events from Kafka
-    topic `traffic-trip-events`, applying Watermark + Sliding Window + Broadcast Join
-    with 6,312 IQR matrix, and sinking idempotent alerts to Elasticsearch.
+    PySpark Structured Streaming: Kafka -> watermark + cửa sổ trượt -> broadcast join 6.312 ngưỡng
+    -> phân loại (alert_rules) -> Elasticsearch (index/delete theo alert_id).
+
+    Ghi lại hai loại số đo vào reports/p04_streaming_telemetry.json:
+      - query_progress: từ StreamingQueryListener (số dòng vào, dòng/giây xử lý, thời gian trigger, số dòng state)
+      - micro_batches: thời gian xử lý sink và độ trễ dữ liệu = thời điểm ghi xong - event time mới nhất của cửa sổ
+        (với producer thật, event_time = lúc phát, nên đây là độ trễ đầu-cuối producer -> cảnh báo).
     """
     if not HAS_PYSPARK:
         raise RuntimeError("PySpark chưa được cài đặt trong môi trường hiện tại.")
+    from pyspark.sql.streaming import StreamingQueryListener
 
-    spark = SparkSession.builder \
-        .appName("P04_SparkStructuredStreaming_Kafka_IQR_Alert") \
-        .config("spark.jars.packages", "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.0") \
+    checkpoint_dir = checkpoint_dir or default_checkpoint_dir()
+    builder = SparkSession.builder.appName("P04_StructuredStreaming_IQR_Alert") \
         .config("spark.sql.shuffle.partitions", "4") \
-        .config("spark.sql.session.timeZone", "America/New_York") \
-        .getOrCreate()
-
+        .config("spark.sql.session.timeZone", "America/New_York")
+    if source == "kafka":
+        builder = builder.config("spark.jars.packages", kafka_connector_package())
+    spark = builder.getOrCreate()
     spark.sparkContext.setLogLevel("WARN")
-    print(f"[+] PySpark Structured Streaming connected -> Kafka={bootstrap_servers}, topic={topic}, ES={es_host}")
+    print(f"[+] Nguồn={source} | Kafka={bootstrap_servers} topic={topic} | ES={es_host}")
+    print(f"[+] Checkpoint: {checkpoint_dir} | trigger={'availableNow' if trigger_once else f'{trigger_seconds}s'} "
+          f"| số chuyến tối thiểu/cửa sổ={min_trips}")
 
-    # 22-field Kafka JSON schema (19 raw TLC fields + 4 enriched metadata -> total 23? 19 + 4 = 23 JSON keys if pickup_hour absent; kafka_trip_producer emits 19 raw + orig_trip_duration_sec + event_time + is_simulated_late + simulated_delay_seconds)
-    kafka_payload_schema = StructType([
-        StructField("VendorID", IntegerType(), True),
-        StructField("tpep_pickup_datetime", StringType(), True),
-        StructField("tpep_dropoff_datetime", StringType(), True),
-        StructField("passenger_count", DoubleType(), True),
-        StructField("trip_distance", DoubleType(), True),
-        StructField("RatecodeID", DoubleType(), True),
-        StructField("store_and_fwd_flag", StringType(), True),
-        StructField("PULocationID", IntegerType(), True),
-        StructField("DOLocationID", IntegerType(), True),
-        StructField("payment_type", IntegerType(), True),
-        StructField("fare_amount", DoubleType(), True),
-        StructField("extra", DoubleType(), True),
-        StructField("mta_tax", DoubleType(), True),
-        StructField("tip_amount", DoubleType(), True),
-        StructField("tolls_amount", DoubleType(), True),
-        StructField("improvement_surcharge", DoubleType(), True),
-        StructField("total_amount", DoubleType(), True),
-        StructField("congestion_surcharge", DoubleType(), True),
-        StructField("Airport_fee", DoubleType(), True),
-        StructField("orig_trip_duration_sec", DoubleType(), True),
-        StructField("event_time", StringType(), True),
-        StructField("is_simulated_late", BooleanType(), True),
-        StructField("simulated_delay_seconds", DoubleType(), True),
-    ])
+    if source == "kafka":
+        df_value = spark.readStream.format("kafka") \
+            .option("kafka.bootstrap.servers", bootstrap_servers) \
+            .option("subscribe", topic) \
+            .option("startingOffsets", "earliest") \
+            .option("failOnDataLoss", "false") \
+            .option("maxOffsetsPerTrigger", 5000) \
+            .load()
+    else:
+        # Nguồn tệp JSON lines cùng định dạng thông điệp Kafka: dùng để kiểm chứng logic khi cụm không chạy
+        df_value = spark.readStream.option("maxFilesPerTrigger", 1).text(source_dir)
 
-    iqr_path = os.path.join(reports_dir, "p03_congestion_iqr_matrix.parquet")
-    df_iqr = spark.read.parquet(iqr_path).select(
-        F.col("location_id"),
-        F.col("hour_of_day"),
-        F.col("borough"),
-        F.col("zone_name"),
-        F.col("centroid_lat"),
-        F.col("centroid_lon"),
-        F.col("median_speed_kmh").alias("historical_median_kmh"),
-        F.col("congestion_threshold_kmh"),
-        F.col("tukey_lower_bound_kmh"),
-    )
+    df_alerts = build_alert_stream(spark, df_value, os.path.join(reports_dir, "p03_congestion_iqr_matrix.parquet"),
+                                   watermark_minutes, window_minutes, slide_minutes)
 
-    df_kafka = spark.readStream \
-        .format("kafka") \
-        .option("kafka.bootstrap.servers", bootstrap_servers) \
-        .option("subscribe", topic) \
-        .option("startingOffsets", "earliest") \
-        .option("failOnDataLoss", "false") \
-        .load()
+    telemetry_path = os.path.join(reports_dir, "p04_streaming_telemetry.json")
+    telemetry: Dict[str, Any] = {"mode": f"CLUSTER_{source.upper()}", "min_trips": min_trips,
+                                 "checkpoint_dir": checkpoint_dir, "query_progress": [], "micro_batches": []}
 
-    df_parsed = df_kafka.select(F.from_json(F.col("value").cast("string"), kafka_payload_schema).alias("d")).select("d.*")
-    df_events = df_parsed.withColumn(
-        "event_time_ts", F.to_timestamp("event_time", "yyyy-MM-dd HH:mm:ss")
-    ).withColumn(
-        "pickup_hour", F.hour(F.to_timestamp("tpep_pickup_datetime", "yyyy-MM-dd HH:mm:ss"))
-    ).withColumn(
-        "speed_kmh",
-        F.round((F.col("trip_distance") * F.lit(1.60934)) / (F.col("orig_trip_duration_sec") / F.lit(3600.0)), 2)
-    ).filter(
-        F.col("event_time_ts").isNotNull() &
-        F.col("PULocationID").between(1, 263) &
-        (F.col("orig_trip_duration_sec") >= 60.0) &
-        F.col("speed_kmh").between(0.5, 150.0)
-    )
+    def _flush():
+        with open(telemetry_path, "w", encoding="utf-8") as tf:
+            json.dump(telemetry, tf, indent=2, ensure_ascii=False)
 
-    df_windowed = df_events.withWatermark("event_time_ts", f"{watermark_minutes} minutes").groupBy(
-        F.window("event_time_ts", f"{window_minutes} minutes", f"{slide_minutes} minutes").alias("w"),
-        F.col("PULocationID").alias("location_id"),
-        F.col("pickup_hour")
-    ).agg(
-        F.count("*").cast("int").alias("active_trip_count"),
-        F.round(F.avg("speed_kmh"), 2).alias("current_speed_kmh"),
-        F.round(F.avg("fare_amount"), 2).alias("avg_fare_usd"),
-        F.sum(F.when(F.col("is_simulated_late"), 1).otherwise(0)).cast("int").alias("late_rescued_count")
-    )
+    class ProgressRecorder(StreamingQueryListener):
+        def onQueryStarted(self, event):
+            pass
 
-    df_alerts = df_windowed.join(
-        F.broadcast(df_iqr),
-        (df_windowed["location_id"] == df_iqr["location_id"]) &
-        (df_windowed["pickup_hour"] == df_iqr["hour_of_day"]),
-        "left"
-    ).select(
-        F.date_format(F.col("w.start"), "yyyy-MM-dd HH:mm:ss").alias("window_start"),
-        F.date_format(F.col("w.end"), "yyyy-MM-dd HH:mm:ss").alias("window_end"),
-        df_windowed["location_id"],
-        F.col("pickup_hour"),
-        F.coalesce(F.col("borough"), F.lit("Manhattan")).alias("borough"),
-        F.coalesce(F.col("zone_name"), F.concat(F.lit("Zone "), df_windowed["location_id"])).alias("zone_name"),
-        F.coalesce(F.col("centroid_lat"), F.lit(40.75)).alias("centroid_lat"),
-        F.coalesce(F.col("centroid_lon"), F.lit(-73.98)).alias("centroid_lon"),
-        F.col("active_trip_count"),
-        F.col("current_speed_kmh"),
-        F.coalesce(F.col("historical_median_kmh"), F.lit(20.0)).alias("historical_median_kmh"),
-        F.coalesce(F.col("congestion_threshold_kmh"), F.lit(12.0)).alias("congestion_threshold_kmh"),
-        F.coalesce(F.col("tukey_lower_bound_kmh"), F.lit(8.0)).alias("tukey_lower_bound_kmh"),
-        F.col("avg_fare_usd"),
-        F.col("late_rescued_count"),
-    )
+        def onQueryProgress(self, event):
+            p = event.progress
+            state_rows = sum(s.numRowsTotal for s in p.stateOperators) if p.stateOperators else 0
+            telemetry["query_progress"].append({
+                "batch_id": p.batchId,
+                "num_input_rows": p.numInputRows,
+                "input_rows_per_sec": round(p.inputRowsPerSecond or 0.0, 1),
+                "processed_rows_per_sec": round(p.processedRowsPerSecond or 0.0, 1),
+                "trigger_execution_ms": p.durationMs.get("triggerExecution"),
+                "state_rows_total": state_rows,
+                "watermark": p.eventTime.get("watermark") if p.eventTime else None,
+            })
+            _flush()
 
-    telemetry_batches: List[Dict[str, Any]] = []
+        def onQueryIdle(self, event):
+            pass
+
+        def onQueryTerminated(self, event):
+            pass
+
+    spark.streams.addListener(ProgressRecorder())
 
     def foreach_batch_sink(batch_df, batch_id: int):
-        t_b0 = time.perf_counter()
+        t0 = time.perf_counter()
         pdf = batch_df.toPandas()
         if pdf.empty:
             return
-        pdf["speed_deficit_pct"] = (
-            ((pdf["historical_median_kmh"] - pdf["current_speed_kmh"]) / pdf["historical_median_kmh"].replace(0, 1)) * 100.0
-        ).round(2)
-        pdf["severity"] = "NORMAL"
-        crit_mask = (pdf["current_speed_kmh"] < pdf["tukey_lower_bound_kmh"]) | (pdf["speed_deficit_pct"] >= 35.0)
-        warn_mask = (~crit_mask) & (pdf["current_speed_kmh"] < pdf["congestion_threshold_kmh"])
-        pdf.loc[warn_mask, "severity"] = "WARNING"
-        pdf.loc[crit_mask, "severity"] = "CRITICAL"
-        pdf["is_congested"] = crit_mask | warn_mask
+        pdf = classify_windows(pdf, min_trips=min_trips)
 
-        congested_pdf = pdf[pdf["is_congested"]].copy()
-        if requests is not None and not congested_pdf.empty:
-            lines = []
-            now_iso = datetime.now().isoformat()
-            for r in congested_pdf.itertuples(index=False):
-                ep = int(datetime.strptime(r.window_start, "%Y-%m-%d %H:%M:%S").timestamp())
-                aid = f"alert_{int(r.location_id)}_{ep}"
-                lines.append(json.dumps({"index": {"_index": "traffic_realtime_alerts", "_id": aid}}))
-                lines.append(json.dumps({
-                    "alert_id": aid,
-                    "window_start": r.window_start,
-                    "window_end": r.window_end,
-                    "location_id": int(r.location_id),
-                    "borough": r.borough,
-                    "zone_name": r.zone_name,
-                    "centroid": {"lat": float(r.centroid_lat), "lon": float(r.centroid_lon)},
-                    "current_speed_kmh": float(r.current_speed_kmh),
-                    "historical_median_kmh": float(r.historical_median_kmh),
-                    "congestion_threshold_kmh": float(r.congestion_threshold_kmh),
-                    "tukey_lower_bound_kmh": float(r.tukey_lower_bound_kmh),
-                    "speed_deficit_pct": float(r.speed_deficit_pct),
-                    "severity": r.severity,
-                    "is_congested": True,
-                    "active_trip_count": int(r.active_trip_count),
-                    "avg_fare_usd": float(r.avg_fare_usd),
-                    "timestamp": now_iso,
-                }))
+        es_status = "skipped"
+        lines = _es_bulk_lines(pdf)
+        if requests is not None and lines:
             try:
-                requests.post(
-                    f"{es_host}/traffic_realtime_alerts/_bulk?refresh=true",
-                    data="\n".join(lines) + "\n",
-                    headers={"Content-Type": "application/x-ndjson"},
-                    timeout=5.0
-                )
+                r = requests.post(f"{es_host}/_bulk", data="\n".join(lines) + "\n",
+                                  headers={"Content-Type": "application/x-ndjson"}, timeout=5.0)
+                es_status = f"http_{r.status_code}"
             except Exception as ex:
-                print(f"[WARN] ES bulk sink batch {batch_id} failed: {ex}")
+                es_status = "unreachable"
+                print(f"[WARN] ES bulk batch {batch_id}: {str(ex)[:120]}")
 
-        dur = max(0.001, time.perf_counter() - t_b0)
-        telemetry_batches.append({
+        if save_dir:
+            os.makedirs(save_dir, exist_ok=True)
+            pdf.to_parquet(os.path.join(save_dir, f"batch_{batch_id:05d}.parquet"), index=False)
+
+        done = datetime.now()
+        lag = (done - pd.to_datetime(pdf["last_event_time"])).dt.total_seconds()
+        telemetry["micro_batches"].append({
             "batch_id": int(batch_id),
-            "window_slices": len(pdf),
-            "alerts_emitted": len(congested_pdf),
-            "batch_duration_sec": round(dur, 4),
-            "throughput_msg_per_sec": round(len(pdf) / dur, 1),
+            "window_rows": int(len(pdf)),
+            "evaluated_windows": int(pdf["is_evaluated"].sum()),
+            "alerts": int(pdf["is_congested"].sum()),
+            "sink_duration_sec": round(time.perf_counter() - t0, 3),
+            "data_lag_sec_p50": round(float(lag.median()), 1),
+            "data_lag_sec_max": round(float(lag.max()), 1),
+            "es_status": es_status,
         })
-        with open(os.path.join(reports_dir, "p04_streaming_telemetry.json"), "w", encoding="utf-8") as tf:
-            json.dump({"mode": "CLUSTER", "micro_batches": telemetry_batches}, tf, indent=2)
+        _flush()
 
-    writer = df_alerts.writeStream \
-        .outputMode("update") \
-        .foreachBatch(foreach_batch_sink) \
+    writer = df_alerts.writeStream.outputMode("update").foreachBatch(foreach_batch_sink) \
         .option("checkpointLocation", checkpoint_dir)
-
-    if trigger_once:
-        query = writer.trigger(availableNow=True).start()
-        query.awaitTermination()
-    else:
-        query = writer.trigger(processingTime="10 seconds").start()
-        query.awaitTermination()
+    query = (writer.trigger(availableNow=True) if trigger_once
+             else writer.trigger(processingTime=f"{trigger_seconds} seconds")).start()
+    query.awaitTermination()
+    _flush()
+    print(f"[+] Telemetry: {telemetry_path}")
 
 
 def main():
@@ -529,8 +579,15 @@ def main():
     parser.add_argument("--kafka-bootstrap", default=os.environ.get("KAFKA_BOOTSTRAP_SERVERS", "localhost:29092"))
     parser.add_argument("--topic", default="traffic-trip-events")
     parser.add_argument("--es-host", default=os.environ.get("ES_HOST", "http://localhost:9200"))
-    parser.add_argument("--checkpoint-dir", default="/tmp/it4931_streaming_checkpoint")
+    parser.add_argument("--checkpoint-dir", default=None,
+                        help="Mặc định: hdfs://namenode:9000/checkpoints/p04_realtime_alerts (hoặc STREAMING_CHECKPOINT_DIR)")
     parser.add_argument("--trigger-once", action="store_true", help="Chạy availableNow=True cho kiểm thử cluster batch")
+    parser.add_argument("--trigger-seconds", type=int, default=10, help="Chu kỳ micro-batch (giây)")
+    parser.add_argument("--min-trips", type=int, default=DEFAULT_MIN_TRIPS, help="Số chuyến tối thiểu mỗi cửa sổ")
+    parser.add_argument("--source", choices=["kafka", "files"], default="kafka",
+                        help="files: đọc thư mục JSON lines cùng định dạng thông điệp Kafka (kiểm chứng không cần cụm)")
+    parser.add_argument("--source-dir", default=None, help="Thư mục JSON lines khi --source files")
+    parser.add_argument("--save-dir", default=None, help="Lưu kết quả từng micro-batch ra Parquet để đối chiếu")
     args = parser.parse_args()
 
     project_root, sample_stream_path, reports_dir = resolve_paths()
@@ -550,6 +607,11 @@ def main():
             slide_minutes=args.slide_mins,
             checkpoint_dir=args.checkpoint_dir,
             trigger_once=args.trigger_once,
+            trigger_seconds=args.trigger_seconds,
+            min_trips=args.min_trips,
+            source=args.source,
+            source_dir=args.source_dir,
+            save_dir=args.save_dir,
         )
         return
 

@@ -1,122 +1,246 @@
 # -*- coding: utf-8 -*-
 """
-==============================================================================
-UI COMPONENTS & CACHED DATA LOADERS FOR STREAMLIT DASHBOARD
-==============================================================================
-Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
-Trụ cột 4: Bùi Anh Minh (MSSV: 202400059)
-==============================================================================
-Tuân thủ nghiêm ngặt quy chuẩn Streamlit (Streamlit >= 1.57):
-  - Dùng @st.cache_data và @st.cache_resource cho nạp dữ liệu.
-  - Sử dụng border=True trên container và metric card.
-  - Sử dụng st.container(horizontal=True) cho hàng KPI.
-  - Sử dụng Material Symbols (:material/icon_name:).
-  - Tuyệt đối không dùng tham số deprecated use_container_width.
-==============================================================================
+Thành phần giao diện dùng chung và các hàm nạp dữ liệu (có cache) cho dashboard.
+
+- Bảng màu, font và CSS của giao diện.
+- Hàm định dạng số theo kiểu Việt Nam (9.031 / 13,4).
+- Hàm nạp kết quả các phân hệ từ thư mục reports/.
+- Kiểm tra cổng dịch vụ của cụm Docker (trạng thái thật, không ghi cứng).
 """
 
 import os
 import json
-from typing import Dict, Any, Tuple, Optional
+import socket
+from datetime import datetime
+from typing import Dict, Any, Tuple, List
+
 import pandas as pd
 import streamlit as st
 
+# ---------------------------------------------------------------------------
+# Bảng màu (đồng bộ với .streamlit/config.toml)
+# ---------------------------------------------------------------------------
+ASPHALT = "#1E2B33"   # chữ chính
+CONCRETE = "#F3F5F6"  # nền trang
+CURB = "#DDE3E6"      # đường kẻ, vùng không có dữ liệu
+MUTED = "#5E6E78"     # chữ phụ
+TAXI = "#F6B90F"      # điểm nhấn thương hiệu (chỉ dùng ở dải tiêu đề)
+SIGN = "#0F5C45"      # màu tương tác (biển chỉ đường NYC)
+FLOW = "#7C98AB"      # bình thường / bối cảnh
+AMBER = "#E08A1E"     # cảnh báo
+CRIMSON = "#B3123E"   # nghiêm trọng
 
+SEVERITY_LABEL = {"CRITICAL": "Nghiêm trọng", "WARNING": "Cảnh báo", "NORMAL": "Bình thường"}
+BOROUGHS = ["Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island", "EWR"]
+
+
+# ---------------------------------------------------------------------------
+# Định dạng số
+# ---------------------------------------------------------------------------
+def fmt_int(n) -> str:
+    try:
+        return f"{int(round(float(n))):,}".replace(",", ".")
+    except (TypeError, ValueError):
+        return "—"
+
+
+def fmt_dec(x, nd: int = 1) -> str:
+    try:
+        s = f"{float(x):,.{nd}f}"
+    except (TypeError, ValueError):
+        return "—"
+    return s.replace(",", "§").replace(".", ",").replace("§", ".")
+
+
+# ---------------------------------------------------------------------------
+# CSS: font Barlow + tinh chỉnh nhỏ trên nền theme của Streamlit
+# ---------------------------------------------------------------------------
+_CSS = f"""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap&subset=vietnamese');
+
+html, body, .stApp, .stMarkdown, .stMarkdown p, .stMarkdown li, label, input, button,
+[data-testid="stMetricValue"], [data-testid="stMetricLabel"], .stTabs button p,
+[data-testid="stCaptionContainer"], [data-testid="stSidebar"] * {{
+  font-family: 'Barlow', 'Segoe UI', sans-serif;
+}}
+[data-testid="stIconMaterial"], .material-symbols-rounded {{ font-family: 'Material Symbols Rounded' !important; }}
+
+h1, h2, h3, h4, .tj-title, .tj-kpi-value {{
+  font-family: 'Barlow Semi Condensed', 'Barlow', sans-serif !important;
+  letter-spacing: 0;
+  color: {ASPHALT};
+}}
+.block-container {{ padding-top: 4.2rem; max-width: 1400px; }}
+
+/* Dải ô cờ taxi: điểm nhấn duy nhất của trang */
+.tj-checker {{ display: block; width: 100%; height: 12px; margin-bottom: 0.9rem; }}
+.tj-head .tj-title {{ font-size: 2.3rem; font-weight: 700; line-height: 1.1; margin: 0; }}
+.tj-head .tj-sub {{ color: {MUTED}; font-size: 1.05rem; line-height: 1.45; margin: 0.4rem 0 0 0; max-width: 78ch; }}
+
+/* Hàng chỉ số chính */
+.tj-kpis {{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0;
+  border-top: 2px solid {ASPHALT}; border-bottom: 1px solid {CURB}; margin: 1.1rem 0 0.6rem 0; }}
+.tj-kpi {{ padding: 0.75rem 1rem 0.8rem 0; }}
+.tj-kpi + .tj-kpi {{ padding-left: 1rem; border-left: 1px solid {CURB}; }}
+.tj-kpi-label {{ font-size: 0.92rem; color: {MUTED}; }}
+.tj-kpi-value {{ font-size: 2.1rem; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }}
+.tj-kpi-value small {{ font-size: 1.05rem; color: {MUTED}; font-weight: 500; }}
+.tj-kpi-note {{ font-size: 0.88rem; color: {MUTED}; }}
+.tj-kpi.critical .tj-kpi-value {{ color: {CRIMSON}; }}
+@media (max-width: 900px) {{
+  .tj-kpis {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
+  .tj-kpi + .tj-kpi {{ border-left: none; padding-left: 0; }}
+}}
+
+/* Chú giải màu bản đồ */
+.tj-legend {{ display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-size: 0.9rem; color: {MUTED}; margin: 0.2rem 0 0.4rem 0; }}
+.tj-swatch {{ display: inline-block; width: 0.85rem; height: 0.85rem; border-radius: 2px; vertical-align: -0.12rem; margin-right: 0.35rem; }}
+
+.tj-note {{ font-size: 0.9rem; color: {MUTED}; border-left: 3px solid {CURB}; padding: 0.1rem 0 0.1rem 0.7rem; margin: 0.4rem 0 0.8rem 0; }}
+
+.stTabs [data-baseweb="tab-list"] {{ gap: 1.4rem; border-bottom: 1px solid {CURB}; }}
+.stTabs button p {{ font-size: 1.02rem; font-weight: 600; }}
+</style>
+"""
+
+
+def inject_theme():
+    st.markdown(_CSS, unsafe_allow_html=True)
+
+
+# Trình sanitize của st.markdown bỏ thẻ SVG, nên dải ô cờ được ghép từ các ô span có màu nền.
+def _checker_row(first: str, second: str, n: int = 140) -> str:
+    cells = "".join(
+        f'<span style="flex:0 0 12px;height:6px;background:{first if i % 2 == 0 else second}"></span>'
+        for i in range(n)
+    )
+    return f'<span style="display:flex;overflow:hidden;width:100%">{cells}</span>'
+
+
+_CHECKER_SVG = (
+    f'<span class="tj-checker" aria-hidden="true">{_checker_row(ASPHALT, TAXI)}{_checker_row(TAXI, ASPHALT)}</span>'
+)
+
+
+def page_header(title: str, subtitle: str):
+    st.markdown(
+        f'<div class="tj-head">{_CHECKER_SVG}<div class="tj-title">{title}</div>'
+        f'<div class="tj-sub">{subtitle}</div></div>',
+        unsafe_allow_html=True,
+    )
+
+
+def note(text: str):
+    st.markdown(f'<div class="tj-note">{text}</div>', unsafe_allow_html=True)
+
+
+def legend(items: List[Tuple[str, str]]):
+    html = "".join(f'<span><span class="tj-swatch" style="background:{c}"></span>{t}</span>' for c, t in items)
+    st.markdown(f'<div class="tj-legend">{html}</div>', unsafe_allow_html=True)
+
+
+# ---------------------------------------------------------------------------
+# Biểu đồ Altair: cấu hình chung
+# ---------------------------------------------------------------------------
+def style_chart(chart, height: int = 300):
+    return (
+        chart.properties(height=height)
+        .configure(font="Barlow")
+        .configure_view(strokeWidth=0)
+        .configure_axis(
+            labelColor=MUTED, titleColor=MUTED, labelFontSize=12, titleFontSize=12,
+            titleFontWeight="normal", gridColor=CURB, gridOpacity=0.6, domainColor=CURB, tickColor=CURB,
+        )
+        .configure_legend(labelColor=MUTED, titleColor=MUTED, labelFontSize=12, titleFontSize=12, orient="top")
+        .configure_title(font="Barlow Semi Condensed", fontSize=16, fontWeight=600, color=ASPHALT, anchor="start")
+    )
+
+
+# ---------------------------------------------------------------------------
+# Nạp dữ liệu
+# ---------------------------------------------------------------------------
 def get_project_paths() -> Tuple[str, str]:
-    """Lấy đường dẫn thư mục gốc dự án và reports."""
+    """Đường dẫn thư mục gốc dự án và reports/."""
     script_dir = os.path.dirname(os.path.abspath(__file__))
     project_root = os.path.abspath(os.path.join(script_dir, "..", ".."))
-    reports_dir = os.path.join(project_root, "reports")
-    return project_root, reports_dir
+    return project_root, os.path.join(project_root, "reports")
+
+
+def _parquet(name: str) -> pd.DataFrame:
+    _, reports_dir = get_project_paths()
+    p = os.path.join(reports_dir, name)
+    return pd.read_parquet(p) if os.path.isfile(p) else pd.DataFrame()
+
+
+def _json(name: str) -> Dict[str, Any]:
+    _, reports_dir = get_project_paths()
+    p = os.path.join(reports_dir, name)
+    if os.path.isfile(p):
+        with open(p, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return {}
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def load_unified_serving_view() -> pd.DataFrame:
-    """Nạp bảng phục vụ hợp nhất 263 khu vực TLC (Batch + Real-time)."""
-    _, reports_dir = get_project_paths()
-    p = os.path.join(reports_dir, "p04_unified_zone_serving_view.parquet")
-    if os.path.isfile(p):
-        return pd.read_parquet(p)
-    return pd.DataFrame()
+    """Bảng phục vụ hợp nhất 263 khu vực (batch view + real-time view)."""
+    return _parquet("p04_unified_zone_serving_view.parquet")
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def load_geohash_clusters() -> pd.DataFrame:
-    """Nạp các ô lưới Geohash Grid tổng hợp từ 2.16M vụ va chạm NYPD."""
-    _, reports_dir = get_project_paths()
-    p = os.path.join(reports_dir, "p04_geohash_crash_clusters.parquet")
-    if os.path.isfile(p):
-        return pd.read_parquet(p)
-    return pd.DataFrame()
+    """Lưới ô tổng hợp các vụ tai nạn NYPD."""
+    return _parquet("p04_geohash_crash_clusters.parquet")
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def load_realtime_alerts() -> pd.DataFrame:
-    """Nạp bảng cảnh báo kẹt xe luồng thời gian thực."""
-    _, reports_dir = get_project_paths()
-    p = os.path.join(reports_dir, "p04_realtime_congestion_alerts.parquet")
-    if os.path.isfile(p):
-        return pd.read_parquet(p)
-    return pd.DataFrame()
+    """Kết quả so ngưỡng của từng cửa sổ trượt trong luồng."""
+    return _parquet("p04_realtime_congestion_alerts.parquet")
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def load_watermark_stats() -> Dict[str, Any]:
-    """Nạp báo cáo thống kê xử lý dữ liệu trễ qua Event-Time Watermark 10 phút."""
-    _, reports_dir = get_project_paths()
-    p = os.path.join(reports_dir, "p04_watermark_late_data_stats.json")
-    if os.path.isfile(p):
-        with open(p, "r", encoding="utf-8") as f:
-            return json.load(f)
-    return {}
+    return _json("p04_watermark_late_data_stats.json")
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def load_serving_benchmark() -> Dict[str, Any]:
-    """Nạp báo cáo đo kiểm độ trễ Serving Layer (< 100ms)."""
-    _, reports_dir = get_project_paths()
-    p = os.path.join(reports_dir, "p04_lambda_serving_benchmark.json")
-    if os.path.isfile(p):
-        with open(p, "r", encoding="utf-8") as f:
-            return json.load(f)
-    return {}
+    return _json("p04_lambda_serving_benchmark.json")
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def load_hourly_borough_profile() -> pd.DataFrame:
-    """Nạp hồ sơ vận tốc 24h và chỉ số SRI theo quận từ Trụ cột 3."""
-    _, reports_dir = get_project_paths()
-    p = os.path.join(reports_dir, "p03_hourly_borough_profile.parquet")
-    if os.path.isfile(p):
-        return pd.read_parquet(p)
-    return pd.DataFrame()
+    return _parquet("p03_hourly_borough_profile.parquet")
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def load_timeseries_moving_average() -> pd.DataFrame:
-    """Nạp chuỗi thời gian 366 ngày kèm MA_7 và MA_28 từ Trụ cột 3."""
-    _, reports_dir = get_project_paths()
-    p = os.path.join(reports_dir, "p03_timeseries_moving_average.parquet")
-    if os.path.isfile(p):
-        return pd.read_parquet(p)
-    return pd.DataFrame()
+    return _parquet("p03_timeseries_moving_average.parquet")
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def load_od_corridor_matrix() -> pd.DataFrame:
-    """Nạp ma trận lưu lượng O-D từ Trụ cột 3."""
-    _, reports_dir = get_project_paths()
-    p = os.path.join(reports_dir, "p03_od_corridor_matrix.parquet")
-    if os.path.isfile(p):
-        return pd.read_parquet(p)
-    return pd.DataFrame()
+    return _parquet("p03_od_corridor_matrix.parquet")
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def load_weather_correlation() -> Dict[str, Any]:
-    """Nạp báo cáo tương quan đa nguồn Thời tiết - Tai nạn - Vận tốc từ Trụ cột 3."""
-    _, reports_dir = get_project_paths()
-    p = os.path.join(reports_dir, "p03_weather_traffic_crash_correlation.json")
+    return _json("p03_weather_traffic_crash_correlation.json")
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def load_iqr_thresholds_matrix() -> pd.DataFrame:
+    """Ma trận 6.312 ngưỡng (263 khu vực x 24 giờ)."""
+    return _parquet("p03_congestion_iqr_matrix.parquet")
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def load_zone_geojson() -> Dict[str, Any]:
+    """Ranh giới 263 khu vực taxi (data/01_raw/taxi_zones.geojson)."""
+    project_root, _ = get_project_paths()
+    p = os.path.join(project_root, "data", "01_raw", "taxi_zones.geojson")
     if os.path.isfile(p):
         with open(p, "r", encoding="utf-8") as f:
             return json.load(f)
@@ -124,78 +248,95 @@ def load_weather_correlation() -> Dict[str, Any]:
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
-def load_iqr_thresholds_matrix() -> pd.DataFrame:
-    """Nạp ma trận 6,312 ngưỡng IQR từ Trụ cột 3."""
+def list_report_files() -> pd.DataFrame:
+    """Danh sách tệp kết quả mà dashboard đọc, kèm thời điểm sinh ra."""
     _, reports_dir = get_project_paths()
-    p = os.path.join(reports_dir, "p03_congestion_iqr_matrix.parquet")
-    if os.path.isfile(p):
-        return pd.read_parquet(p)
-    return pd.DataFrame()
+    used = [
+        ("p04_unified_zone_serving_view.parquet", "Bản đồ, chỉ số chính"),
+        ("p04_realtime_congestion_alerts.parquet", "Luồng thời gian thực"),
+        ("p04_watermark_late_data_stats.json", "Watermark"),
+        ("p04_geohash_crash_clusters.parquet", "Lớp tai nạn"),
+        ("p04_lambda_serving_benchmark.json", "Độ trễ phục vụ"),
+        ("p03_congestion_iqr_matrix.parquet", "Ngưỡng IQR"),
+        ("p03_hourly_borough_profile.parquet", "Hồ sơ 24 giờ"),
+        ("p03_timeseries_moving_average.parquet", "Xu hướng 366 ngày"),
+        ("p03_od_corridor_matrix.parquet", "Ma trận O-D"),
+        ("p03_weather_traffic_crash_correlation.json", "Thời tiết"),
+    ]
+    rows = []
+    for name, use in used:
+        p = os.path.join(reports_dir, name)
+        ok = os.path.isfile(p)
+        rows.append({
+            "Tệp": name,
+            "Dùng cho": use,
+            "Cập nhật lúc": datetime.fromtimestamp(os.path.getmtime(p)).strftime("%d/%m/%Y %H:%M") if ok else "Chưa có tệp",
+        })
+    return pd.DataFrame(rows)
 
 
-def render_kpi_banner(
-    unified_df: pd.DataFrame,
-    watermark_stats: Dict[str, Any],
-    serving_benchmark: Dict[str, Any]
-):
-    """
-    Hiển thị Thanh Banner KPI đầu trang (Visual Hierarchy Banner)
-    thể hiện đầy đủ 6 chỉ số cốt lõi của toàn hệ thống Big Data.
-    """
-    total_zones = len(unified_df) if not unified_df.empty else 263
-    congested_count = int(unified_df["is_congested"].sum()) if not unified_df.empty else 64
-    critical_count = int((unified_df["active_severity"] == "CRITICAL").sum()) if not unified_df.empty else 64
-    
-    latency_ms = serving_benchmark.get("latency_cached_serving_query_ms", 5.09)
-    on_time = watermark_stats.get("on_time_events", 9031)
-    late_rescued = watermark_stats.get("accepted_late_events", 469)
-    
-    with st.container(border=True):
-        st.caption(":material/speed: **TỔNG QUAN CHỈ SỐ HỆ THỐNG DỮ LIỆU LỚN (LAMBDA ARCHITECTURE KPI BANNER)**")
-        
-        # Hàng thẻ chỉ số KPI
-        c1, c2, c3, c4, c5, c6 = st.columns(6)
-        with c1:
-            st.metric(
-                label="Quy mô Dữ liệu (Volume)",
-                value="84.52M",
-                delta="4.88 GB (41.17M taxi)",
-                border=True
-            )
-        with c2:
-            st.metric(
-                label="Nén Hồ HDFS",
-                value="6.41x",
-                delta="660.9 MB Snappy",
-                border=True
-            )
-        with c3:
-            st.metric(
-                label="Luồng Kafka (Velocity)",
-                value=f"{on_time + late_rescued:,}",
-                delta="Watermark 10 phút",
-                border=True
-            )
-        with c4:
-            st.metric(
-                label="Điểm nóng Kẹt xe",
-                value=f"{congested_count}/{total_zones}",
-                delta=f"{critical_count} Đỏ nghiêm trọng",
-                delta_color="inverse",
-                border=True
-            )
-        with c5:
-            st.metric(
-                label="Độ trễ Phục vụ (Serving)",
-                value=f"{latency_ms:.1f} ms",
-                delta="SLA < 100 ms",
-                border=True
-            )
-        with c6:
-            st.metric(
-                label="Tác động Mưa lớn",
-                value="-5.92%",
-                delta="+21.2% tai nạn",
-                delta_color="inverse",
-                border=True
-            )
+SERVICES = [
+    ("HDFS NameNode", "Lưu trữ", 9870),
+    ("Kafka broker", "Thu thập luồng", 29092),
+    ("Kafka UI", "Thu thập luồng", 8085),
+    ("Spark master", "Xử lý", 8080),
+    ("MongoDB", "Lưu trữ tham chiếu", 27017),
+    ("PostgreSQL", "Batch view", 5432),
+    ("Elasticsearch", "Real-time view", 9200),
+]
+
+
+@st.cache_data(ttl=20, show_spinner=False)
+def check_services() -> pd.DataFrame:
+    """Thử mở kết nối TCP tới từng cổng trên máy này (timeout 0,3 giây)."""
+    rows = []
+    for name, role, port in SERVICES:
+        try:
+            with socket.create_connection(("localhost", port), timeout=0.3):
+                status = "Đang chạy"
+        except OSError:
+            status = "Không phản hồi"
+        rows.append({"Dịch vụ": name, "Vai trò": role, "Cổng": port, "Trạng thái": status})
+    return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------------------
+# Hàng chỉ số chính (đầu trang)
+# ---------------------------------------------------------------------------
+def render_kpi_banner(unified_df: pd.DataFrame, watermark_stats: Dict[str, Any], serving_benchmark: Dict[str, Any]):
+    """Bốn chỉ số trả lời câu hỏi chính: bao nhiêu khu vực đang kẹt và luồng có đáng tin không."""
+    if unified_df.empty:
+        st.warning("Chưa có tệp reports/p04_unified_zone_serving_view.parquet. Hãy chạy pipeline P04 trước.")
+        return
+
+    total = len(unified_df)
+    congested = unified_df[unified_df["is_congested"]]
+    with_stream = int((unified_df["realtime_trip_count"] > 0).sum())
+    deficit = congested["max_speed_deficit_pct"].median() if not congested.empty else None
+
+    valid = watermark_stats.get("valid_filtered_events")
+    raw = watermark_stats.get("total_raw_events")
+    late_ok = watermark_stats.get("accepted_late_events")
+    late_drop = watermark_stats.get("evicted_too_late_events")
+    latency = serving_benchmark.get("latency_cached_serving_query_ms")
+
+    cards = [
+        ("critical", "Khu vực đang kẹt xe",
+         f"{fmt_int(len(congested))}<small> / {fmt_int(total)}</small>",
+         f"{fmt_int(with_stream)} khu vực có dữ liệu luồng"),
+        ("", "Vận tốc hụt so với trung vị",
+         f"{fmt_dec(deficit, 0)}<small> %</small>" if deficit is not None else "—",
+         "Trung vị trên các khu vực đang kẹt"),
+        ("", "Sự kiện luồng hợp lệ",
+         f"{fmt_int(valid)}<small> / {fmt_int(raw)}</small>",
+         f"{fmt_int(late_ok)} đến trễ vẫn được tính, {fmt_int(late_drop)} bị loại"),
+        ("", "Truy vấn bảng phục vụ",
+         f"{fmt_dec(latency, 1)}<small> ms</small>" if latency is not None else "—",
+         "Đo trên dữ liệu cục bộ, mục tiêu dưới 100 ms"),
+    ]
+    html = "".join(
+        f'<div class="tj-kpi {cls}"><div class="tj-kpi-label">{label}</div>'
+        f'<div class="tj-kpi-value">{value}</div><div class="tj-kpi-note">{sub}</div></div>'
+        for cls, label, value, sub in cards
+    )
+    st.markdown(f'<div class="tj-kpis">{html}</div>', unsafe_allow_html=True)

@@ -1,184 +1,327 @@
 # -*- coding: utf-8 -*-
 """
-==============================================================================
-DASHBOARD TAB 3 (GIÁM SÁT ĐIỂM NÓNG IQR) & TAB 4 (LUỒNG THỜI GIAN THỰC & WATERMARK)
-==============================================================================
-Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
-Trụ cột 4: Bùi Anh Minh (MSSV: 202400059)
-==============================================================================
-Tuân thủ nghiêm ngặt quy chuẩn:
-  - Tra cứu tức thì ma trận 6,312 ngưỡng IQR và chỉ số suy giảm vận tốc SRI.
-  - Trực quan hóa cơ chế Event-Time Watermarking 10 phút và bảng cảnh báo tức thời.
-  - Sử dụng st.container(border=True) và các biểu đồ Vega-based native của Streamlit.
-==============================================================================
+Tab "Ngưỡng và lịch sử" (render_tab3_congestion_monitor) và tab "Luồng thời gian thực" (render_tab4_live_stream).
 """
 
 from typing import Dict, Any
+
+import altair as alt
 import pandas as pd
 import streamlit as st
 
+from ui_components import (
+    ASPHALT, CURB, FLOW, AMBER, CRIMSON, SIGN, MUTED, BOROUGHS, SEVERITY_LABEL,
+    fmt_int, fmt_dec, note, style_chart,
+)
 
+WEEKDAYS_VI = ["Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy", "Chủ nhật"]
+
+
+# ===========================================================================
+# TAB: NGƯỠNG VÀ LỊCH SỬ
+# ===========================================================================
 def render_tab3_congestion_monitor(data: Dict[str, Any]):
-    """
-    TAB 3: GIÁM SÁT ĐIỂM NÓNG ÙN TẮC IQR & PHÂN TÍCH TƯƠNG QUAN ĐA NGUỒN (VARIETY)
-    """
-    st.subheader(":material/speed: Giám Sát Điểm Nóng Ùn Tắc IQR & Tương Quan Đa Nguồn", divider="gray")
-    
-    iqr_df = data.get("iqr_matrix", pd.DataFrame())
-    hourly_df = data.get("hourly_borough", pd.DataFrame())
-    weather_corr = data.get("weather_correlation", {})
-    
-    # 1. Bộ tra cứu Ma trận 6,312 Ngưỡng IQR Phân Nhóm (Zone x Hour)
-    with st.container(border=True):
-        st.markdown("#### :material/search: Tra Cứu Ma Trận 6,312 Ngưỡng Động IQR (Greenwald-Khanna Single-Pass)")
-        st.caption("Tra cứu dải phân vị chuẩn xác cho từng cặp (Khu vực TLC, Khung giờ 0..23h) để đối chiếu cảnh báo.")
-        
-        c_sel1, c_sel2, c_sel3 = st.columns(3)
-        with c_sel1:
-            borough_list = ["Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island", "EWR"]
-            sel_b = st.selectbox("Chọn Quận", borough_list, key="iqr_sel_b")
-        with c_sel2:
-            hour_list = list(range(24))
-            sel_h = st.selectbox("Chọn Khung giờ (0..23h)", hour_list, index=18, key="iqr_sel_h") # Default 18h
-        with c_sel3:
-            # Lọc danh sách vùng theo quận
-            filtered_zones = [161, 237, 186, 230, 79, 48, 162] # Default fallback
-            if not iqr_df.empty and "borough" in iqr_df.columns:
-                sub_zones = iqr_df[iqr_df["borough"].str.lower() == sel_b.lower()]["location_id"].unique()
-                if len(sub_zones) > 0:
-                    filtered_zones = sorted(list(sub_zones))
-            sel_zone = st.selectbox("Chọn Mã Vùng (Location ID)", filtered_zones, key="iqr_sel_z")
-            
-        # Hiển thị thông số phân vị của ô đã chọn
-        if not iqr_df.empty:
-            match = iqr_df[(iqr_df["location_id"] == sel_zone) & (iqr_df["hour_of_day"] == sel_h)]
-            if not match.empty:
-                r = match.iloc[0]
-                st.markdown(f"**Kết quả tra cứu:** Vùng `{r.get('zone_name', 'Zone ' + str(sel_zone))}` ({sel_b}) lúc `{sel_h}:00`")
-                
-                m1, m2, m3, m4, m5, m6 = st.columns(6)
-                with m1:
-                    st.metric("P10 Vận tốc", f"{r.get('p10_speed_kmh', 0):.1f} km/h", border=True)
-                with m2:
-                    st.metric("Q1 (25%)", f"{r.get('q1_speed_kmh', 0):.1f} km/h", border=True)
-                with m3:
-                    st.metric("Trung vị (Q2)", f"{r.get('median_speed_kmh', 0):.1f} km/h", border=True)
-                with m4:
-                    st.metric("Q3 (75%)", f"{r.get('q3_speed_kmh', 0):.1f} km/h", border=True)
-                with m5:
-                    st.metric("Khoảng IQR", f"{r.get('iqr_speed_kmh', 0):.1f} km/h", border=True)
-                with m6:
-                    st.metric("Ngưỡng Kẹt xe", f"{r.get('congestion_threshold_kmh', 0):.1f} km/h", delta="Q1 - 0.5*IQR", delta_color="inverse", border=True)
-            else:
-                st.info("Không tìm thấy bản ghi cho phân nhóm đã chọn.")
-                
-    # 2. Hai cột: Chỉ số suy giảm vận tốc SRI & Tương quan Đa nguồn
-    c_left, c_right = st.columns(2)
-    
-    with c_left:
-        with st.container(border=True):
-            st.markdown("#### :material/analytics: Chỉ Số Suy Giảm Vận Tốc SRI (Speed Reduction Index)")
-            st.markdown(
-                """
-                $$\\text{SRI}_{b, h} = \\frac{v_{\\text{free\\_flow}, b} - \\bar{v}_{b, h}}{v_{\\text{free\\_flow}, b}} \\times 100\\%$$
-                * Vận tốc thông thoáng ban đêm ($04:00 - 05:00$) tại Manhattan là **$28.64\\text{ km/h}$**.
-                * Vào giờ cao điểm chiều ($17:00 - 19:00$), vận tốc sụt giảm mạnh xuống **$13.26 - 13.40\\text{ km/h}$**.
-                * Chỉ số suy giảm vận tốc đạt đỉnh **$\\mathbf{53.21\\%}$** tại tâm điểm Manhattan.
-                """
-            )
-            if not hourly_df.empty and "speed_reduction_index_pct" in hourly_df.columns:
-                sub_h = hourly_df[hourly_df["borough"] == "Manhattan"][["hour_of_day", "mean_speed_kmh", "speed_reduction_index_pct"]].copy()
-                sub_h.set_index("hour_of_day", inplace=True)
-                sub_h.rename(columns={"mean_speed_kmh": "Vận tốc TB (km/h)", "speed_reduction_index_pct": "Chỉ số SRI (%)"}, inplace=True)
-                st.line_chart(sub_h)
-                
-    with c_right:
-        with st.container(border=True):
-            st.markdown("#### :material/cloud: Phân Tích Tương Quan Đa Nguồn (Variety Join)")
-            st.caption("Kết hợp 39.04M chuyến Taxi sạch với 8,784 mốc giờ thời tiết và 2.16M vụ va chạm NYPD.")
-            
-            c_w1, c_w2 = st.columns(2)
-            with c_w1:
-                st.metric("Mưa lớn (> 5 mm/h)", "-5.92%", "Vận tốc Manhattan", delta_color="inverse", border=True)
-            with c_w2:
-                st.metric("Tần suất Va chạm", "+21.2%", "1.65 -> 2.00 vụ/giờ", delta_color="inverse", border=True)
-                
-            st.markdown(
-                """
-                - **Kiểm định giả thuyết H1 (Vận tốc):** Mưa lớn làm giảm tốc độ toàn đô thị từ $22.75\\text{ km/h}$ xuống $21.40\\text{ km/h}$ ($p < 0.05$).
-                - **Kiểm định giả thuyết H2 (Ùn tắc):** Tỷ lệ phân nhóm rơi xuống dưới ngưỡng IQR tăng từ $4.8\\%$ lên $12.9\\%$ khi có mưa giông.
-                - **Kiểm định giả thuyết H3 (An toàn giao thông):** Tương quan Spearman âm giữa vận tốc và mật độ tai nạn ($\\rho = -0.38$), phản ánh tình trạng tắc đường nghiêm trọng kéo theo gia tăng va chạm.
-                """
-            )
+    _render_threshold_lookup(data.get("iqr_matrix", pd.DataFrame()))
+    st.divider()
+    _render_sri_heatmap(data.get("hourly_borough", pd.DataFrame()))
+    st.divider()
+    _render_daily_trend(data.get("timeseries_ma", pd.DataFrame()))
+    st.divider()
+    _render_weather(data.get("weather_correlation", {}))
 
 
+def _render_threshold_lookup(iqr: pd.DataFrame):
+    if iqr.empty:
+        st.info("Chưa có reports/p03_congestion_iqr_matrix.parquet.")
+        return
+
+    c1, c2, c3 = st.columns([1, 1.6, 1.6])
+    with c1:
+        borough = st.selectbox("Quận", BOROUGHS, key="thr_borough")
+    zones = (iqr[iqr["borough"] == borough][["location_id", "zone_name"]]
+             .drop_duplicates().sort_values("zone_name"))
+    names = zones["zone_name"].tolist()
+    default = names.index("Midtown Center") if "Midtown Center" in names else 0
+    with c2:
+        zone_name = st.selectbox("Khu vực", names, index=default, key="thr_zone")
+    with c3:
+        hour = st.slider("Khung giờ", 0, 23, 18, key="thr_hour", format="%d giờ")
+
+    loc = int(zones[zones["zone_name"] == zone_name]["location_id"].iloc[0])
+    z = iqr[iqr["location_id"] == loc].sort_values("hour_of_day")
+    r = z[z["hour_of_day"] == hour].iloc[0]
+
+    st.markdown(
+        f"### {zone_name} lúc {hour} giờ: dưới {fmt_dec(r['congestion_threshold_kmh'])} km/h là kẹt xe"
+    )
+    imputed = " Ô này ít mẫu nên dùng giá trị của cả quận." if bool(r["is_imputed"]) else ""
+    st.caption(
+        f"Trung vị {fmt_dec(r['median_speed_kmh'])} km/h, Q1 {fmt_dec(r['q1_speed_kmh'])}, "
+        f"Q3 {fmt_dec(r['q3_speed_kmh'])}, tính từ {fmt_int(r['sample_count'])} chuyến năm 2024.{imputed}"
+    )
+
+    base = alt.Chart(z).encode(x=alt.X("hour_of_day:Q", title="Giờ trong ngày",
+                                       scale=alt.Scale(domain=[0, 23]), axis=alt.Axis(tickCount=12)))
+    band_outer = base.mark_area(color=FLOW, opacity=0.18).encode(
+        y=alt.Y("p10_speed_kmh:Q", title="Vận tốc (km/h)"), y2="p90_speed_kmh:Q")
+    band_inner = base.mark_area(color=FLOW, opacity=0.45).encode(y="q1_speed_kmh:Q", y2="q3_speed_kmh:Q")
+    median = base.mark_line(color=ASPHALT, strokeWidth=2).encode(y="median_speed_kmh:Q")
+    thr = base.mark_line(color=CRIMSON, strokeWidth=2, strokeDash=[5, 3]).encode(y="congestion_threshold_kmh:Q")
+    sel = alt.Chart(pd.DataFrame({"h": [hour]})).mark_rule(color=SIGN, strokeWidth=1.5).encode(x="h:Q")
+    lbl = alt.Chart(pd.DataFrame({"h": [23], "v": [float(z["congestion_threshold_kmh"].iloc[-1])]})).mark_text(
+        align="right", dy=-8, color=CRIMSON, fontSize=12, text="Ngưỡng kẹt xe").encode(x="h:Q", y="v:Q")
+    tips = base.mark_point(opacity=0, size=200).encode(
+        y="median_speed_kmh:Q",
+        tooltip=[alt.Tooltip("hour_of_day:Q", title="Giờ"),
+                 alt.Tooltip("median_speed_kmh:Q", title="Trung vị", format=".1f"),
+                 alt.Tooltip("q1_speed_kmh:Q", title="Q1", format=".1f"),
+                 alt.Tooltip("q3_speed_kmh:Q", title="Q3", format=".1f"),
+                 alt.Tooltip("congestion_threshold_kmh:Q", title="Ngưỡng", format=".1f"),
+                 alt.Tooltip("sample_count:Q", title="Số chuyến", format=",.0f")])
+    st.altair_chart(style_chart(band_outer + band_inner + median + thr + sel + lbl + tips, height=300),
+                    theme=None, width="stretch")
+    note("Vùng nhạt: 10% đến 90% số chuyến. Vùng đậm: Q1 đến Q3. Đường đen: trung vị. "
+         "Ngưỡng = max(5; Q1 − 0,5·IQR). Hàng rào Tukey Q1 − 1,5·IQR chỉ dùng để đánh dấu ngoại lai.")
+
+
+def _render_sri_heatmap(hourly: pd.DataFrame):
+    if hourly.empty or "speed_reduction_index_pct" not in hourly.columns:
+        return
+    h = hourly[hourly["borough"].isin(BOROUGHS)].copy()
+    worst = h.loc[h["speed_reduction_index_pct"].idxmax()]
+    st.markdown(
+        f"### {worst['borough']} chậm nhất lúc {int(worst['hour_of_day'])} giờ: "
+        f"vận tốc giảm {fmt_dec(worst['speed_reduction_index_pct'])}% so với lúc thông thoáng"
+    )
+    st.caption("Chỉ số suy giảm vận tốc SRI theo quận và giờ: (vận tốc thông thoáng ban đêm − vận tốc trung bình) / vận tốc thông thoáng.")
+    chart = alt.Chart(h).mark_rect(stroke="white", strokeWidth=1).encode(
+        x=alt.X("hour_of_day:O", title="Giờ trong ngày", axis=alt.Axis(labelAngle=0)),
+        y=alt.Y("borough:N", title=None, sort=BOROUGHS),
+        color=alt.Color("speed_reduction_index_pct:Q", title="SRI (%)",
+                        scale=alt.Scale(range=["#F4F6F7", CRIMSON], interpolate="rgb")),
+        tooltip=[alt.Tooltip("borough:N", title="Quận"), alt.Tooltip("hour_of_day:O", title="Giờ"),
+                 alt.Tooltip("mean_speed_kmh:Q", title="Vận tốc TB (km/h)", format=".1f"),
+                 alt.Tooltip("speed_reduction_index_pct:Q", title="SRI (%)", format=".1f"),
+                 alt.Tooltip("total_trips:Q", title="Số chuyến", format=",.0f")],
+    )
+    st.altair_chart(style_chart(chart, height=230), theme=None, width="stretch")
+
+
+def _detect_anomalies(ts: pd.DataFrame) -> pd.DataFrame:
+    """
+    Tách xu hướng (trung vị trượt 15 ngày) và mùa vụ tuần (độ lệch trung vị theo thứ),
+    rồi đánh dấu ngày có phần dư vượt 3 lần độ lệch chuẩn ước lượng bền (1,4826·MAD).
+    """
+    d = ts.copy()
+    d["date"] = pd.to_datetime(d["date_str"])
+    d = d.sort_values("date")
+    d["dow"] = d["date"].dt.dayofweek
+    d["trend"] = d["daily_speed_kmh"].rolling(15, center=True, min_periods=5).median()
+    season = (d["daily_speed_kmh"] - d["trend"]).groupby(d["dow"]).median()
+    d["expected"] = d["trend"] + d["dow"].map(season)
+    d["resid"] = d["daily_speed_kmh"] - d["expected"]
+    mad = (d["resid"] - d["resid"].median()).abs().median()
+    sigma = 1.4826 * mad if mad > 0 else d["resid"].std()
+    d["z"] = d["resid"] / sigma
+    d["anomaly"] = d["z"].abs() > 3
+    d["kind"] = d["z"].apply(lambda v: "Chậm bất thường" if v < 0 else "Nhanh bất thường")
+    d["weekday"] = d["date"].dt.dayofweek.map(lambda i: WEEKDAYS_VI[i])
+    return d
+
+
+def _render_daily_trend(ts: pd.DataFrame):
+    if ts.empty or "daily_speed_kmh" not in ts.columns:
+        return
+    d = _detect_anomalies(ts)
+    anomalies = d[d["anomaly"]]
+
+    st.markdown(f"### Năm 2024 có {len(anomalies)} ngày vận tốc lệch hẳn khỏi xu hướng")
+    st.caption("Vận tốc trung bình mỗi ngày (đường mảnh), trung bình trượt 28 ngày (đường đậm). "
+               "Điểm đánh dấu: lệch quá 3σ so với giá trị kỳ vọng = xu hướng 15 ngày + mức chênh riêng của từng thứ trong tuần.")
+    base = alt.Chart(d).encode(x=alt.X("date:T", title=None, axis=alt.Axis(format="%m/%Y", tickCount=12)))
+    daily = base.mark_line(color=FLOW, strokeWidth=1, opacity=0.8).encode(y=alt.Y("daily_speed_kmh:Q", title="km/h",
+                                                                                  scale=alt.Scale(zero=False)))
+    ma = base.mark_line(color=ASPHALT, strokeWidth=2.4).encode(y="ma_28_speed_kmh:Q")
+    pts = alt.Chart(anomalies).mark_point(filled=True, size=70, opacity=1).encode(
+        x="date:T", y="daily_speed_kmh:Q",
+        color=alt.Color("kind:N", title=None,
+                        scale=alt.Scale(domain=["Chậm bất thường", "Nhanh bất thường"], range=[CRIMSON, SIGN])),
+        tooltip=[alt.Tooltip("date:T", title="Ngày", format="%d/%m/%Y"), alt.Tooltip("weekday:N", title="Thứ"),
+                 alt.Tooltip("daily_speed_kmh:Q", title="Vận tốc (km/h)", format=".2f"),
+                 alt.Tooltip("expected:Q", title="Kỳ vọng (km/h)", format=".2f"),
+                 alt.Tooltip("total_trips:Q", title="Số chuyến", format=",.0f")])
+    st.altair_chart(style_chart(daily + ma + pts, height=300), theme=None, width="stretch")
+
+    left, right = st.columns([1.3, 1], gap="large")
+    with left:
+        if not anomalies.empty:
+            top = anomalies.reindex(anomalies["z"].abs().sort_values(ascending=False).index).head(8)
+            tbl = pd.DataFrame({
+                "Ngày": top["date"].dt.strftime("%d/%m/%Y"),
+                "Thứ": top["weekday"],
+                "Loại": top["kind"],
+                "Vận tốc (km/h)": top["daily_speed_kmh"].round(2),
+                "Kỳ vọng (km/h)": top["expected"].round(2),
+                "Số chuyến": top["total_trips"],
+            })
+            st.markdown("**Các ngày lệch nhiều nhất**")
+            st.dataframe(tbl, hide_index=True, width="stretch", column_config={
+                "Vận tốc (km/h)": st.column_config.NumberColumn(format="%.2f"),
+                "Kỳ vọng (km/h)": st.column_config.NumberColumn(format="%.2f"),
+                "Số chuyến": st.column_config.NumberColumn(format="localized"),
+            })
+    with right:
+        wk = d.groupby("weekday", sort=False)["daily_speed_kmh"].mean().reindex(WEEKDAYS_VI).reset_index()
+        fast, slow = wk.loc[wk["daily_speed_kmh"].idxmax()], wk.loc[wk["daily_speed_kmh"].idxmin()]
+        st.markdown(f"**{fast['weekday']} nhanh nhất ({fmt_dec(fast['daily_speed_kmh'])} km/h), "
+                    f"{slow['weekday'].lower()} chậm nhất ({fmt_dec(slow['daily_speed_kmh'])} km/h)**")
+        wk["hl"] = wk["weekday"].isin([fast["weekday"], slow["weekday"]])
+        bars = alt.Chart(wk).mark_bar(cornerRadiusEnd=2).encode(
+            y=alt.Y("weekday:N", sort=WEEKDAYS_VI, title=None),
+            x=alt.X("daily_speed_kmh:Q", title="Vận tốc TB (km/h)"),
+            color=alt.condition("datum.hl", alt.value(ASPHALT), alt.value(CURB)),
+            tooltip=[alt.Tooltip("weekday:N", title="Thứ"),
+                     alt.Tooltip("daily_speed_kmh:Q", title="km/h", format=".2f")])
+        st.altair_chart(style_chart(bars, height=230), theme=None, width="stretch")
+
+
+def _render_weather(corr: Dict[str, Any]):
+    h1 = corr.get("hypothesis_h1_weather_impact", {})
+    prof = h1.get("manhattan_weather_profile", [])
+    if not prof:
+        return
+    df = pd.DataFrame(prof)
+    order = ["Clear / Normal", "Light/Moderate Rain", "Heavy Rain (>5mm/h)"]
+    vi = {"Clear / Normal": "Trời quang", "Light/Moderate Rain": "Mưa nhỏ, vừa", "Heavy Rain (>5mm/h)": "Mưa to (> 5 mm/h)"}
+    df = df[df["weather_condition"].isin(order)].copy()
+    df["Thời tiết"] = df["weather_condition"].map(vi)
+    drop = h1.get("manhattan_heavy_rain_speed_degradation_pct")
+
+    st.markdown(f"### Mưa to làm vận tốc ở Manhattan giảm {fmt_dec(drop, 2)}%")
+    c = corr.get("hypothesis_h3_statistical_correlations", {}).get("precipitation_vs_speed", {})
+    st.caption(
+        f"Nhưng tương quan giữa lượng mưa và vận tốc theo từng giờ rất yếu (Pearson r = {fmt_dec(c.get('pearson_r'), 3)}): "
+        "mưa có tác động, nhưng không phải yếu tố chính quyết định vận tốc."
+    )
+    left, right = st.columns(2, gap="large")
+    with left:
+        ch = alt.Chart(df).mark_bar(cornerRadiusEnd=2).encode(
+            y=alt.Y("Thời tiết:N", sort=[vi[o] for o in order], title=None),
+            x=alt.X("avg_speed_kmh:Q", title="Vận tốc TB ở Manhattan (km/h)", scale=alt.Scale(zero=True)),
+            color=alt.condition(alt.datum["Thời tiết"] == vi[order[2]], alt.value(CRIMSON), alt.value(FLOW)),
+            tooltip=[alt.Tooltip("Thời tiết:N"), alt.Tooltip("avg_speed_kmh:Q", title="km/h", format=".2f"),
+                     alt.Tooltip("trip_count:Q", title="Số chuyến", format=",.0f")])
+        st.altair_chart(style_chart(ch, height=170), theme=None, width="stretch")
+    with right:
+        ch2 = alt.Chart(df).mark_bar(cornerRadiusEnd=2).encode(
+            y=alt.Y("Thời tiết:N", sort=[vi[o] for o in order], title=None),
+            x=alt.X("crash_count:Q", title="Tai nạn mỗi giờ ở Manhattan"),
+            color=alt.condition(alt.datum["Thời tiết"] == vi[order[2]], alt.value(CRIMSON), alt.value(FLOW)),
+            tooltip=[alt.Tooltip("Thời tiết:N"), alt.Tooltip("crash_count:Q", title="Vụ/giờ", format=".2f")])
+        st.altair_chart(style_chart(ch2, height=170), theme=None, width="stretch")
+
+
+# ===========================================================================
+# TAB: LUỒNG THỜI GIAN THỰC
+# ===========================================================================
 def render_tab4_live_stream(data: Dict[str, Any]):
-    """
-    TAB 4: GIÁM SÁT LUỒNG SỰ KIỆN THỜI GIAN THỰC & CƠ CHẾ WATERMARKING
-    """
-    st.subheader(":material/sensors: Giám Sát Luồng Sự Kiện Thời Gian Thực & Watermarking 10 Phút", divider="gray")
-    
-    watermark_stats = data.get("watermark_stats", {})
-    alerts_df = data.get("realtime_alerts", pd.DataFrame())
-    
-    # 1. Bảng điều khiển mô phỏng luồng
-    with st.container(border=True):
-        st.markdown("#### :material/tune: Bảng Điều Khiển Mô Phỏng Phát Luồng (Kafka Trip Producer)")
-        
-        c_ctrl1, c_ctrl2, c_ctrl3 = st.columns(3)
-        with c_ctrl1:
-            st.button(":material/play_arrow: Kích Hoạt Luồng Sự Kiện Đêm Giao Thừa", type="primary")
-        with c_ctrl2:
-            st.checkbox("Tự động làm mới dữ liệu (Auto-refresh 3s)", value=False)
-        with c_ctrl3:
-            st.caption(f":material/check_circle: Topic: `traffic-trip-events` (3 Partitions) | Nhóm tiêu thụ: `spark-streaming-group`")
-            
-    # 2. Hai cột: Giám sát Watermark & Dữ liệu đến trễ
-    c_wm1, c_wm2 = st.columns(2)
-    
-    with c_wm1:
-        with st.container(border=True):
-            st.markdown("#### :material/history_toggle_off: Hiệu Năng Event-Time Watermarking 10 Phút")
-            st.markdown(
-                """
-                * Ngưỡng Watermark động: $$T_{\\text{watermark}} = \\max(\\text{EventTime}) - 10\\text{ phút}$$
-                * **Gói tin đúng hạn (On-Time):** Xử lý ngay lập tức trong cửa sổ trượt hiện hành.
-                * **Gói tin trễ $\\le 10$ phút (Accepted Late):** Spark giữ lại trong State Store và cập nhật đúng cửa sổ quá khứ.
-                * **Gói tin trễ $> 10$ phút (Evicted):** Loại bỏ chính xác, dọn dẹp bộ nhớ RAM ngăn ngừa lỗi OOM.
-                """
-            )
-            w_m1, w_m2, w_m3 = st.columns(3)
-            with w_m1:
-                st.metric("Đúng hạn", f"{watermark_stats.get('on_time_events', 9031):,}", "95.1%", border=True)
-            with w_m2:
-                st.metric("Cứu sống (<=10m)", f"{watermark_stats.get('accepted_late_events', 469):,}", "Đưa vào State", border=True)
-            with w_m3:
-                st.metric("Loại bỏ (>10m)", f"{watermark_stats.get('evicted_too_late_events', 269):,}", "Dọn RAM", delta_color="inverse", border=True)
-                
-    with c_wm2:
-        with st.container(border=True):
-            st.markdown("#### :material/notification_important: Dòng Sự Kiện Cảnh Báo Tức Thời (Elasticsearch Feed)")
-            if not alerts_df.empty:
-                congested_feed = alerts_df[alerts_df["is_congested"] == True][[
-                    "alert_id", "window_start", "borough", "zone_name", 
-                    "current_speed_kmh", "congestion_threshold_kmh", "severity"
-                ]].head(8)
-                congested_feed.rename(columns={
-                    "window_start": "Cửa sổ",
-                    "borough": "Quận",
-                    "zone_name": "Khu vực",
-                    "current_speed_kmh": "Vận tốc",
-                    "congestion_threshold_kmh": "Ngưỡng",
-                    "severity": "Mức độ"
-                }, inplace=True)
-                st.dataframe(congested_feed, hide_index=True)
-            else:
-                st.info("Chưa ghi nhận cảnh báo kẹt xe mới từ Elasticsearch.")
-                
-    # 3. Phân bổ cảnh báo theo Quận
-    if not alerts_df.empty:
-        with st.container(border=True):
-            st.markdown("#### :material/pie_chart: Phân Bố Cảnh Báo Ùn Tắc Theo Quận (New Year's Eve Peak)")
-            borough_counts = alerts_df[alerts_df["is_congested"] == True]["borough"].value_counts().reset_index()
-            borough_counts.columns = ["Quận", "Số lượng cảnh báo kẹt xe"]
-            st.bar_chart(borough_counts, x="Quận", y="Số lượng cảnh báo kẹt xe")
+    wm = data.get("watermark_stats", {})
+    alerts = data.get("realtime_alerts", pd.DataFrame())
+
+    note("Luồng đang hiển thị là bản phát lại 10.000 chuyến thật của đêm giao thừa (23:39 ngày 31/12/2023 "
+         "đến 02:03 ngày 01/01/2024). 8% sự kiện được cố ý làm trễ 2 đến 12 phút để kiểm thử watermark. "
+         "Mốc thời gian trên trục là giờ máy lúc phát lại.")
+
+    _render_watermark(wm)
+    st.divider()
+    if alerts.empty:
+        st.info("Chưa có reports/p04_realtime_congestion_alerts.parquet. Chạy realtime_alert_detector_and_es_sink.py.")
+        return
+    _render_alert_timeline(alerts)
+    st.divider()
+    _render_alert_feed(alerts)
+
+
+def _render_watermark(wm: Dict[str, Any]):
+    if not wm:
+        return
+    raw = wm.get("total_raw_events", 0)
+    on_time = wm.get("on_time_events", 0)
+    late_ok = wm.get("accepted_late_events", 0)
+    late_drop = wm.get("evicted_too_late_events", 0)
+    other = max(raw - on_time - late_ok - late_drop, 0)
+    rate = wm.get("late_data_rescue_rate_pct")
+
+    st.markdown(f"### Watermark 10 phút giữ lại {fmt_dec(rate)}% số sự kiện đến trễ")
+    st.caption(f"Phân loại {fmt_int(raw)} sự kiện đã phát. Cửa sổ {wm.get('sliding_window_size_minutes', 5)} phút, "
+               f"trượt {wm.get('sliding_window_slide_minutes', 1)} phút.")
+    parts = pd.DataFrame([
+        {"Nhóm": "Đúng hạn", "Số sự kiện": on_time, "thứ tự": 0},
+        {"Nhóm": "Trễ ≤ 10 phút, vẫn tính", "Số sự kiện": late_ok, "thứ tự": 1},
+        {"Nhóm": "Trễ > 10 phút, bị loại", "Số sự kiện": late_drop, "thứ tự": 2},
+        {"Nhóm": "Bị lọc khi làm sạch", "Số sự kiện": other, "thứ tự": 3},
+    ])
+    parts["y"] = "Sự kiện"
+    domain = parts["Nhóm"].tolist()
+    bar = alt.Chart(parts).mark_bar(height=34).encode(
+        x=alt.X("sum(Số sự kiện):Q", title=None, stack="zero", axis=alt.Axis(format=",.0f")),
+        y=alt.Y("y:N", title=None, axis=None),
+        color=alt.Color("Nhóm:N", scale=alt.Scale(domain=domain, range=[FLOW, AMBER, CRIMSON, CURB]), title=None),
+        order=alt.Order("thứ tự:Q"),
+        tooltip=[alt.Tooltip("Nhóm:N"), alt.Tooltip("Số sự kiện:Q", format=",.0f")])
+    st.altair_chart(style_chart(bar, height=70), theme=None, width="stretch")
+
+
+def _render_alert_timeline(alerts: pd.DataFrame):
+    a = alerts.copy()
+    a["window"] = pd.to_datetime(a["window_start"])
+    per = a.groupby("window").agg(
+        evaluated=("location_id", "nunique"),
+        congested=("is_congested", "sum"),
+    ).reset_index()
+    peak = per.loc[per["congested"].idxmax()]
+
+    st.markdown(f"### Đỉnh điểm: {fmt_int(peak['congested'])} khu vực vượt ngưỡng cùng một cửa sổ")
+    st.caption("Mỗi điểm là một cửa sổ 5 phút. Vùng xám: số khu vực có chuyến trong cửa sổ. Vùng đỏ: số khu vực thấp hơn ngưỡng.")
+    long = per.melt("window", value_vars=["evaluated", "congested"], var_name="loai", value_name="so")
+    long["loai"] = long["loai"].map({"evaluated": "Khu vực có chuyến", "congested": "Khu vực thấp hơn ngưỡng"})
+    chart = alt.Chart(long).mark_area(opacity=0.85, interpolate="step-after").encode(
+        x=alt.X("window:T", title="Giờ phát lại", axis=alt.Axis(format="%H:%M")),
+        y=alt.Y("so:Q", title="Số khu vực", stack=None),
+        color=alt.Color("loai:N", title=None, scale=alt.Scale(domain=["Khu vực có chuyến", "Khu vực thấp hơn ngưỡng"],
+                                                              range=[CURB, CRIMSON])),
+        tooltip=[alt.Tooltip("window:T", title="Cửa sổ", format="%H:%M"), alt.Tooltip("loai:N", title=""),
+                 alt.Tooltip("so:Q", title="Số khu vực")])
+    st.altair_chart(style_chart(chart, height=260), theme=None, width="stretch")
+
+
+def _render_alert_feed(alerts: pd.DataFrame):
+    c = alerts[alerts["is_congested"]].copy()
+    if c.empty:
+        st.success("Không cửa sổ nào thấp hơn ngưỡng.")
+        return
+    single = (c["active_trip_count"] <= 1).mean() * 100
+    c["window"] = pd.to_datetime(c["window_start"])
+    c = c.sort_values(["window", "speed_deficit_pct"], ascending=[False, False])
+
+    st.markdown(f"### {fmt_int(len(c))} cảnh báo, mới nhất ở trên")
+    note(f"{fmt_dec(single, 0)}% cảnh báo đến từ cửa sổ chỉ có 1 chuyến, nên vận tốc trong cửa sổ rất nhiễu. "
+         "Nên đặt số chuyến tối thiểu cho mỗi cửa sổ trước khi phát cảnh báo.")
+    tbl = pd.DataFrame({
+        "Cửa sổ": c["window"].dt.strftime("%H:%M"),
+        "Khu vực": c["zone_name"],
+        "Quận": c["borough"],
+        "Số chuyến": c["active_trip_count"],
+        "Vận tốc": c["current_speed_kmh"],
+        "Ngưỡng": c["congestion_threshold_kmh"],
+        "Hụt": c["speed_deficit_pct"],
+        "Mức": c["severity"].map(SEVERITY_LABEL),
+    })
+    st.dataframe(
+        tbl, hide_index=True, width="stretch", height=380,
+        column_config={
+            "Vận tốc": st.column_config.NumberColumn(format="%.1f km/h"),
+            "Ngưỡng": st.column_config.NumberColumn(format="%.1f km/h"),
+            "Hụt": st.column_config.ProgressColumn(format="%.0f%%", min_value=0, max_value=100),
+        },
+    )

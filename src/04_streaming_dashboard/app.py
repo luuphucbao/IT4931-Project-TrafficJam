@@ -46,7 +46,10 @@ from ui_components import (
     load_od_corridor_matrix,
     load_weather_correlation,
     load_iqr_thresholds_matrix,
-    render_kpi_banner
+    load_zone_geojson,
+    render_kpi_banner,
+    inject_theme,
+    page_header,
 )
 
 from dashboard_tabs_1_2 import (
@@ -72,7 +75,8 @@ def load_all_dashboard_data() -> dict:
         "timeseries_ma": load_timeseries_moving_average(),
         "od_corridors": load_od_corridor_matrix(),
         "weather_correlation": load_weather_correlation(),
-        "iqr_matrix": load_iqr_thresholds_matrix()
+        "iqr_matrix": load_iqr_thresholds_matrix(),
+        "zone_geojson": load_zone_geojson(),
     }
 
 
@@ -134,71 +138,47 @@ def main():
 
     import streamlit as st
 
-    # 1. Cấu hình Trang Streamlit chuẩn
     st.set_page_config(
-        page_title="NYC Traffic Jam - Lambda Architecture Dashboard",
+        page_title="Điểm nghẽn giao thông New York",
         page_icon=":material/traffic:",
         layout="wide",
-        initial_sidebar_state="expanded"
+        initial_sidebar_state="collapsed",
     )
+    inject_theme()
 
-    # 2. Thanh điều hướng bên (Sidebar)
     with st.sidebar:
-        st.markdown("### :material/local_taxi: NYC Big Data Traffic")
-        st.caption("**Hệ Thống Giám Sát & Cảnh Báo Ùn Tắc Đô Thị**")
+        st.markdown("### Nhóm 5, IT4931")
+        st.caption("Lưu trữ và xử lý dữ liệu lớn. GVHD: TS. Vũ Tuyết Trinh.")
+        st.markdown("Lưu Phúc Bảo  \nNguyễn Hùng Anh  \nĐặng Trung Hiếu  \nBùi Anh Minh")
         st.divider()
-        
-        st.markdown("**Học phần:** IT4931 - Lưu Trữ & Xử Lý Dữ Liệu Lớn")
-        st.markdown("**GVHD:** TS. Vũ Tuyết Trinh (HUST)")
-        st.divider()
-        
-        st.markdown("#### :material/group: Phân Công 4 Trụ Cột:")
-        st.markdown("- **TV 1 (Lead):** Lưu Phúc Bảo (HDFS & Kafka)")
-        st.markdown("- **TV 2:** Nguyễn Hùng Anh (NoSQL & ETL)")
-        st.markdown("- **TV 3:** Đặng Trung Hiếu (Spark Batch & IQR)")
-        st.markdown("- **TV 4:** **Bùi Anh Minh** (Streaming & Dashboard)")
-        st.divider()
-        
-        st.markdown("#### :material/info: Trạng Thái Kiến Trúc Lambda:")
-        st.success("HDFS Cluster: HEALTHY (2 Nodes)")
-        st.success("Kafka: Topic traffic-trip-events")
-        st.success("Spark Streaming: 10m Watermark")
-        st.success("Elasticsearch: Geohash Grid Ready")
-        st.success("Serving Latency: < 100 ms")
+        if st.button("Tải lại dữ liệu", icon=":material/refresh:", width="stretch"):
+            st.cache_data.clear()
+            st.rerun()
+        st.caption("Đọc lại các tệp trong reports/ sau khi chạy lại pipeline.")
 
-    # 3. Nạp dữ liệu toàn hệ thống
     data = load_all_dashboard_data()
 
-    # 4. Tiêu đề chính & Banner KPI
-    st.title(":material/traffic: Hệ Thống Giám Sát & Cảnh Báo Ùn Tắc Giao Thông Đô Thị New York")
-    st.caption("Kiến Trúc Phân Tán Lambda Đa Tầng: Hadoop HDFS, Apache Kafka, Apache Spark, Elasticsearch Serving & Streamlit Heatmap")
-
-    # Render Banner KPI
-    render_kpi_banner(
-        data["unified_serving"],
-        data["watermark_stats"],
-        data["serving_benchmark"]
+    page_header(
+        "Điểm nghẽn giao thông New York",
+        "263 khu vực taxi, mỗi khu vực được so với chính lịch sử năm 2024 của nó ở cùng khung giờ. "
+        "Khu vực bị coi là kẹt khi vận tốc trong luồng thấp hơn ngưỡng IQR của nó.",
     )
+    render_kpi_banner(data["unified_serving"], data["watermark_stats"], data["serving_benchmark"])
 
-    # 5. Phân chia 4 Tab Chức Năng Độc Lập
-    tab1, tab2, tab3, tab4 = st.tabs([
-        ":material/dns: 1. Hạ Tầng 3V & Lambda",
-        ":material/map: 2. Bản Đồ Nhiệt 2D Đa Tầng",
-        ":material/speed: 3. Điểm Nóng IQR & Tương Quan",
-        ":material/sensors: 4. Luồng Thời Gian Thực & Watermark"
+    tab_map, tab_live, tab_hist, tab_sys = st.tabs([
+        "Bản đồ điểm nghẽn",
+        "Luồng thời gian thực",
+        "Ngưỡng và lịch sử",
+        "Hệ thống",
     ])
-
-    with tab1:
-        render_tab1_infrastructure_3v(data)
-
-    with tab2:
+    with tab_map:
         render_tab2_geospatial_heatmap(data)
-
-    with tab3:
-        render_tab3_congestion_monitor(data)
-
-    with tab4:
+    with tab_live:
         render_tab4_live_stream(data)
+    with tab_hist:
+        render_tab3_congestion_monitor(data)
+    with tab_sys:
+        render_tab1_infrastructure_3v(data)
 
 
 if __name__ == "__main__":

@@ -1,257 +1,240 @@
 # -*- coding: utf-8 -*-
 """
-==============================================================================
-DASHBOARD TAB 1 (HẠ TẦNG 3V) & TAB 2 (BẢN ĐỒ NHIỆT 2D ĐA TẦNG TINH GỌN)
-==============================================================================
-Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
-Trụ cột 4: Bùi Anh Minh (MSSV: 202400059)
-==============================================================================
-Tuân thủ nghiêm ngặt quy chuẩn:
-  - Bản đồ 2D trực quan, rõ ràng, tốc độ phản hồi < 0.1s (không sa đà vào hiệu ứng 3D/CSS rườm rà).
-  - Sử dụng st.container(border=True) cho các thẻ nội dung.
-  - Sử dụng PyDeck với chế độ 2D phẳng (pitch=0, bearing=0) cho tốc độ vẽ tức thì.
-==============================================================================
+Tab "Hệ thống" (render_tab1_infrastructure_3v) và tab "Bản đồ điểm nghẽn" (render_tab2_geospatial_heatmap).
 """
 
+import copy
+import math
 from typing import Dict, Any
+
+import altair as alt
 import pandas as pd
-import streamlit as st
 import pydeck as pdk
+import streamlit as st
+
+from ui_components import (
+    ASPHALT, CURB, FLOW, AMBER, CRIMSON, SIGN, MUTED, SEVERITY_LABEL, BOROUGHS,
+    fmt_int, fmt_dec, note, legend, style_chart, check_services, list_report_files,
+)
+
+FILL = {
+    "CRITICAL": [179, 18, 62, 205],
+    "WARNING": [224, 138, 30, 205],
+    "NORMAL": [124, 152, 171, 150],
+    "NO_STREAM": [221, 227, 230, 140],
+}
 
 
+# ===========================================================================
+# TAB: HỆ THỐNG
+# ===========================================================================
 def render_tab1_infrastructure_3v(data: Dict[str, Any]):
-    """
-    TAB 1: BỨC TRANH HẠ TẦNG 3V (VOLUME - VELOCITY - VARIETY) & KIẾN TRÚC LAMBDA
-    """
-    st.subheader(":material/dns: Bức Tranh Hạ Tầng Dữ Liệu Lớn 3V & Kiến Trúc Lambda", divider="gray")
-    
-    # 1. Khung kiến trúc Lambda 3 tầng
-    with st.container(border=True):
-        st.markdown("#### :material/account_tree: Kiến Trúc Phân Tán Lambda (Lambda Architecture Flow)")
+    """Kiến trúc Lambda, trạng thái dịch vụ đo trực tiếp, quy mô dữ liệu và nguồn tệp."""
+    left, right = st.columns([1.15, 1], gap="large")
+
+    with left:
+        st.markdown("### Dữ liệu đi qua hệ thống như thế nào")
         st.markdown(
-            """
-            * **Batch Layer (Lô):** Thu nạp 41.17M chuyến xe và 2.16M vụ va chạm vào **Hadoop HDFS** (53 logical / 106 physical blocks, Replication=2). Động cơ **Spark SQL Batch** tính ma trận phân vị IQR và ma trận O-D.
-            * **Speed Layer (Luồng):** **Apache Kafka** (`traffic-trip-events`) phát luồng sự kiện; **Spark Structured Streaming** áp dụng Event-Time Watermarking 10 phút và Sliding Window 5 phút phát hiện kẹt xe tức thời.
-            * **Serving Layer (Phục vụ):** Đồng bộ lũy đẳng sang **Elasticsearch 8.12** (`traffic_realtime_alerts`) và **PostgreSQL 15**, kết hợp cơ chế Server-side Geohash Grid Aggregation phục vụ Web Dashboard dưới 0.1 giây.
-            """
+            f"""
+| Tầng | Thành phần | Làm gì |
+|---|---|---|
+| Thu thập | Bulk load, Kafka `traffic-trip-events` | Nạp lịch sử 2024 một lần; sự kiện mới đi qua Kafka (3 partition) |
+| Batch layer | HDFS, ETL, Analytics, MongoDB | Làm sạch 41,17 triệu chuyến còn 39,04 triệu; tính 6.312 ngưỡng IQR, ma trận O-D |
+| Speed layer | Spark Streaming | Watermark 10 phút, cửa sổ 5 phút trượt 1 phút, so vận tốc với ngưỡng |
+| Serving layer | PostgreSQL, Elasticsearch | Batch view (ngưỡng, thống kê) và real-time view (cảnh báo) |
+| Trực quan | Dashboard này | Gộp hai view để chỉ ra khu vực đang chậm bất thường |
+"""
         )
-    
-    # 2. Hai cột: Trạng thái cụm Docker & Chi tiết HDFS
-    col_left, col_right = st.columns(2)
-    
-    with col_left:
-        with st.container(border=True):
-            st.markdown("#### :material/view_in_ar: Trạng Thái 10 Dịch Vụ Cụm Docker")
-            services_data = [
-                {"Service": "HDFS NameNode", "Port": "9000 / 9870", "Role": "Quản trị siêu dữ liệu khối HDFS", "Status": "HEALTHY (Active)"},
-                {"Service": "HDFS DataNode 1", "Port": "9864", "Role": "Lưu trữ 53 bản sao vật lý khối 128MB", "Status": "HEALTHY (Active)"},
-                {"Service": "HDFS DataNode 2", "Port": "9865", "Role": "Bản sao dự phòng chịu lỗi (Replication=2)", "Status": "HEALTHY (Active)"},
-                {"Service": "Apache Spark Master", "Port": "7077 / 8080", "Role": "Điều phối tính toán DAG & Catalyst Optimizer", "Status": "HEALTHY (Active)"},
-                {"Service": "Spark Worker 1 & 2", "Port": "8081 / 8082", "Role": "2GB RAM/Worker thực thi Batch & Streaming", "Status": "HEALTHY (Active)"},
-                {"Service": "Apache Kafka Broker", "Port": "9092 / 29092", "Role": "Topic traffic-trip-events (3 Partitions)", "Status": "HEALTHY (Active)"},
-                {"Service": "Apache Zookeeper", "Port": "2181", "Role": "Đồng bộ cụm Kafka & Quản trị bầu chọn", "Status": "HEALTHY (Active)"},
-                {"Service": "Elasticsearch 8.12", "Port": "9200", "Role": "Chỉ mục địa lý Geohash Grid Serving", "Status": "HEALTHY (Active)"},
-                {"Service": "PostgreSQL 15", "Port": "5432", "Role": "Serving DB lưu bảng Batch Views & DDL", "Status": "HEALTHY (Active)"},
-                {"Service": "Streamlit UI", "Port": "8501", "Role": "Bảng điều khiển tương tác bản đồ nhiệt 2D", "Status": "HEALTHY (Active)"},
-            ]
-            st.dataframe(pd.DataFrame(services_data), hide_index=True)
-    
-    with col_right:
-        with st.container(border=True):
-            st.markdown("#### :material/storage: Lưu Trữ HDFS & Hiệu Năng Nén Parquet")
-            st.markdown(
-                """
-                - **Hệ số nén vượt trội:** Dữ liệu Yellow Taxi thô CSV **4,237.11 MB (4.14 GB)** được nén sang Snappy Parquet còn **660.90 MB** (Đạt tỷ lệ nén **$6.41\\times$**, tiết kiệm 84.4% dung lượng đĩa).
-                - **Phân bổ khối HDFS (Block Allocation):** Toàn bộ 29 tệp dữ liệu được lưu thành **53 Logical Blocks 128MB** (106 Physical Blocks trên 2 DataNodes với `dfs.replication = 2`).
-                - **Thông lượng I/O đo kiểm thực tế:** Tốc độ đọc tuần tự Parquet đạt **$318.4\\text{ MB/s}$**, nhanh gấp **$4.8\\times$** so với đọc CSV thô.
-                - **Chịu lỗi DataNode (Zero-Downtime Read):** Khi dừng `datanode2`, NameNode tự động chuyển hướng đọc sang bản sao trên `datanode1` mà không làm gián đoạn Spark Job.
-                """
-            )
-            # Thống kê nhanh theo 3V
-            c_v1, c_v2, c_v3 = st.columns(3)
-            with c_v1:
-                st.metric("Volume", "84.52M Dòng", "4.88 GB đĩa", border=True)
-            with c_v2:
-                st.metric("Velocity", "10,000 Events", "Watermark 10m", border=True)
-            with c_v3:
-                st.metric("Variety", "3 Nguồn Dữ Liệu", "Taxi + Weather + NYPD", border=True)
-    
-    # 3. Chuỗi thời gian 366 ngày (Moving Average)
-    ts_df = data.get("timeseries_ma", pd.DataFrame())
-    if not ts_df.empty and "date_str" in ts_df.columns:
-        with st.container(border=True):
-            st.markdown("#### :material/trending_up: Xu Hướng Vận Tốc Chuỗi Thời Gian 366 Ngày (Năm Nhuận 2024)")
-            st.caption("Đường trung bình trượt 7 ngày (MA_7) và 28 ngày (MA_28) tính bằng Spark SQL Window Functions qua 12 tháng.")
-            
-            # Chuẩn bị dữ liệu hiển thị biểu đồ linh hoạt với tên cột thực tế
-            speed_col = "daily_speed_kmh" if "daily_speed_kmh" in ts_df.columns else ("daily_mean_speed_kmh" if "daily_mean_speed_kmh" in ts_df.columns else None)
-            ma7_col = "ma_7_speed_kmh" if "ma_7_speed_kmh" in ts_df.columns else ("ma_7_days" if "ma_7_days" in ts_df.columns else None)
-            ma28_col = "ma_28_speed_kmh" if "ma_28_speed_kmh" in ts_df.columns else ("ma_28_days" if "ma_28_days" in ts_df.columns else None)
-            
-            cols_to_use = ["date_str"]
-            rename_map = {}
-            if speed_col:
-                cols_to_use.append(speed_col)
-                rename_map[speed_col] = "Vận tốc ngày (km/h)"
-            if ma7_col:
-                cols_to_use.append(ma7_col)
-                rename_map[ma7_col] = "MA 7 ngày (km/h)"
-            if ma28_col:
-                cols_to_use.append(ma28_col)
-                rename_map[ma28_col] = "MA 28 ngày (km/h)"
-                
-            chart_data = ts_df[cols_to_use].copy()
-            chart_data.set_index("date_str", inplace=True)
-            chart_data.rename(columns=rename_map, inplace=True)
-            
-            st.line_chart(chart_data)
+        note(
+            "Dashboard đọc kết quả các pipeline từ thư mục <code>reports/</code>. "
+            "Luồng hiện là bản phát lại 10.000 chuyến thật của đêm giao thừa, chưa đọc trực tiếp từ Kafka."
+        )
+
+        st.markdown("### Quy mô dữ liệu")
+        facts = pd.DataFrame([
+            {"Chỉ số": "Bản ghi gốc (29 tệp)", "Giá trị": "84,52 triệu", "Ghi chú": "4,88 GB: taxi, NYPD, thời tiết, bản đồ"},
+            {"Chỉ số": "Chuyến taxi sau làm sạch", "Giá trị": "39,04 triệu", "Ghi chú": "Giữ lại 94,82% sau 5 bước lọc"},
+            {"Chỉ số": "Parquet so với CSV", "Giá trị": "−84,4%", "Ghi chú": "4.237 MB còn 661 MB"},
+            {"Chỉ số": "Block trên HDFS", "Giá trị": "53 / 106", "Ghi chú": "Logic / vật lý, block 128 MB, nhân bản 2"},
+            {"Chỉ số": "Vụ tai nạn được gán lại quận", "Giá trị": "456.990", "Ghi chú": "Spatial join GPS với 263 đa giác"},
+        ])
+        st.dataframe(facts, hide_index=True, width="stretch")
+
+    with right:
+        st.markdown("### Dịch vụ trên máy này")
+        svc = check_services()
+        running = int((svc["Trạng thái"] == "Đang chạy").sum())
+        st.caption(f"Kiểm tra cổng lúc tải trang: {running}/{len(svc)} dịch vụ phản hồi. Làm mới sau 20 giây.")
+        st.dataframe(
+            svc, hide_index=True, width="stretch",
+            column_config={"Cổng": st.column_config.NumberColumn(format="%d")},
+        )
+        if running == 0:
+            note("Cụm Docker chưa bật. Dashboard vẫn chạy được vì đọc tệp kết quả. "
+                 "Bật cụm bằng <code>scripts/run_cluster.ps1</code> nếu cần demo dịch vụ.")
+
+        st.markdown("### Tệp kết quả đang dùng")
+        st.dataframe(list_report_files(), hide_index=True, width="stretch")
+
+
+# ===========================================================================
+# TAB: BẢN ĐỒ ĐIỂM NGHẼN
+# ===========================================================================
+def _zone_state(r) -> str:
+    if r["realtime_trip_count"] <= 0:
+        return "NO_STREAM"
+    return r["active_severity"] if r["active_severity"] in FILL else "NORMAL"
+
+
+def _build_zone_geojson(geojson: Dict[str, Any], zones: pd.DataFrame, only_congested: bool) -> Dict[str, Any]:
+    by_id = zones.set_index("location_id")
+    features = []
+    for f in geojson.get("features", []):
+        try:
+            loc = int(f["properties"].get("location_id") or f["properties"].get("LocationID"))
+        except (TypeError, ValueError):
+            continue
+        if loc not in by_id.index:
+            continue
+        r = by_id.loc[loc]
+        state = _zone_state(r)
+        if only_congested and state not in ("CRITICAL", "WARNING"):
+            continue
+        g = copy.copy(f)
+        has_stream = state != "NO_STREAM"
+        g["properties"] = {
+            "title": f"{r['zone_name']}, {r['borough']}",
+            "line1": ("Trạng thái: " + SEVERITY_LABEL.get(state, "")) if has_stream else "Chưa có dữ liệu luồng",
+            "line2": (f"Vận tốc hiện tại {fmt_dec(r['current_speed_kmh'])} km/h, ngưỡng {fmt_dec(r['congestion_threshold_kmh'])} km/h"
+                      if has_stream else f"Ngưỡng kẹt xe {fmt_dec(r['congestion_threshold_kmh'])} km/h"),
+            "line3": f"Trung vị lịch sử {fmt_dec(r['baseline_median_speed_kmh'])} km/h, {fmt_int(r['historical_total_trips'])} chuyến năm 2024",
+            "fill": FILL[state],
+        }
+        features.append(g)
+    return {"type": "FeatureCollection", "features": features}
 
 
 def render_tab2_geospatial_heatmap(data: Dict[str, Any]):
-    """
-    TAB 2: BẢN ĐỒ NHIỆT 2D ĐA TẦNG TINH GỌN (CHOROPLETH ZONE & GEOHASH GRID)
-    """
-    st.subheader(":material/map: Bản Đồ Nhiệt 2D Đa Tầng Tinh Gọn (Geospatial Serving Heatmap)", divider="gray")
-    
-    unified_df = data.get("unified_serving", pd.DataFrame())
-    clusters_df = data.get("geohash_clusters", pd.DataFrame())
-    benchmark = data.get("serving_benchmark", {})
-    
-    latency_ms = benchmark.get("latency_cached_serving_query_ms", 5.09)
-    st.caption(f":material/bolt: Độ trễ phản hồi phục vụ bản đồ: **{latency_ms:.2f} ms** (Đạt chuẩn SLA < 100 ms). Rút gọn 2.16M điểm GPS thô qua Geohash Grid Aggregation.")
-    
-    # Bộ lọc điều khiển bản đồ
-    with st.container(border=True):
-        f1, f2, f3 = st.columns(3)
-        with f1:
-            borough_options = ["Tất cả Quận", "Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island", "EWR"]
-            sel_borough = st.selectbox("Chọn Quận hiển thị", borough_options)
-        with f2:
-            show_crashes = st.toggle("Phủ lớp Lưới tai nạn Geohash (NYPD Crashes)", value=True)
-        with f3:
-            only_congested = st.toggle("Chỉ lọc các Vùng đang cảnh báo Ùn tắc (IQR Alert)", value=False)
-            
-    # Lọc dữ liệu hiển thị
-    map_df = unified_df.copy() if not unified_df.empty else pd.DataFrame()
-    if not map_df.empty:
-        if sel_borough != "Tất cả Quận":
-            map_df = map_df[map_df["borough"].str.lower() == sel_borough.lower()]
-        if only_congested:
-            map_df = map_df[map_df["is_congested"] == True]
-            
-        # Thêm cột màu sắc trực quan 2D theo mức độ vận tốc và kẹt xe
-        # Xanh (> 35 km/h), Vàng (20 - 35 km/h), Đỏ (< 20 km/h hoặc kẹt xe)
-        colors = []
-        radius_list = []
-        for _, r in map_df.iterrows():
-            if r["active_severity"] == "CRITICAL" or r["current_speed_kmh"] < 15.0:
-                colors.append([220, 20, 60, 220])  # Đỏ rực
-                radius_list.append(350)
-            elif r["active_severity"] == "WARNING" or r["current_speed_kmh"] < 25.0:
-                colors.append([245, 158, 11, 200]) # Vàng cam
-                radius_list.append(260)
-            else:
-                colors.append([34, 197, 94, 180])  # Xanh lá thông thoáng
-                radius_list.append(180)
-        map_df["color"] = colors
-        map_df["radius"] = radius_list
-    
-    # Dựng bản đồ 2D bằng PyDeck (pitch=0 để giữ phẳng 2D tinh gọn theo cam kết BTL)
-    layers = []
-    
-    # Lớp 1: Các tâm điểm phân vùng TLC (263 Zones)
-    if not map_df.empty:
-        zone_layer = pdk.Layer(
-            "ScatterplotLayer",
-            data=map_df,
-            get_position=["centroid_lon", "centroid_lat"],
-            get_color="color",
-            get_radius="radius",
-            pickable=True,
-            auto_highlight=True,
+    """Bản đồ 263 khu vực tô theo trạng thái so với ngưỡng, kèm danh sách khu vực kẹt nặng nhất."""
+    unified = data.get("unified_serving", pd.DataFrame())
+    clusters = data.get("geohash_clusters", pd.DataFrame())
+    geojson = data.get("zone_geojson", {})
+    if unified.empty:
+        st.info("Chưa có bảng phục vụ hợp nhất. Chạy pipeline P04 để tạo reports/p04_unified_zone_serving_view.parquet.")
+        return
+
+    c1, c2, c3 = st.columns([1.2, 1, 1])
+    with c1:
+        borough = st.selectbox("Quận", ["Toàn thành phố"] + BOROUGHS, key="map_borough")
+    with c2:
+        only_congested = st.toggle("Chỉ hiện khu vực đang kẹt", value=False, key="map_only")
+    with c3:
+        show_crashes = st.toggle("Phủ mật độ tai nạn NYPD", value=False, key="map_crash")
+
+    zones = unified if borough == "Toàn thành phố" else unified[unified["borough"] == borough]
+    congested = zones[zones["is_congested"]].sort_values("max_speed_deficit_pct", ascending=False)
+
+    map_col, list_col = st.columns([1.9, 1], gap="large")
+
+    with map_col:
+        layers = []
+        if geojson:
+            layers.append(pdk.Layer(
+                "GeoJsonLayer",
+                data=_build_zone_geojson(geojson, zones, only_congested),
+                get_fill_color="properties.fill",
+                get_line_color=[255, 255, 255, 220],
+                line_width_min_pixels=0.6,
+                stroked=True, filled=True, pickable=True, auto_highlight=True,
+                highlight_color=[246, 185, 15, 160],
+            ))
+        else:
+            pts = zones.copy()
+            pts["fill"] = [FILL[_zone_state(r)] for _, r in pts.iterrows()]
+            layers.append(pdk.Layer("ScatterplotLayer", data=pts, get_position=["centroid_lon", "centroid_lat"],
+                                    get_fill_color="fill", get_radius=300, pickable=True))
+
+        if show_crashes and not clusters.empty:
+            cr = clusters.copy()
+            if borough != "Toàn thành phố":
+                cr = cr[cr["borough"].str.upper() == borough.upper()]
+            cr["radius"] = cr["total_crashes"].clip(lower=1).apply(lambda v: 18 * math.sqrt(v) ** 0.9)
+            cr["title"] = "Ô lưới tai nạn"
+            cr["line1"] = cr["total_crashes"].apply(lambda v: f"{fmt_int(v)} vụ trong năm 2024")
+            cr["line2"] = cr["total_injured"].apply(lambda v: f"{fmt_int(v)} người bị thương")
+            cr["line3"] = cr["total_killed"].apply(lambda v: f"{fmt_int(v)} người tử vong")
+            layers.append(pdk.Layer("ScatterplotLayer", data=cr, get_position=["grid_lon", "grid_lat"],
+                                    get_radius="radius", get_fill_color=[30, 43, 51, 70],
+                                    get_line_color=[30, 43, 51, 140], stroked=True, line_width_min_pixels=0.5,
+                                    pickable=True))
+
+        if borough == "Toàn thành phố":
+            view = pdk.ViewState(latitude=40.705, longitude=-73.94, zoom=9.6)
+        else:
+            view = pdk.ViewState(latitude=float(zones["centroid_lat"].mean()),
+                                 longitude=float(zones["centroid_lon"].mean()), zoom=10.8)
+        st.pydeck_chart(
+            pdk.Deck(
+                layers=layers, initial_view_state=view, map_style="light",
+                tooltip={"html": "<b>{title}</b><br/>{line1}<br/>{line2}<br/>{line3}",
+                         "style": {"backgroundColor": ASPHALT, "color": "white", "fontSize": "13px",
+                                   "fontFamily": "Barlow, sans-serif"}},
+            ),
+            height=560,
         )
-        layers.append(zone_layer)
-        
-    # Lớp 2: Lưới Geohash Grid tai nạn NYPD (Server-side aggregated clusters)
-    if show_crashes and not clusters_df.empty:
-        crash_map_df = clusters_df.copy()
-        if sel_borough != "Tất cả Quận":
-            crash_map_df = crash_map_df[crash_map_df["borough"].str.lower() == sel_borough.lower()]
-            
-        crash_layer = pdk.Layer(
-            "ScatterplotLayer",
-            data=crash_map_df.head(600),
-            get_position=["grid_lon", "grid_lat"],
-            get_color=[30, 41, 59, 140],  # Slate dark grid dots
-            get_radius=120,
-            pickable=True,
-        )
-        layers.append(crash_layer)
-        
-    view_state = pdk.ViewState(
-        latitude=40.7580,
-        longitude=-73.9855,
-        zoom=10.5,
-        pitch=0,     # Bản đồ 2D phẳng
-        bearing=0
+        legend([
+            (CRIMSON, "Nghiêm trọng: thấp hơn ngưỡng của chính khu vực đó"),
+            (AMBER, "Cảnh báo"),
+            (FLOW, "Bình thường"),
+            (CURB, "Chưa có dữ liệu luồng"),
+        ])
+
+    with list_col:
+        st.markdown(f"### {fmt_int(len(congested))} khu vực đang kẹt")
+        st.caption("Xếp theo mức vận tốc hụt so với trung vị lịch sử cùng khung giờ.")
+        if congested.empty:
+            st.success("Không khu vực nào trong phạm vi đang chọn thấp hơn ngưỡng.")
+        else:
+            view_tbl = congested[["zone_name", "current_speed_kmh", "congestion_threshold_kmh",
+                                  "max_speed_deficit_pct"]].head(15)
+            st.dataframe(
+                view_tbl, hide_index=True, width="stretch", height=480,
+                column_config={
+                    "zone_name": st.column_config.TextColumn("Khu vực", width="medium"),
+                    "current_speed_kmh": st.column_config.NumberColumn("Hiện tại", format="%.1f", help="km/h"),
+                    "congestion_threshold_kmh": st.column_config.NumberColumn("Ngưỡng", format="%.1f", help="km/h"),
+                    "max_speed_deficit_pct": st.column_config.ProgressColumn(
+                        "Hụt", format="%.0f%%", min_value=0, max_value=100),
+                },
+            )
+
+    _render_od_corridors(data.get("od_corridors", pd.DataFrame()), borough)
+
+
+def _render_od_corridors(od: pd.DataFrame, borough: str):
+    if od.empty:
+        return
+    sub = od[od["pu_location_id"] != od["do_location_id"]]
+    if borough != "Toàn thành phố":
+        sub = sub[sub["pu_borough"] == borough]
+    top = sub.nlargest(10, "trip_count").copy()
+    if top.empty:
+        return
+    top["tuyen"] = top["pu_zone"] + " → " + top["do_zone"]
+    lead = top.iloc[0]
+
+    st.markdown(
+        f"### Tuyến đông nhất: {lead['pu_zone']} đến {lead['do_zone']}, {fmt_int(lead['trip_count'])} chuyến"
     )
-    
-    tooltip = {
-        "html": """
-        <b>Khu vực:</b> {zone_name} (Mã: {location_id})<br/>
-        <b>Quận:</b> {borough}<br/>
-        <b>Vận tốc hiện tại:</b> {current_speed_kmh} km/h<br/>
-        <b>Trung vị lịch sử:</b> {baseline_median_speed_kmh} km/h<br/>
-        <b>Ngưỡng cảnh báo IQR:</b> {congestion_threshold_kmh} km/h<br/>
-        <b>Trạng thái:</b> {active_severity}<br/>
-        <b>Chỉ số tắc nghẽn:</b> {congestion_index} / 100
-        """,
-        "style": {"backgroundColor": "#102C57", "color": "white", "fontSize": "12px"}
-    }
-    
-    deck = pdk.Deck(
-        layers=layers,
-        initial_view_state=view_state,
-        map_style="light",
-        tooltip=tooltip
+    st.caption("10 cặp điểm đón và trả khác nhau có nhiều chuyến nhất năm 2024. Màu càng đậm thì vận tốc trung bình càng thấp.")
+    chart = alt.Chart(top).mark_bar(cornerRadiusEnd=2).encode(
+        y=alt.Y("tuyen:N", sort="-x", title=None, axis=alt.Axis(labelLimit=360)),
+        x=alt.X("trip_count:Q", title="Số chuyến",
+                axis=alt.Axis(labelExpr="replace(format(datum.value, ',.0f'), /,/g, '.')")),
+        color=alt.Color("avg_speed_kmh:Q", title="Vận tốc TB (km/h)",
+                        scale=alt.Scale(range=[CRIMSON, "#E7C3CD"], interpolate="rgb")),
+        tooltip=[alt.Tooltip("tuyen:N", title="Tuyến"), alt.Tooltip("trip_count:Q", title="Số chuyến", format=",.0f"),
+                 alt.Tooltip("avg_speed_kmh:Q", title="Vận tốc TB (km/h)", format=".1f"),
+                 alt.Tooltip("avg_duration_min:Q", title="Thời gian TB (phút)", format=".1f")],
     )
-    
-    st.pydeck_chart(deck)
-    
-    # 4. Bảng tra cứu nhanh & Top Hành lang O-D huyết mạch
-    c_tbl1, c_tbl2 = st.columns(2)
-    
-    with c_tbl1:
-        with st.container(border=True):
-            st.markdown("#### :material/warning: Danh Sách Điểm Nóng Cảnh Báo Ùn Tắc Hiện Tại")
-            if not map_df.empty:
-                alert_view = map_df[map_df["is_congested"] == True][[
-                    "location_id", "borough", "zone_name", "current_speed_kmh", 
-                    "baseline_median_speed_kmh", "active_severity", "congestion_index"
-                ]].sort_values("congestion_index", ascending=False).head(10)
-                st.dataframe(alert_view, hide_index=True)
-            else:
-                st.info("Không có khu vực nào vượt ngưỡng cảnh báo.")
-                
-    with c_tbl2:
-        with st.container(border=True):
-            st.markdown("#### :material/alt_route: Top 10 Hành Lang Giao Thông Huyết Mạch (Ma trận O-D)")
-            od_df = data.get("od_corridors", pd.DataFrame())
-            if not od_df.empty and "trip_count" in od_df.columns:
-                pu_col = "pu_location_id" if "pu_location_id" in od_df.columns else "PULocationID"
-                do_col = "do_location_id" if "do_location_id" in od_df.columns else "DOLocationID"
-                speed_col = "avg_speed_kmh" if "avg_speed_kmh" in od_df.columns else "mean_speed_kmh"
-                dur_col = "avg_duration_min" if "avg_duration_min" in od_df.columns else "mean_duration_min"
-                
-                cols_present = [c for c in [pu_col, do_col, "trip_count", speed_col, dur_col] if c in od_df.columns]
-                top_od = od_df[cols_present].head(10).copy()
-                top_od.rename(columns={
-                    pu_col: "Điểm đi",
-                    do_col: "Điểm đến",
-                    "trip_count": "Lưu lượng chuyến",
-                    speed_col: "Vận tốc TB (km/h)",
-                    dur_col: "Thời lượng (phút)"
-                }, inplace=True)
-                st.dataframe(top_od, hide_index=True)
-            else:
-                st.info("Dữ liệu ma trận O-D đang được nạp.")
+    st.altair_chart(style_chart(chart, height=330), theme=None, width="stretch")

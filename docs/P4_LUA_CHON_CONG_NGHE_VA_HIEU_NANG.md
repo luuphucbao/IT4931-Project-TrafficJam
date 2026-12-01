@@ -43,9 +43,9 @@ Mọi con số dưới đây lấy từ `reports/` hoặc từ phép đo ghi rõ
 | | |
 |---|---|
 | **Lý do chọn Spark** | Một API cho cả lô và luồng; Structured Streaming hỗ trợ **event-time watermark** và cửa sổ trượt, là hai cơ chế cốt lõi để xử lý gói tin đến trễ. Mở rộng ngang bằng thêm worker. |
-| **Vì sao còn DuckDB** | PySpark 3.5 cần Java 17, máy phát triển đang dùng Java 25. 39 triệu dòng Parquet vừa bộ nhớ một máy, nên DuckDB (vector hóa, không cần JVM) chạy cùng logic SQL nhanh để phát triển. Code có tham số `--engine` để chọn. |
+| **Vì sao còn DuckDB** | Chế độ replay dùng DuckDB (vector hóa, không cần JVM) để chạy cùng logic trên máy cá nhân khi không bật được cụm. Chế độ cụm (`--mode cluster`) dùng PySpark Structured Streaming đọc Kafka. Hai chế độ dùng **chung một quy tắc phân loại** (`alert_rules.py`) nên kết quả so sánh được. |
 | **Đã cân nhắc** | Flink: độ trễ luồng thấp hơn (xử lý từng sự kiện), nhưng phải duy trì thêm một hệ thống riêng cho lô. Pandas thuần: không chạy nổi 39 triệu dòng trong 8 GB RAM. |
-| **Cần nói rõ khi bảo vệ** | Kết quả hiện có được tạo bằng DuckDB; Spark là đích triển khai trên cụm. |
+| **Cần nói rõ khi bảo vệ** | Số liệu cảnh báo hiện có được tạo bằng chế độ replay. Chế độ cụm đã có code nhưng chưa có số đo trên cụm thật (xem `docs/P4_VIEC_CON_LAI_KHI_CO_CUM.md`). |
 
 ### 2.4 Tầng phục vụ: PostgreSQL + Elasticsearch, MongoDB cho dữ liệu tham chiếu
 
@@ -73,11 +73,11 @@ Thứ tự ưu tiên: **(A)** ảnh hưởng độ đúng của cảnh báo, **(
 
 | # | Hiện trạng (số đo) | Đề xuất | Ưu tiên |
 |---|---|---|---|
-| S1 | **40% cảnh báo** đến từ cửa sổ 5 phút chỉ có 1 chuyến; 583/584 cảnh báo ở mức nghiêm trọng | Đặt số chuyến tối thiểu mỗi cửa sổ (ví dụ ≥ 3) và dùng trung vị vận tốc trong cửa sổ thay cho trung bình, để một chuyến bất thường không gây cảnh báo | A |
-| S2 | Luồng đang **phát lại từ tệp JSON**, chưa đọc Kafka | Dùng `readStream.format("kafka")`; khi đó mới đo được độ trễ đầu-cuối (event time → cảnh báo có trong ES) và thông lượng (`processedRowsPerSecond`) | B |
-| S3 | Watermark 10 phút giữ lại 469/738 sự kiện trễ (63,5%), loại 269 | Chọn watermark theo phân vị độ trễ quan sát được (ví dụ p99), không chọn cảm tính. Watermark dài hơn giữ được nhiều sự kiện trễ hơn nhưng tốn thêm bộ nhớ state | B |
+| S1 | **Đã làm.** Trước: 584 cảnh báo ở 64 khu vực, 583 nghiêm trọng, 40% từ cửa sổ chỉ có 1 chuyến. Sau: **175 cảnh báo ở 21 khu vực** (62 nghiêm trọng, 113 cảnh báo) | Cửa sổ cần ≥ 3 chuyến; vận tốc cửa sổ là trung vị; kẹt xe khi trung vị dưới ngưỡng IQR (bỏ điều kiện "hụt ≥ 35% dù vẫn trên ngưỡng"); nghiêm trọng khi dưới hàng rào Tukey hoặc hụt ≥ 50%. Tác động từng bước: bỏ điều kiện 35% 584 → 225; thêm ≥ 3 chuyến → 114; đổi sang trung vị → 175 | A |
+| S2 | **Đã có code, chưa đo.** `--mode cluster` đọc Kafka bằng `readStream`; đã thêm `StreamingQueryListener` (dòng/giây, thời gian trigger, số dòng state) và độ trễ dữ liệu mỗi micro-batch vào `p04_streaming_telemetry.json` | Chạy trên cụm thật để có số đo độ trễ đầu-cuối và thông lượng | B |
+| S3 | Watermark 10 phút giữ lại 575/738 sự kiện trễ (77,9%), loại 163 | Chọn watermark theo phân vị độ trễ quan sát được (ví dụ p99), không chọn cảm tính. Watermark dài hơn giữ được nhiều sự kiện trễ hơn nhưng tốn thêm bộ nhớ state | B |
 | S4 | Bảng ngưỡng 6.312 dòng | Broadcast join bảng ngưỡng (rất nhỏ) để không phải shuffle dữ liệu luồng | C |
-| S5 | Chưa có checkpoint | Đặt `checkpointLocation` trên HDFS và trigger 1 phút (bằng bước trượt cửa sổ). Kết hợp ghi ES theo `alert_id` để chạy lại sau sự cố không sinh cảnh báo trùng | B |
+| S5 | **Đã làm trong code.** Checkpoint mặc định `hdfs://namenode:9000/checkpoints/p04_realtime_alerts`; trigger cấu hình được (`--trigger-seconds`, mặc định 10 s) | Sink ES: index cửa sổ kẹt và delete cửa sổ hết kẹt theo cùng `alert_id`, nên chạy lại một micro-batch sau sự cố cho cùng kết quả | B |
 
 ### 3.2 Kafka
 
@@ -122,6 +122,8 @@ Thứ tự ưu tiên: **(A)** ảnh hưởng độ đúng của cảnh báo, **(
 
 **Vì sao ngưỡng tính ở tầng lô mà không tính trong luồng?** Phân vị cần toàn bộ lịch sử cùng khu vực và cùng giờ (hàng chục nghìn chuyến mỗi ô); luồng chỉ thấy vài phút dữ liệu. Tầng lô tính một lần, tầng luồng chỉ tra bảng.
 
-**Watermark 10 phút lấy từ đâu?** Độ trễ mô phỏng 2–12 phút; 10 phút giữ được 63,5% sự kiện trễ với state nhỏ. Khi có dữ liệu thật sẽ chọn lại theo phân vị độ trễ (đề xuất S3).
+**Watermark 10 phút lấy từ đâu?** Độ trễ mô phỏng 2–12 phút; 10 phút giữ được 77,9% sự kiện trễ với state nhỏ. Khi có dữ liệu thật sẽ chọn lại theo phân vị độ trễ (đề xuất S3).
 
-**Hệ thống chịu được bao nhiêu sự kiện mỗi giây?** Chưa đo được vì luồng đang phát lại từ tệp; đây là việc của đề xuất S2.
+**Hệ thống chịu được bao nhiêu sự kiện mỗi giây?** Chưa có số đo trên cụm; code đo đã sẵn (đề xuất S2), chờ chạy trên máy đủ RAM.
+
+**Vì sao dùng trung vị mà lại ra nhiều cảnh báo hơn trung bình?** Vận tốc chuyến taxi lệch phải: vài chuyến rất nhanh kéo trung bình lên, che mất kẹt xe. Ngưỡng được tính từ phân vị vận tốc của từng chuyến, nên so trung vị của cửa sổ với ngưỡng mới là so cùng loại đại lượng.

@@ -11,7 +11,8 @@ import streamlit as st
 
 from ui_components import (
     ASPHALT, CURB, FLOW, AMBER, CRIMSON, SIGN, MUTED, BOROUGHS, SEVERITY_LABEL,
-    fmt_int, fmt_dec, note, style_chart,
+    DEVIATION_CLASSES, DEVIATION_COLORS,
+    fmt_int, fmt_dec, note, style_chart, deviation_class, style_deviation,
 )
 
 WEEKDAYS_VI = ["Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy", "Chủ nhật"]
@@ -98,7 +99,7 @@ def _render_sri_heatmap(hourly: pd.DataFrame):
         x=alt.X("hour_of_day:O", title="Giờ trong ngày", axis=alt.Axis(labelAngle=0)),
         y=alt.Y("borough:N", title=None, sort=BOROUGHS),
         color=alt.Color("speed_reduction_index_pct:Q", title="SRI (%)",
-                        scale=alt.Scale(range=["#F4F6F7", CRIMSON], interpolate="rgb")),
+                        scale=alt.Scale(range=["#F7F1EF"] + DEVIATION_COLORS[2:], interpolate="rgb")),
         tooltip=[alt.Tooltip("borough:N", title="Quận"), alt.Tooltip("hour_of_day:O", title="Giờ"),
                  alt.Tooltip("mean_speed_kmh:Q", title="Vận tốc TB (km/h)", format=".1f"),
                  alt.Tooltip("speed_reduction_index_pct:Q", title="SRI (%)", format=".1f"),
@@ -281,18 +282,27 @@ def _render_alert_timeline(alerts: pd.DataFrame):
     ).reset_index()
     peak = per.loc[per["congested"].idxmax()]
 
-    st.markdown(f"### Đỉnh điểm: {fmt_int(peak['congested'])} khu vực vượt ngưỡng cùng một cửa sổ")
-    st.caption("Mỗi điểm là một cửa sổ 5 phút. Vùng xám: số khu vực có chuyến trong cửa sổ. Vùng đỏ: số khu vực thấp hơn ngưỡng.")
-    long = per.melt("window", value_vars=["evaluated", "congested"], var_name="loai", value_name="so")
-    long["loai"] = long["loai"].map({"evaluated": "Khu vực có chuyến", "congested": "Khu vực thấp hơn ngưỡng"})
-    chart = alt.Chart(long).mark_area(opacity=0.85, interpolate="step-after").encode(
+    st.markdown(f"### Đỉnh điểm: {fmt_int(peak['congested'])} khu vực vượt ngưỡng cùng một cửa sổ, "
+                f"lúc {peak['window'].strftime('%H:%M')}")
+    st.caption("Mỗi cột là một cửa sổ 5 phút. Các khu vực có chuyến trong cửa sổ được xếp chồng theo mức chậm hơn "
+               "trung vị lịch sử, cùng thang màu với bản đồ. Xám: không chậm hơn đáng kể (dưới 10%).")
+
+    calm = "Không chậm hơn đáng kể"
+    slow = [c for c in DEVIATION_CLASSES if c[0] >= 10]
+    a["muc"] = a["speed_deficit_pct"].apply(lambda v: (deviation_class(v) or (calm,))[0])
+    a.loc[~a["muc"].isin([c[3] for c in slow]), "muc"] = calm
+    domain = [calm] + [c[3] for c in slow]
+    counts = a.groupby(["window", "muc"]).size().reset_index(name="so")
+    counts["thu_tu"] = counts["muc"].map({m: i for i, m in enumerate(domain)})
+    chart = alt.Chart(counts).mark_bar(size=11).encode(
         x=alt.X("window:T", title="Giờ phát lại", axis=alt.Axis(format="%H:%M")),
-        y=alt.Y("so:Q", title="Số khu vực", stack=None),
-        color=alt.Color("loai:N", title=None, scale=alt.Scale(domain=["Khu vực có chuyến", "Khu vực thấp hơn ngưỡng"],
-                                                              range=[CURB, CRIMSON])),
-        tooltip=[alt.Tooltip("window:T", title="Cửa sổ", format="%H:%M"), alt.Tooltip("loai:N", title=""),
+        y=alt.Y("so:Q", title="Số khu vực", stack="zero"),
+        color=alt.Color("muc:N", title=None, sort=domain,
+                        scale=alt.Scale(domain=domain, range=["#E3E8EA"] + [c[2] for c in slow])),
+        order=alt.Order("thu_tu:Q"),
+        tooltip=[alt.Tooltip("window:T", title="Cửa sổ", format="%H:%M"), alt.Tooltip("muc:N", title="Mức"),
                  alt.Tooltip("so:Q", title="Số khu vực")])
-    st.altair_chart(style_chart(chart, height=260), theme=None, width="stretch")
+    st.altair_chart(style_chart(chart, height=280), theme=None, width="stretch")
 
 
 def _render_alert_feed(alerts: pd.DataFrame):
@@ -314,14 +324,13 @@ def _render_alert_feed(alerts: pd.DataFrame):
         "Số chuyến": c["active_trip_count"],
         "Vận tốc": c["current_speed_kmh"],
         "Ngưỡng": c["congestion_threshold_kmh"],
-        "Hụt": c["speed_deficit_pct"],
-        "Mức": c["severity"].map(SEVERITY_LABEL),
+        "Lệch": c["speed_deficit_pct"],
     })
     st.dataframe(
-        tbl, hide_index=True, width="stretch", height=380,
+        style_deviation(tbl, "Lệch"), hide_index=True, width="stretch", height=380,
         column_config={
             "Vận tốc": st.column_config.NumberColumn(format="%.1f km/h"),
             "Ngưỡng": st.column_config.NumberColumn(format="%.1f km/h"),
-            "Hụt": st.column_config.ProgressColumn(format="%.0f%%", min_value=0, max_value=100),
+            "Lệch": st.column_config.NumberColumn(help="Chậm hơn trung vị lịch sử cùng khung giờ"),
         },
     )

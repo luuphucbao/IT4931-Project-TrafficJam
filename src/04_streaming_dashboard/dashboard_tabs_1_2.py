@@ -13,17 +13,10 @@ import pydeck as pdk
 import streamlit as st
 
 from ui_components import (
-    ASPHALT, CURB, FLOW, AMBER, CRIMSON, SIGN, MUTED, SEVERITY_LABEL, BOROUGHS,
-    fmt_int, fmt_dec, note, legend, style_chart, check_services, list_report_files,
+    ASPHALT, CURB, CRIMSON, MUTED, BOROUGHS, DEVIATION_LABELS, DEVIATION_COLORS,
+    fmt_int, fmt_dec, note, style_chart, check_services, list_report_files,
+    deviation_class, hex_rgba, style_deviation, legend_deviation,
 )
-
-FILL = {
-    "CRITICAL": [179, 18, 62, 205],
-    "WARNING": [224, 138, 30, 205],
-    "NORMAL": [124, 152, 171, 150],
-    "NO_STREAM": [221, 227, 230, 140],
-}
-
 
 # ===========================================================================
 # TAB: HỆ THỐNG
@@ -80,10 +73,16 @@ def render_tab1_infrastructure_3v(data: Dict[str, Any]):
 # ===========================================================================
 # TAB: BẢN ĐỒ ĐIỂM NGHẼN
 # ===========================================================================
-def _zone_state(r) -> str:
-    if r["realtime_trip_count"] <= 0:
-        return "NO_STREAM"
-    return r["active_severity"] if r["active_severity"] in FILL else "NORMAL"
+def add_deviation(zones: pd.DataFrame) -> pd.DataFrame:
+    """Mức lệch vận tốc hiện tại so với trung vị lịch sử cùng khung giờ (%). Không có luồng thì để trống."""
+    z = zones.copy()
+    has = z["realtime_trip_count"] > 0
+    z["deviation_pct"] = ((z["baseline_median_speed_kmh"] - z["current_speed_kmh"])
+                          / z["baseline_median_speed_kmh"] * 100).where(has)
+    cls = z["deviation_pct"].apply(deviation_class)
+    z["deviation_label"] = cls.apply(lambda c: c[0] if c else "Chưa có dữ liệu luồng")
+    z["deviation_color"] = cls.apply(lambda c: c[1] if c else None)
+    return z
 
 
 def _build_zone_geojson(geojson: Dict[str, Any], zones: pd.DataFrame, only_congested: bool) -> Dict[str, Any]:
@@ -97,25 +96,35 @@ def _build_zone_geojson(geojson: Dict[str, Any], zones: pd.DataFrame, only_conge
         if loc not in by_id.index:
             continue
         r = by_id.loc[loc]
-        state = _zone_state(r)
-        if only_congested and state not in ("CRITICAL", "WARNING"):
+        congested = bool(r["is_congested"])
+        if only_congested and not congested:
             continue
+        color = r["deviation_color"]
+        if color is None:
+            line1 = "Chưa có dữ liệu luồng"
+            line2 = f"Ngưỡng kẹt xe {fmt_dec(r['congestion_threshold_kmh'])} km/h"
+        else:
+            dev = r["deviation_pct"]
+            line1 = (f"{r['deviation_label']}: {'chậm' if dev >= 0 else 'nhanh'} hơn {fmt_dec(abs(dev), 0)}%"
+                     + (", thấp hơn ngưỡng" if congested else ""))
+            line2 = (f"Vận tốc hiện tại {fmt_dec(r['current_speed_kmh'])} km/h, "
+                     f"ngưỡng {fmt_dec(r['congestion_threshold_kmh'])} km/h")
         g = copy.copy(f)
-        has_stream = state != "NO_STREAM"
         g["properties"] = {
             "title": f"{r['zone_name']}, {r['borough']}",
-            "line1": ("Trạng thái: " + SEVERITY_LABEL.get(state, "")) if has_stream else "Chưa có dữ liệu luồng",
-            "line2": (f"Vận tốc hiện tại {fmt_dec(r['current_speed_kmh'])} km/h, ngưỡng {fmt_dec(r['congestion_threshold_kmh'])} km/h"
-                      if has_stream else f"Ngưỡng kẹt xe {fmt_dec(r['congestion_threshold_kmh'])} km/h"),
+            "line1": line1,
+            "line2": line2,
             "line3": f"Trung vị lịch sử {fmt_dec(r['baseline_median_speed_kmh'])} km/h, {fmt_int(r['historical_total_trips'])} chuyến năm 2024",
-            "fill": FILL[state],
+            "fill": hex_rgba(color, 215) if color else [0, 0, 0, 0],
+            "line": [255, 255, 255, 230] if color else hex_rgba(MUTED, 110),
+            "congested": congested,
         }
         features.append(g)
     return {"type": "FeatureCollection", "features": features}
 
 
 def render_tab2_geospatial_heatmap(data: Dict[str, Any]):
-    """Bản đồ 263 khu vực tô theo trạng thái so với ngưỡng, kèm danh sách khu vực kẹt nặng nhất."""
+    """Bản đồ 263 khu vực tô theo mức lệch vận tốc so với lịch sử, kèm phân bố và danh sách khu vực kẹt."""
     unified = data.get("unified_serving", pd.DataFrame())
     clusters = data.get("geohash_clusters", pd.DataFrame())
     geojson = data.get("zone_geojson", {})
@@ -131,26 +140,32 @@ def render_tab2_geospatial_heatmap(data: Dict[str, Any]):
     with c3:
         show_crashes = st.toggle("Phủ mật độ tai nạn NYPD", value=False, key="map_crash")
 
-    zones = unified if borough == "Toàn thành phố" else unified[unified["borough"] == borough]
-    congested = zones[zones["is_congested"]].sort_values("max_speed_deficit_pct", ascending=False)
+    zones = add_deviation(unified if borough == "Toàn thành phố" else unified[unified["borough"] == borough])
+    congested = zones[zones["is_congested"]].sort_values("deviation_pct", ascending=False)
 
     map_col, list_col = st.columns([1.9, 1], gap="large")
 
     with map_col:
         layers = []
         if geojson:
+            fc = _build_zone_geojson(geojson, zones, only_congested)
             layers.append(pdk.Layer(
-                "GeoJsonLayer",
-                data=_build_zone_geojson(geojson, zones, only_congested),
-                get_fill_color="properties.fill",
-                get_line_color=[255, 255, 255, 220],
+                "GeoJsonLayer", data=fc,
+                get_fill_color="properties.fill", get_line_color="properties.line",
                 line_width_min_pixels=0.6,
                 stroked=True, filled=True, pickable=True, auto_highlight=True,
-                highlight_color=[246, 185, 15, 160],
+                highlight_color=[246, 185, 15, 150],
+            ))
+            # Viền đậm cho khu vực thấp hơn ngưỡng: lớp riêng vì độ dày viền theo từng feature làm deck.gl lỗi
+            jam = {"type": "FeatureCollection",
+                   "features": [f for f in fc["features"] if f["properties"]["congested"]]}
+            layers.append(pdk.Layer(
+                "GeoJsonLayer", data=jam, filled=False, stroked=True,
+                get_line_color=hex_rgba(ASPHALT, 235), line_width_min_pixels=1.5, pickable=False,
             ))
         else:
             pts = zones.copy()
-            pts["fill"] = [FILL[_zone_state(r)] for _, r in pts.iterrows()]
+            pts["fill"] = pts["deviation_color"].apply(lambda c: hex_rgba(c, 215) if c else hex_rgba(CURB, 120))
             layers.append(pdk.Layer("ScatterplotLayer", data=pts, get_position=["centroid_lon", "centroid_lat"],
                                     get_fill_color="fill", get_radius=300, pickable=True))
 
@@ -164,8 +179,8 @@ def render_tab2_geospatial_heatmap(data: Dict[str, Any]):
             cr["line2"] = cr["total_injured"].apply(lambda v: f"{fmt_int(v)} người bị thương")
             cr["line3"] = cr["total_killed"].apply(lambda v: f"{fmt_int(v)} người tử vong")
             layers.append(pdk.Layer("ScatterplotLayer", data=cr, get_position=["grid_lon", "grid_lat"],
-                                    get_radius="radius", get_fill_color=[30, 43, 51, 70],
-                                    get_line_color=[30, 43, 51, 140], stroked=True, line_width_min_pixels=0.5,
+                                    get_radius="radius", get_fill_color=[30, 43, 51, 60],
+                                    get_line_color=[30, 43, 51, 150], stroked=True, line_width_min_pixels=0.5,
                                     pickable=True))
 
         if borough == "Toàn thành phố":
@@ -182,33 +197,43 @@ def render_tab2_geospatial_heatmap(data: Dict[str, Any]):
             ),
             height=560,
         )
-        legend([
-            (CRIMSON, "Nghiêm trọng: thấp hơn ngưỡng của chính khu vực đó"),
-            (AMBER, "Cảnh báo"),
-            (FLOW, "Bình thường"),
-            (CURB, "Chưa có dữ liệu luồng"),
-        ])
+        legend_deviation()
 
     with list_col:
+        _render_deviation_distribution(zones)
         st.markdown(f"### {fmt_int(len(congested))} khu vực đang kẹt")
-        st.caption("Xếp theo mức vận tốc hụt so với trung vị lịch sử cùng khung giờ.")
+        st.caption("Thấp hơn ngưỡng IQR của chính khu vực đó. Cột Lệch: chậm hơn trung vị lịch sử cùng khung giờ.")
         if congested.empty:
             st.success("Không khu vực nào trong phạm vi đang chọn thấp hơn ngưỡng.")
         else:
-            view_tbl = congested[["zone_name", "current_speed_kmh", "congestion_threshold_kmh",
-                                  "max_speed_deficit_pct"]].head(15)
-            st.dataframe(
-                view_tbl, hide_index=True, width="stretch", height=480,
-                column_config={
-                    "zone_name": st.column_config.TextColumn("Khu vực", width="medium"),
-                    "current_speed_kmh": st.column_config.NumberColumn("Hiện tại", format="%.1f", help="km/h"),
-                    "congestion_threshold_kmh": st.column_config.NumberColumn("Ngưỡng", format="%.1f", help="km/h"),
-                    "max_speed_deficit_pct": st.column_config.ProgressColumn(
-                        "Hụt", format="%.0f%%", min_value=0, max_value=100),
-                },
-            )
+            tbl = pd.DataFrame({
+                "Khu vực": congested["zone_name"],
+                "Hiện tại": congested["current_speed_kmh"].round(1),
+                "Ngưỡng": congested["congestion_threshold_kmh"].round(1),
+                "Lệch": congested["deviation_pct"],
+            }).head(15)
+            st.dataframe(style_deviation(tbl, "Lệch"), hide_index=True, width="stretch", height=330,
+                         column_config={"Hiện tại": st.column_config.NumberColumn(help="km/h", format="%.1f"),
+                                        "Ngưỡng": st.column_config.NumberColumn(help="km/h", format="%.1f")})
 
     _render_od_corridors(data.get("od_corridors", pd.DataFrame()), borough)
+
+
+def _render_deviation_distribution(zones: pd.DataFrame):
+    has = zones[zones["deviation_color"].notna()]
+    if has.empty:
+        return
+    counts = has["deviation_label"].value_counts().reindex(DEVIATION_LABELS, fill_value=0).reset_index()
+    counts.columns = ["Mức", "Số khu vực"]
+    slower = int(has["deviation_pct"].ge(25).sum())
+    st.markdown(f"**{fmt_int(slower)}/{fmt_int(len(has))} khu vực có luồng đang chậm hơn thường lệ từ 25% trở lên**")
+    chart = alt.Chart(counts).mark_bar(cornerRadiusEnd=2).encode(
+        y=alt.Y("Mức:N", sort=DEVIATION_LABELS, title=None, axis=alt.Axis(labelLimit=200)),
+        x=alt.X("Số khu vực:Q", title=None, axis=alt.Axis(tickMinStep=1)),
+        color=alt.Color("Mức:N", scale=alt.Scale(domain=DEVIATION_LABELS, range=DEVIATION_COLORS), legend=None),
+        tooltip=["Mức:N", "Số khu vực:Q"],
+    )
+    st.altair_chart(style_chart(chart, height=165), theme=None, width="stretch")
 
 
 def _render_od_corridors(od: pd.DataFrame, borough: str):
@@ -232,7 +257,7 @@ def _render_od_corridors(od: pd.DataFrame, borough: str):
         x=alt.X("trip_count:Q", title="Số chuyến",
                 axis=alt.Axis(labelExpr="replace(format(datum.value, ',.0f'), /,/g, '.')")),
         color=alt.Color("avg_speed_kmh:Q", title="Vận tốc TB (km/h)",
-                        scale=alt.Scale(range=[CRIMSON, "#E7C3CD"], interpolate="rgb")),
+                        scale=alt.Scale(range=[DEVIATION_COLORS[-1], DEVIATION_COLORS[2]], interpolate="rgb")),
         tooltip=[alt.Tooltip("tuyen:N", title="Tuyến"), alt.Tooltip("trip_count:Q", title="Số chuyến", format=",.0f"),
                  alt.Tooltip("avg_speed_kmh:Q", title="Vận tốc TB (km/h)", format=".1f"),
                  alt.Tooltip("avg_duration_min:Q", title="Thời gian TB (phút)", format=".1f")],

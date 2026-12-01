@@ -31,6 +31,59 @@ AMBER = "#E08A1E"     # cảnh báo
 CRIMSON = "#B3123E"   # nghiêm trọng
 
 SEVERITY_LABEL = {"CRITICAL": "Nghiêm trọng", "WARNING": "Cảnh báo", "NORMAL": "Bình thường"}
+
+# Thang lệch vận tốc so với trung vị lịch sử cùng khung giờ, tính bằng %.
+# Dương = chậm hơn thường lệ. Phần chậm dùng 4 sắc độ đỏ tăng dần, phần nhanh dùng một màu xanh nhạt.
+DEVIATION_CLASSES = [
+    (float("-inf"), -10.0, "#9DB8CB", "Nhanh hơn thường lệ"),
+    (-10.0, 10.0, "#EFE6E3", "Như thường lệ (±10%)"),
+    (10.0, 25.0, "#F2B1B4", "Chậm hơn 10–25%"),
+    (25.0, 40.0, "#E0727C", "Chậm hơn 25–40%"),
+    (40.0, 60.0, "#B92D45", "Chậm hơn 40–60%"),
+    (60.0, float("inf"), "#76092A", "Chậm hơn trên 60%"),
+]
+DEVIATION_LABELS = [c[3] for c in DEVIATION_CLASSES]
+DEVIATION_COLORS = [c[2] for c in DEVIATION_CLASSES]
+
+
+def deviation_class(v):
+    """Trả về (nhãn, màu hex) cho một mức lệch; None nếu không có dữ liệu."""
+    if v is None or pd.isna(v):
+        return None
+    for lo, hi, color, label in DEVIATION_CLASSES:
+        if lo <= v < hi:
+            return label, color
+    return DEVIATION_CLASSES[-1][3], DEVIATION_CLASSES[-1][2]
+
+
+def hex_rgba(hex_color: str, alpha: int = 255) -> list:
+    h = hex_color.lstrip("#")
+    return [int(h[i:i + 2], 16) for i in (0, 2, 4)] + [alpha]
+
+
+def text_on(hex_color: str) -> str:
+    r, g, b = hex_rgba(hex_color)[:3]
+    return "#FFFFFF" if (0.299 * r + 0.587 * g + 0.114 * b) < 140 else ASPHALT
+
+
+def style_deviation(df: pd.DataFrame, column: str):
+    """Tô nền ô theo thang lệch (dùng cho st.dataframe qua pandas Styler)."""
+    def css(v):
+        c = deviation_class(v)
+        return "" if c is None else f"background-color: {c[1]}; color: {text_on(c[1])}"
+    return df.style.map(css, subset=[column]).format({column: "{:+.0f}%"})
+
+
+def legend_deviation():
+    items = "".join(
+        f'<span><span class="tj-swatch" style="background:{c}"></span>{t}</span>'
+        for c, t in zip(DEVIATION_COLORS, DEVIATION_LABELS)
+    )
+    extra = (f'<span><span class="tj-swatch" style="background:transparent;border:1px solid {MUTED}"></span>'
+             f'Chưa có dữ liệu luồng</span>'
+             f'<span><span class="tj-swatch" style="background:transparent;border:2.5px solid {ASPHALT}"></span>'
+             f'Viền đậm: thấp hơn ngưỡng IQR, đang kẹt</span>')
+    st.markdown(f'<div class="tj-legend">{items}{extra}</div>', unsafe_allow_html=True)
 BOROUGHS = ["Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island", "EWR"]
 
 

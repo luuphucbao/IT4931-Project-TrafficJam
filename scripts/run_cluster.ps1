@@ -7,7 +7,7 @@ Hỗ trợ 4 cấu hình khởi động phân tầng (Phased Startup Profiles) b
   - storage   (~2.5 GB RAM): namenode, datanode1, datanode2
   - batch     (~6.5 GB RAM): hdfs, spark master + 2 workers, mongodb, elasticsearch, postgres
   - streaming (~5.0 GB RAM): zookeeper, kafka, kafka-init, kafka-ui, spark, elasticsearch, postgres
-  - full      (~11.5 GB RAM): Khởi động toàn bộ 12 containers theo 2 giai đoạn an toàn
+  - full      (~11.5 GB RAM): Khởi động toàn bộ 15 services (14 container nền + kafka-init) theo 2 giai đoạn an toàn
 ==============================================================================
 #>
 
@@ -28,7 +28,7 @@ if ($Help) {
     Write-Host "  - storage   : Chỉ bật HDFS (namenode, datanode1, datanode2) ~2.5 GB RAM phục vụ nạp HDFS & benchmark I/O"
     Write-Host "  - batch     : Bật HDFS + Spark Cluster + NoSQL/Elasticsearch ~6.5 GB RAM phục vụ Trụ cột 2 & 3"
     Write-Host "  - streaming : Bật Kafka Broker + UI + Spark + Elasticsearch ~5.0 GB RAM phục vụ Trụ cột 4"
-    Write-Host "  - full      : Khởi động toàn bộ 12 containers phân tầng chống sốc RAM (Mặc định)"
+    Write-Host "  - full      : Khởi động toàn bộ 15 services (14 container nền + kafka-init) chống sốc RAM (Mặc định)"
     exit 0
 }
 

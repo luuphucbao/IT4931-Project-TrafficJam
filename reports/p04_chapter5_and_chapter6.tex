@@ -33,11 +33,11 @@ Nếu không có cơ chế giới hạn, Spark sẽ phải duy trì trạng thá
 Trong đề tài, ngưỡng trễ mạng được cấu hình nghiêm ngặt ở mức $\Delta_{\text{watermark}} = 10\text{ phút}$ (\texttt{.withWatermark("event\_time", "10 minutes")}).
 
 \subsection{Cơ chế Phân loại Gói tin Thực nghiệm}
-Dưới kịch bản Kafka Producer tiêm chủ động $8\%$ gói tin bị trễ ngẫu nhiên từ 2 đến 14 phút, động cơ Watermarking phân tách dữ liệu thành 3 nhóm rõ rệt:
+Dưới kịch bản Kafka Producer tiêm chủ động $8\%$ gói tin bị trễ ngẫu nhiên từ 2 đến 12 phút (trong tổng $10,000$ thông điệp thô, thu về $9,606$ bản ghi hợp lệ sau bộ lọc vật lý $60 \le \Delta t \le 18,000\text{s}$ và $0.5 \le v \le 150\text{ km/h}$), động cơ Watermarking phân tách dữ liệu thành 3 nhóm rõ rệt:
 \begin{enumerate}
-    \item \textbf{Gói tin Đúng hạn (On-Time Events, $9,031$ bản ghi, $95.1\%$):} $\text{event\_time}$ trùng khớp với thời điểm phát luồng, được cập nhật ngay vào cửa sổ trượt hiện hành.
-    \item \textbf{Gói tin Trễ Hợp lệ (Accepted Late Events, $469$ bản ghi):} Có độ trễ từ 2 đến 10 phút nhưng vẫn thỏa mãn $\text{event\_time} \ge T_{\text{watermark}}$. Spark duy trì trạng thái cửa sổ trong RAM để gom bổ sung và tái tính toán kết quả chính xác, đạt tỷ lệ cứu sống dữ liệu trễ lên tới **$63.55\%$**.
-    \item \textbf{Gói tin Trễ Quá Hạn (Evicted Too-Late Events, $269$ bản ghi):} Có độ trễ $> 10\text{ phút}$ ($\text{event\_time} < T_{\text{watermark}}$). Spark tự động loại bỏ các gói tin này và giải phóng toàn bộ vùng nhớ trạng thái cũ của cửa sổ khỏi RAM, đảm bảo an toàn tuyệt đối cho bộ nhớ Executor.
+    \item \textbf{Gói tin Đúng hạn (On-Time Events, $9,031$ bản ghi, $94.0\%$ số sự kiện hợp lệ):} $\text{event\_time}$ trùng khớp với thời điểm phát luồng, được cập nhật ngay vào cửa sổ trượt hiện hành.
+    \item \textbf{Gói tin Trễ Hợp lệ (Accepted Late Events, $575$ bản ghi):} Có độ trễ từ 2 đến 10 phút nhưng vẫn thỏa mãn $\text{event\_time} \ge T_{\text{watermark}}$. Spark duy trì trạng thái cửa sổ trong RAM để gom bổ sung và tái tính toán kết quả chính xác, đạt tỷ lệ cứu sống dữ liệu trễ lên tới \textbf{$77.91\%$}.
+    \item \textbf{Gói tin Trễ Quá Hạn (Evicted Too-Late Events, $163$ bản ghi):} Có độ trễ $> 10\text{ phút}$ ($\text{event\_time} < T_{\text{watermark}}$). Spark tự động loại bỏ các gói tin này và giải phóng toàn bộ vùng nhớ trạng thái cũ của cửa sổ khỏi RAM, đảm bảo an toàn tuyệt đối cho bộ nhớ Executor.
 \end{enumerate}
 
 \begin{figure}[htbp]
@@ -64,7 +64,7 @@ Nhờ cơ chế *Hierarchical Fallback Imputation* của Trụ cột 3, ma trậ
 \subsection{Phân tầng Cảnh báo và Điểm nóng Đêm Giao Thừa (New Year's Eve Peak)}
 Mức độ nghiêm trọng của sự kiện được phân tầng tự động:
 \begin{itemize}
-    \item \textbf{Cảnh báo Đỏ (CRITICAL):} Vận tốc tức thời rơi xuống dưới ngưỡng ngoại lai Tukey $v < Q_1 - 1.5\times\text{IQR}$ hoặc sụt giảm $\ge 35\%$ so với trung vị lịch sử $Q_2$. Đêm Giao thừa ghi nhận $583$ phân nhóm rơi vào trạng thái này, tập trung tại các khu vực huyết mạch Manhattan như Times Square, Garment District ($3.7\text{ km/h}$, giảm $78.1\%$), Upper East Side ($4.7\text{ km/h}$, giảm $77.9\%$) và Clinton West.
+    \item \textbf{Cảnh báo Đỏ (CRITICAL):} Vận tốc tức thời rơi xuống dưới ngưỡng ngoại lai Tukey $v < \max(3.0, Q_1 - 1.5\times\text{IQR})$ hoặc sụt giảm $\ge 35\%$ so với trung vị lịch sử $Q_2$. Đêm Giao thừa ghi nhận $589$ phân nhóm CRITICAL (và $1$ cảnh báo WARNING, tổng $590$ cửa sổ ùn tắc trên $4,569$ cửa sổ), tập trung tại các khu vực huyết mạch Manhattan như Garment District ($3.71\text{ km/h}$, giảm $78.1\%$), Upper East Side South ($4.65\text{ km/h}$, giảm $77.9\%$), Central Park ($5.54\text{ km/h}$, giảm $73.3\%$) và East Chelsea ($4.85\text{ km/h}$, giảm $72.3\%$).
     \item \textbf{Cảnh báo Vàng (WARNING):} Vận tốc nằm trong khoảng $[Q_1 - 1.5\times\text{IQR}, Q_1 - 0.5\times\text{IQR})$.
     \item \textbf{Thông thoáng (NORMAL):} Vận tốc duy trì trên ngưỡng động $Q_1 - 0.5\times\text{IQR}$.
 \end{itemize}
@@ -103,7 +103,7 @@ Bảng nhìn hợp nhất \texttt{p04\_unified\_zone\_serving\_view.parquet} bao
 \section{Động Cơ Gom Cụm Lưới Địa Lý (Server-Side Geohash Grid Aggregation)}
 Việc hiển thị bản đồ nhiệt từ $2,161,034$ điểm tọa độ GPS va chạm giao thông NYPD là một thách thức lớn đối với hiệu năng trình duyệt. Nếu tải trực tiếp dữ liệu thô, khối lượng JSON vượt quá $150\text{ MB}$, khiến máy khách bị tràn RAM và treo giao diện.  
 Đề tài áp dụng giải thuật \textbf{Server-side Geohash Grid Aggregation}: toàn bộ $2.16$ triệu điểm GPS được tổng hợp tại server thành các ô lưới băm không gian $\sim 1.1\text{ km} \times 1.1\text{ km}$ ($0.01^\circ$).  
-Kết quả rút gọn dữ liệu từ $2,161,034$ điểm xuống còn đúng **$974$ ô lưới đại diện**, giảm tải hơn $99.9\%$ băng thông và đưa thời gian truy vấn phục vụ bản đồ nhiệt xuống còn **$5.09\text{ ms}$ (đáp ứng xuất sắc cam kết SLA $< 100\text{ ms}$)**.
+Kết quả rút gọn dữ liệu từ $1,915,979$ tọa độ GPS NYPD hợp lệ (trong $2,161,034$ vụ va chạm gốc) xuống còn đúng \textbf{$974$ ô lưới đại diện}, giảm tải hơn $99.9\%$ băng thông và đưa thời gian truy vấn tầng phục vụ cache cục bộ xuống còn \textbf{$11.05\text{ ms}$} (nhanh hơn $9.4\times$ so với quét GPS thô $103.68\text{ ms}$, \textbf{đáp ứng xuất sắc cam kết SLA $< 100\text{ ms}$}; truy vấn server \texttt{geohash\_grid} trên Elasticsearch live đạt $< 25\text{ ms}$).
 
 \begin{figure}[htbp]
     \centering
@@ -113,11 +113,11 @@ Kết quả rút gọn dữ liệu từ $2,161,034$ điểm xuống còn đúng 
 \end{figure}
 
 \section{Quy Chuẩn Thiết Kế Giao Diện Bảng Điều Khiển Streamlit Dashboard}
-Tuân thủ nghiêm ngặt quy chuẩn công nghiệp tại Mục 5 của Kế hoạch BTL, ứng dụng Web Dashboard (\texttt{app.py}) được xây dựng bằng **Streamlit** với bố cục trực quan:
+Tuân thủ nghiêm ngặt quy chuẩn công nghiệp tại Mục 5 của Kế hoạch BTL, ứng dụng Web Dashboard (\texttt{app.py}) được xây dựng bằng \textbf{Streamlit} với bố cục trực quan:
 \begin{itemize}
-    \item \textbf{Thanh Banner KPI Đầu Trang (Visual Hierarchy):} Trưng bày 6 chỉ số trọng yếu: Quy mô dữ liệu (84.52M dòng / 4.88 GB), Hệ số nén HDFS ($6.41\times$), Thông lượng sự kiện Kafka, Số điểm nóng kẹt xe cảnh báo (64/263 vùng), Độ trễ phục vụ ($5.1\text{ ms}$), và Tác động suy giảm vận tốc do mưa lớn ($-5.92\%$).
-    \item \textbf{Tab 1 -- Bức tranh Hạ tầng 3V \& Kiến trúc Lambda:} Trực quan hóa luồng dữ liệu 3 tầng, bảng trạng thái 10 container cụm Docker, phân bổ 53 khối HDFS trên DataNode và biểu đồ xu hướng chuỗi thời gian 366 ngày với đường Moving Average 7 ngày (`MA_7`) và 28 ngày (`MA_28`).
-    \item \textbf{Tab 2 -- Bản Đồ Nhiệt 2D Đa Tầng Tinh Gọn:} Bản đồ 2D phẳng (pitch=0) kết hợp giữa lớp phân vùng 263 đa giác TLC (tô màu Xanh $> 35\text{ km/h}$, Vàng $20 \div 35\text{ km/h}$, Đỏ $< 20\text{ km/h}$ hoặc vượt ngưỡng IQR) và lớp lưới Geohash Grid tai nạn NYPD.
+    \item \textbf{Thanh Banner KPI Đầu Trang (Visual Hierarchy):} Trưng bày 6 chỉ số trọng yếu: Quy mô dữ liệu (84.52M dòng / 4.86 GiB), Hệ số nén HDFS ($6.41\times$), Thông lượng sự kiện Kafka, Số điểm nóng kẹt xe cảnh báo ($67/263$ vùng CRITICAL), Độ trễ phục vụ ($11.05\text{ ms}$ cache / SLA $< 100\text{ ms}$), và Tác động suy giảm vận tốc do mưa lớn ($-5.92\%$).
+    \item \textbf{Tab 1 -- Bức tranh Hạ tầng 3V \& Kiến trúc Lambda:} Trực quan hóa luồng dữ liệu 3 tầng, bảng trạng thái $15$ dịch vụ cụm Docker ($14$ container nền + \texttt{kafka-init}), phân bổ $53$ khối logic ($106$ vật lý) HDFS trên DataNode và biểu đồ xu hướng chuỗi thời gian $366$ ngày với đường Moving Average 7 ngày (\texttt{MA\_7}) và 28 ngày (\texttt{MA\_28}).
+    \item \textbf{Tab 2 -- Bản Đồ Nhiệt 2D Đa Tầng Tinh Gọn:} Bản đồ 2D phẳng (pitch=0) kết hợp giữa lớp phân vùng 263 đa giác TLC (tô màu Đỏ $< 15\text{ km/h}$ hoặc vượt ngưỡng IQR, Vàng $15 \div 25\text{ km/h}$, Xanh $\ge 25\text{ km/h}$) và lớp lưới Geohash Grid tai nạn NYPD ($974$ cụm).
     \item \textbf{Tab 3 -- Giám Sát Điểm Nóng Ùn Tắc IQR \& Tương Quan Đa Nguồn:} Tra cứu tức thì dải phân vị $P_{10}, Q_1, Q_2, Q_3, P_{90}$ cho bất kỳ ô nào trong $6,312$ phân nhóm; đối sánh chỉ số suy giảm vận tốc SRI (Manhattan giảm đỉnh $53.21\%$) và kiểm định tác động của mưa lớn lên tần suất tai nạn ($+21.2\%$).
     \item \textbf{Tab 4 -- Giám Sát Luồng Sự Kiện Thời Gian Thực (Live Stream):} Bảng điều khiển mô phỏng phát luồng, theo dõi tiến trình Event-Time Watermarking và bảng cập nhật tự động các cảnh báo kẹt xe tức thời từ Elasticsearch.
 \end{itemize}
@@ -131,7 +131,7 @@ Tuân thủ nghiêm ngặt quy chuẩn công nghiệp tại Mục 5 của Kế h
 
 \section{Tổng Kết Đóng Góp Kỹ Thuật Trụ Cột 4}
 Phân hệ Trụ cột 4 đã hoàn thành xuất sắc toàn bộ các mục tiêu kỹ thuật được giao:
-1. Vận hành ổn định pipeline Spark Structured Streaming với cơ chế Event-Time Watermarking 10 phút, cứu sống thành công $469$ gói tin trễ mạng 4G và dọn dẹp bộ nhớ RAM ngăn ngừa triệt để lỗi OOM.
-2. Thực thi Broadcast Join với ma trận 6,312 ngưỡng động IQR, nhận diện chính xác các điểm nghẽn nghiêm trọng đêm Giao thừa quanh Times Square và đồng bộ lũy đẳng sang Elasticsearch Sink.
-3. Thiết lập tầng phục vụ Lambda Serving Layer với độ trễ phản hồi $< 10\text{ ms}$, kết hợp công nghệ Geohash Grid Aggregation giải quyết bài toán hiển thị 2.16 triệu điểm GPS trên bản đồ nhiệt 2D.
+1. Vận hành ổn định pipeline Spark Structured Streaming với cơ chế Event-Time Watermarking 10 phút, cứu sống thành công $575$ gói tin trễ mạng 4G ($77.91\%$) và dọn dẹp bộ nhớ RAM ngăn ngừa triệt để lỗi OOM.
+2. Thực thi Broadcast Join với ma trận 6,312 ngưỡng động IQR, nhận diện chính xác $590$ cửa sổ ùn tắc đêm Giao thừa quanh Garment District / Upper East Side South và đồng bộ lũy đẳng sang Elasticsearch Sink.
+3. Thiết lập tầng phục vụ Lambda Serving Layer với độ trễ phản hồi cache cục bộ $11.05\text{ ms}$ (đạt SLA $< 100\text{ ms}$), kết hợp công nghệ Geohash Grid Aggregation rút gọn $1,915,979$ điểm GPS NYPD hợp lệ thành $974$ ô lưới trên bản đồ nhiệt 2D.
 4. Đóng gói hoàn chỉnh ứng dụng Web Dashboard đa trang chuyên nghiệp bằng Streamlit, sẵn sàng điều phối kịch bản Demo trực tiếp bảo vệ trước hội đồng.

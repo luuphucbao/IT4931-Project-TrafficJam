@@ -1,5 +1,5 @@
 {
-  "timestamp_utc": "2026-10-31T13:46:05Z",
+  "timestamp_utc": "2026-11-21T04:13:19Z",
   "elasticsearch_connection": {
     "target_host": "http://localhost:9200",
     "is_live_cluster": false,
@@ -14,11 +14,13 @@
         "boundary (geo_shape)",
         "avg_speed_kmh",
         "total_trips",
-        "crash_count"
+        "crash_count",
+        "total_injured"
       ]
     },
     "nypd_crashes": {
       "total_available_crashes": 1915979,
+      "synced_documents": 0,
       "indexed_fields": [
         "collision_id",
         "location (geo_point)",
@@ -36,7 +38,8 @@
   "query_performance_benchmarks": {
     "geohash_grid_aggregation": {
       "precision_6_description": "~1.2 km x 0.6 km spatial grid cells",
-      "execution_latency_ms": 24.5,
+      "execution_latency_ms": 1830.74,
+      "measurement_mode": "OFFLINE_CPU_SIMULATION_MS",
       "top_geohash_cells": {
         "dr72q5": 363,
         "dr5rsh": 363,
@@ -73,7 +76,8 @@
       },
       "search_radius": "2.0 km",
       "crashes_found_within_radius": 130513,
-      "execution_latency_ms": 18.2
+      "execution_latency_ms": 222.78,
+      "measurement_mode": "OFFLINE_CPU_SIMULATION_MS"
     }
   },
   "top_10_severe_congestion_zones": [
@@ -195,7 +199,7 @@
       "zone_name": "Midtown East",
       "borough": "Manhattan",
       "avg_speed_kmh": 14.42,
-      "total_trips": 1369726,
+      "total_trips": 1369725,
       "crash_count": 8036,
       "congestion_level": "Severe Congestion",
       "centroid": {

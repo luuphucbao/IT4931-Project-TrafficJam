@@ -114,9 +114,10 @@ def extract_zone_centroids_and_boxes(raw_dir: str) -> List[Dict[str, Any]]:
         service_zone = lookup_info.get("service_zone") or str(props.get("service_zone", "Standard"))
 
         record = {
+            "polygon_id": obj_id,
             "object_id": obj_id,
-            "location_id": obj_id,  # Chuẩn hóa theo 263 ID vùng
-            "raw_location_id": loc_id,
+            "location_id": obj_id,  # Chuẩn hóa khóa duy nhất 1..263 theo polygon objectid
+            "tlc_location_id": loc_id,  # Giá trị properties.location_id gốc (260 giá trị duy nhất; 56/103 trùng đa giác)
             "borough": borough,
             "zone_name": zone_name,
             "service_zone": service_zone,
@@ -155,7 +156,6 @@ def convert_weather_timezone(raw_dir: str) -> List[Dict[str, Any]]:
     humidity = hourly.get("relative_humidity_2m", [])
     precip = hourly.get("precipitation", [])
     rain = hourly.get("rain", [])
-    snow = hourly.get("snowfall", [])
     wind = hourly.get("wind_speed_10m", [])
 
     ny_tz = ZoneInfo("America/New_York")
@@ -168,7 +168,6 @@ def convert_weather_timezone(raw_dir: str) -> List[Dict[str, Any]]:
 
         p_val = float(precip[i]) if i < len(precip) and precip[i] is not None else 0.0
         r_val = float(rain[i]) if i < len(rain) and rain[i] is not None else 0.0
-        s_val = float(snow[i]) if i < len(snow) and snow[i] is not None else 0.0
         t_val = float(temp[i]) if i < len(temp) and temp[i] is not None else 15.0
         h_val = float(humidity[i]) if i < len(humidity) and humidity[i] is not None else 65.0
         w_val = float(wind[i]) if i < len(wind) and wind[i] is not None else 10.0
@@ -183,11 +182,9 @@ def convert_weather_timezone(raw_dir: str) -> List[Dict[str, Any]]:
             "relative_humidity_pct": round(h_val, 1),
             "precipitation_mm": round(p_val, 2),
             "rain_mm": round(r_val, 2),
-            "snowfall_cm": round(s_val, 2),
             "wind_speed_kmh": round(w_val, 1),
             "is_heavy_rain": p_val > 5.0,
-            "is_rainy": p_val > 0.1,
-            "is_snowing": s_val > 0.0
+            "is_rainy": p_val > 0.1
         })
 
     return records
@@ -272,6 +269,8 @@ def main():
     for z in zones:
         compact_zones.append({
             "location_id": z["location_id"],
+            "polygon_id": z["polygon_id"],
+            "tlc_location_id": z["tlc_location_id"],
             "borough": z["borough"],
             "zone_name": z["zone_name"],
             "service_zone": z["service_zone"],

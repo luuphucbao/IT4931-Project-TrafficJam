@@ -27,13 +27,22 @@ import json
 import time
 import argparse
 from pathlib import Path
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 
 import pandas as pd
 import duckdb
 
 try:
+    from pyspark.sql import SparkSession
+    from pyspark.sql import functions as F
+    from pyspark import StorageLevel
+    HAS_PYSPARK = True
+except ImportError:
+    HAS_PYSPARK = False
+
+try:
     import psycopg2
+    from psycopg2.extras import execute_values
     HAS_PSYCOPG2 = True
 except ImportError:
     HAS_PSYCOPG2 = False
@@ -120,7 +129,6 @@ CREATE TABLE IF NOT EXISTS p03_weather_crash_correlation (
     precipitation_mm REAL,
     is_heavy_rain BOOLEAN,
     is_rainy BOOLEAN,
-    is_snowing BOOLEAN,
     crash_count INT DEFAULT 0,
     persons_injured INT DEFAULT 0,
     persons_killed INT DEFAULT 0,
@@ -130,98 +138,140 @@ CREATE TABLE IF NOT EXISTS p03_weather_crash_correlation (
 """
 
 
-def benchmark_caching_and_persistence(raw_dir: Path, reports_dir: Path) -> Dict[str, Any]:
+def benchmark_caching_and_persistence(
+    raw_dir: Path,
+    reports_dir: Path,
+    cleaned_dir: Optional[Path] = None,
+    engine: str = "auto"
+) -> Dict[str, Any]:
     """
-    Simulates and benchmarks Spark multi-action query execution:
-    Compares No-Cache (Disk Baseline) vs In-Memory Cached execution.
+    Benchmarks Spark multi-action query execution (No-Cache Disk vs persist(MEMORY_AND_DISK))
+    and extracts real Catalyst queryExecution plans when running under --engine pyspark.
     """
     print("[*] Running In-Memory Persistence & Catalyst Optimizer Benchmark...")
-    raw_files_glob = str(raw_dir / "yellow_tripdata_2024-*.parquet").replace('\\', '/')
-    con = duckdb.connect(database=":memory:")
-    con.execute("PRAGMA threads=4;")
+    if cleaned_dir is None:
+        cleaned_dir = raw_dir.parent / "03_cleaned"
+    cleaned_files = sorted((cleaned_dir / "taxi").glob("year=2024/month=*/*.parquet"))
+    is_precleaned = len(cleaned_files) >= 12
+    source_glob = str(cleaned_dir / "taxi" / "year=2024" / "month=*" / "*.parquet").replace('\\', '/') if is_precleaned else str(raw_dir / "yellow_tripdata_2024-*.parquet").replace('\\', '/')
 
-    # Iterative Actions Chain:
-    # Action 1: Hourly Speed Aggregation
-    # Action 2: Top Corridor Density Aggregation
-    # Action 3: Borough Summary
+    catalyst_plan_str = None
+    engine_mode = "DUCKDB_LOCAL_CACHE_SIMULATION"
 
-    # Mode A: Disk baseline (repeated file scan)
-    t_start_nocache = time.time()
-    t_a1 = time.time()
-    con.execute(f"""
-        SELECT PULocationID, EXTRACT(HOUR FROM tpep_pickup_datetime), AVG(trip_distance)
-        FROM '{raw_files_glob}'
-        WHERE PULocationID BETWEEN 1 AND 263
-        GROUP BY 1, 2;
-    """).fetchall()
-    dur_a1 = time.time() - t_a1
+    if engine == "pyspark" and HAS_PYSPARK:
+        engine_mode = "PYSPARK_STORAGE_LEVEL_MEMORY_AND_DISK"
+        spark = SparkSession.builder \
+            .appName("P03_Caching_And_Catalyst_Benchmark") \
+            .config("spark.sql.session.timeZone", "America/New_York") \
+            .getOrCreate()
 
-    t_a2 = time.time()
-    con.execute(f"""
-        SELECT PULocationID, DOLocationID, COUNT(*)
-        FROM '{raw_files_glob}'
-        WHERE PULocationID BETWEEN 1 AND 263 AND DOLocationID BETWEEN 1 AND 263
-        GROUP BY 1, 2
-        ORDER BY 3 DESC LIMIT 50;
-    """).fetchall()
-    dur_a2 = time.time() - t_a2
+        df_base = spark.read.parquet(source_glob).filter(
+            F.col("PULocationID").between(1, 263) & F.col("DOLocationID").between(1, 263)
+        )
+        t0_nc = time.time()
+        ta1 = time.time()
+        df_a1 = df_base.groupBy("PULocationID", F.hour("tpep_pickup_datetime")).agg(F.avg("trip_distance"))
+        catalyst_plan_str = df_a1._jdf.queryExecution().simpleString()[:2500]
+        df_a1.count()
+        dur_a1 = time.time() - ta1
 
-    t_a3 = time.time()
-    con.execute(f"""
-        SELECT PULocationID, AVG(fare_amount), COUNT(*)
-        FROM '{raw_files_glob}'
-        WHERE PULocationID BETWEEN 1 AND 263
-        GROUP BY 1;
-    """).fetchall()
-    dur_a3 = time.time() - t_a3
+        ta2 = time.time()
+        df_base.groupBy("PULocationID", "DOLocationID").count().orderBy(F.desc("count")).limit(50).collect()
+        dur_a2 = time.time() - ta2
 
-    dur_nocache_total = time.time() - t_start_nocache
+        ta3 = time.time()
+        df_base.groupBy("PULocationID").agg(F.avg("fare_amount"), F.count("*")).count()
+        dur_a3 = time.time() - ta3
+        dur_nocache_total = time.time() - t0_nc
 
-    # Mode B: In-Memory Cached Table (Simulates Spark .cache() / .persist(MEMORY_AND_DISK))
-    t_start_cached = time.time()
-    # Cache step
-    con.execute(f"""
-        CREATE TEMP TABLE cached_clean_trips AS
-        SELECT 
-            PULocationID, DOLocationID, tpep_pickup_datetime, trip_distance, fare_amount
-        FROM '{raw_files_glob}'
-        WHERE PULocationID BETWEEN 1 AND 263 AND DOLocationID BETWEEN 1 AND 263;
-    """)
-    t_c1 = time.time()
-    con.execute("""
-        SELECT PULocationID, EXTRACT(HOUR FROM tpep_pickup_datetime), AVG(trip_distance)
-        FROM cached_clean_trips
-        GROUP BY 1, 2;
-    """).fetchall()
-    dur_c1 = time.time() - t_c1
+        df_cached = df_base.select("PULocationID", "DOLocationID", "tpep_pickup_datetime", "trip_distance", "fare_amount") \
+                           .persist(StorageLevel.MEMORY_AND_DISK)
+        df_cached.count()  # Materialize cache
+        tc1 = time.time()
+        df_cached.groupBy("PULocationID", F.hour("tpep_pickup_datetime")).agg(F.avg("trip_distance")).count()
+        dur_c1 = time.time() - tc1
 
-    t_c2 = time.time()
-    con.execute("""
-        SELECT PULocationID, DOLocationID, COUNT(*)
-        FROM cached_clean_trips
-        GROUP BY 1, 2
-        ORDER BY 3 DESC LIMIT 50;
-    """).fetchall()
-    dur_c2 = time.time() - t_c2
+        tc2 = time.time()
+        df_cached.groupBy("PULocationID", "DOLocationID").count().orderBy(F.desc("count")).limit(50).collect()
+        dur_c2 = time.time() - tc2
 
-    t_c3 = time.time()
-    con.execute("""
-        SELECT PULocationID, AVG(fare_amount), COUNT(*)
-        FROM cached_clean_trips
-        GROUP BY 1;
-    """).fetchall()
-    dur_c3 = time.time() - t_c3
+        tc3 = time.time()
+        df_cached.groupBy("PULocationID").agg(F.avg("fare_amount"), F.count("*")).count()
+        dur_c3 = time.time() - tc3
 
-    dur_cached_actions_only = dur_c1 + dur_c2 + dur_c3
+        dur_cached_actions_only = dur_c1 + dur_c2 + dur_c3
+        df_cached.unpersist()
+        spark.stop()
+    else:
+        con = duckdb.connect(database=":memory:")
+        con.execute("PRAGMA threads=4;")
+
+        t_start_nocache = time.time()
+        t_a1 = time.time()
+        con.execute(f"""
+            SELECT PULocationID, EXTRACT(HOUR FROM tpep_pickup_datetime), AVG(trip_distance)
+            FROM '{source_glob}'
+            WHERE PULocationID BETWEEN 1 AND 263
+            GROUP BY 1, 2;
+        """).fetchall()
+        dur_a1 = time.time() - t_a1
+
+        t_a2 = time.time()
+        con.execute(f"""
+            SELECT PULocationID, DOLocationID, COUNT(*)
+            FROM '{source_glob}'
+            WHERE PULocationID BETWEEN 1 AND 263 AND DOLocationID BETWEEN 1 AND 263
+            GROUP BY 1, 2
+            ORDER BY 3 DESC LIMIT 50;
+        """).fetchall()
+        dur_a2 = time.time() - t_a2
+
+        t_a3 = time.time()
+        con.execute(f"""
+            SELECT PULocationID, AVG(fare_amount), COUNT(*)
+            FROM '{source_glob}'
+            WHERE PULocationID BETWEEN 1 AND 263
+            GROUP BY 1;
+        """).fetchall()
+        dur_a3 = time.time() - t_a3
+        dur_nocache_total = time.time() - t_start_nocache
+
+        con.execute(f"""
+            CREATE TEMP TABLE cached_clean_trips AS
+            SELECT PULocationID, DOLocationID, tpep_pickup_datetime, trip_distance, fare_amount
+            FROM '{source_glob}'
+            WHERE PULocationID BETWEEN 1 AND 263 AND DOLocationID BETWEEN 1 AND 263;
+        """)
+        t_c1 = time.time()
+        con.execute("""
+            SELECT PULocationID, EXTRACT(HOUR FROM tpep_pickup_datetime), AVG(trip_distance)
+            FROM cached_clean_trips GROUP BY 1, 2;
+        """).fetchall()
+        dur_c1 = time.time() - t_c1
+
+        t_c2 = time.time()
+        con.execute("""
+            SELECT PULocationID, DOLocationID, COUNT(*)
+            FROM cached_clean_trips GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 50;
+        """).fetchall()
+        dur_c2 = time.time() - t_c2
+
+        t_c3 = time.time()
+        con.execute("""
+            SELECT PULocationID, AVG(fare_amount), COUNT(*)
+            FROM cached_clean_trips GROUP BY 1;
+        """).fetchall()
+        dur_c3 = time.time() - t_c3
+        dur_cached_actions_only = dur_c1 + dur_c2 + dur_c3
+        con.close()
+
     speedup = round(dur_nocache_total / max(0.01, dur_cached_actions_only), 2)
-
-    print(f"[+] Baseline No-Cache Total: {dur_nocache_total:.2f}s (A1: {dur_a1:.2f}s, A2: {dur_a2:.2f}s, A3: {dur_a3:.2f}s)")
-    print(f"[+] Cached Actions Total: {dur_cached_actions_only:.2f}s (C1: {dur_c1:.2f}s, C2: {dur_c2:.2f}s, C3: {dur_c3:.2f}s)")
-    print(f"[+] In-Memory Query Speedup: {speedup}x")
+    print(f"[+] Baseline No-Cache Total: {dur_nocache_total:.2f}s | Cached Actions: {dur_cached_actions_only:.2f}s | Speedup: {speedup}x ({engine_mode})")
 
     benchmark_data = {
         "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "dataset_trips": 39038857,
+        "benchmark_engine": engine_mode,
         "caching_evaluation": {
             "no_cache_baseline_sec": round(dur_nocache_total, 2),
             "in_memory_cached_actions_sec": round(dur_cached_actions_only, 2),
@@ -243,10 +293,93 @@ def benchmark_caching_and_persistence(raw_dir: Path, reports_dir: Path) -> Dict[
                 "join_strategy": "BroadcastHashJoin chosen over SortMergeJoin when joining taxi records with 263 TLC zones and 8,784 weather entries.",
                 "shuffle_elimination": "Zero shuffle bytes sent over the network for dimensions lookup, eliminating intermediate disk spills."
             },
-            "stage_4_code_generation": "Whole-Stage Code Generation (Janino compiler) fusing filters, projections, and hash aggregations into a single tight loop."
+            "stage_4_code_generation": "Whole-Stage Code Generation (Janino compiler) fusing filters, projections, and hash aggregations into a single tight loop.",
+            "spark_physical_plan_excerpt": catalyst_plan_str
         }
     }
     return benchmark_data
+
+
+def _upsert_postgres_serving_tables(cur, reports_dir: Path) -> Dict[str, int]:
+    """Upserts actual Pillar 3 Parquet batch views into the 4 PostgreSQL tables."""
+    upserted: Dict[str, int] = {}
+
+    iqr_path = reports_dir / "p03_congestion_iqr_matrix.parquet"
+    if iqr_path.exists():
+        df = pd.read_parquet(iqr_path)
+        cols = [
+            "location_id", "borough", "zone_name", "service_zone", "hour_of_day",
+            "sample_count", "is_imputed", "centroid_lat", "centroid_lon",
+            "mean_speed_kmh", "p10_speed_kmh", "q1_speed_kmh", "median_speed_kmh",
+            "q3_speed_kmh", "p90_speed_kmh", "iqr_speed_kmh", "tukey_lower_bound_kmh",
+            "congestion_threshold_kmh", "q1_fare_usd", "median_fare_usd",
+            "q3_fare_usd", "iqr_fare_usd", "fare_upper_bound_usd"
+        ]
+        rows = [tuple(r) for r in df[cols].itertuples(index=False, name=None)]
+        update_cols = ", ".join([f"{c} = EXCLUDED.{c}" for c in cols if c not in ("location_id", "hour_of_day")])
+        execute_values(
+            cur,
+            f"INSERT INTO p03_congestion_iqr_matrix ({', '.join(cols)}) VALUES %s "
+            f"ON CONFLICT (location_id, hour_of_day) DO UPDATE SET {update_cols}",
+            rows, page_size=1000
+        )
+        upserted["p03_congestion_iqr_matrix"] = len(rows)
+
+    hourly_path = reports_dir / "p03_hourly_borough_profile.parquet"
+    if hourly_path.exists():
+        df = pd.read_parquet(hourly_path)
+        cols = [
+            "borough", "hour_of_day", "total_trips", "mean_speed_kmh", "stddev_speed_kmh",
+            "mean_duration_min", "mean_distance_miles", "mean_fare_usd",
+            "free_flow_speed_kmh", "speed_reduction_index_pct"
+        ]
+        rows = [tuple(r) for r in df[cols].itertuples(index=False, name=None)]
+        update_cols = ", ".join([f"{c} = EXCLUDED.{c}" for c in cols if c not in ("borough", "hour_of_day")])
+        execute_values(
+            cur,
+            f"INSERT INTO p03_hourly_borough_stats ({', '.join(cols)}) VALUES %s "
+            f"ON CONFLICT (borough, hour_of_day) DO UPDATE SET {update_cols}",
+            rows, page_size=500
+        )
+        upserted["p03_hourly_borough_stats"] = len(rows)
+
+    od_path = reports_dir / "p03_od_corridor_matrix.parquet"
+    if od_path.exists():
+        df = pd.read_parquet(od_path).head(50)
+        cols = [
+            "pu_location_id", "pu_borough", "pu_zone", "do_location_id", "do_borough", "do_zone",
+            "trip_count", "avg_speed_kmh", "avg_duration_min", "avg_distance_miles",
+            "avg_fare_usd", "is_intra_zone", "is_intra_borough"
+        ]
+        rows = [tuple(r) for r in df[cols].itertuples(index=False, name=None)]
+        update_cols = ", ".join([f"{c} = EXCLUDED.{c}" for c in cols if c not in ("pu_location_id", "do_location_id")])
+        execute_values(
+            cur,
+            f"INSERT INTO p03_od_top_corridors ({', '.join(cols)}) VALUES %s "
+            f"ON CONFLICT (pu_location_id, do_location_id) DO UPDATE SET {update_cols}",
+            rows, page_size=100
+        )
+        upserted["p03_od_top_corridors"] = len(rows)
+
+    variety_path = reports_dir / "p03_variety_hourly_joined.parquet"
+    if variety_path.exists():
+        df = pd.read_parquet(variety_path)
+        cols = [
+            "date_str", "hour_of_day", "borough", "trip_count", "avg_speed_kmh", "avg_fare_usd",
+            "temperature_2m_c", "precipitation_mm", "is_heavy_rain", "is_rainy",
+            "crash_count", "persons_injured", "persons_killed", "weather_condition"
+        ]
+        rows = [tuple(r) for r in df[cols].itertuples(index=False, name=None)]
+        update_cols = ", ".join([f"{c} = EXCLUDED.{c}" for c in cols if c not in ("date_str", "hour_of_day", "borough")])
+        execute_values(
+            cur,
+            f"INSERT INTO p03_weather_crash_correlation ({', '.join(cols)}) VALUES %s "
+            f"ON CONFLICT (date_str, hour_of_day, borough) DO UPDATE SET {update_cols}",
+            rows, page_size=2000
+        )
+        upserted["p03_weather_crash_correlation"] = len(rows)
+
+    return upserted
 
 
 def run_performance_and_serving_sync(
@@ -256,7 +389,9 @@ def run_performance_and_serving_sync(
     pg_user: str,
     pg_pass: str,
     raw_dir: Path,
-    reports_dir: Path
+    reports_dir: Path,
+    cleaned_dir: Optional[Path] = None,
+    engine: str = "auto"
 ) -> Dict[str, Any]:
     """Runs Spark caching benchmark and synchronizes results with PostgreSQL."""
     print("=" * 70)
@@ -264,41 +399,35 @@ def run_performance_and_serving_sync(
     print("=" * 70)
 
     reports_dir.mkdir(parents=True, exist_ok=True)
-
-    # 1. Benchmark Caching & Catalyst Optimizer
-    benchmark_data = benchmark_caching_and_persistence(raw_dir, reports_dir)
+    benchmark_data = benchmark_caching_and_persistence(raw_dir, reports_dir, cleaned_dir=cleaned_dir, engine=engine)
 
     bench_file = reports_dir / "p03_spark_caching_benchmark.json"
     with open(bench_file, "w", encoding="utf-8") as f:
         json.dump(benchmark_data, f, indent=2, ensure_ascii=False)
     print(f"[*] Saved Caching Benchmark Report to: {bench_file}")
 
-    # 2. Export PostgreSQL DDL
     ddl_content = generate_postgres_ddl()
     ddl_file = reports_dir / "p03_serving_postgres_ddl.sql"
     with open(ddl_file, "w", encoding="utf-8") as f:
         f.write(ddl_content)
     print(f"[*] Exported PostgreSQL Serving DDL to: {ddl_file}")
 
-    # 3. Test PostgreSQL Live Connection
     is_live = False
+    upserted_rows: Dict[str, int] = {}
     if HAS_PSYCOPG2:
         try:
             conn = psycopg2.connect(
-                host=pg_host,
-                port=pg_port,
-                dbname=pg_db,
-                user=pg_user,
-                password=pg_pass,
-                connect_timeout=2
+                host=pg_host, port=pg_port, dbname=pg_db,
+                user=pg_user, password=pg_pass, connect_timeout=2
             )
             is_live = True
             cur = conn.cursor()
             cur.execute(ddl_content)
+            upserted_rows = _upsert_postgres_serving_tables(cur, reports_dir)
             conn.commit()
             cur.close()
             conn.close()
-            print(f"[+] Connected to live PostgreSQL at {pg_host}:{pg_port}. Serving tables created successfully.")
+            print(f"[+] Connected to PostgreSQL & upserted 4 serving tables: {upserted_rows}")
         except Exception as e:
             print(f"[-] PostgreSQL connection offline at {pg_host}:{pg_port} ({e}). Tables exported via DDL script.")
     else:
@@ -307,11 +436,11 @@ def run_performance_and_serving_sync(
     benchmark_data["postgresql_serving_status"] = {
         "target_host": f"{pg_host}:{pg_port}/{pg_db}",
         "is_live": is_live,
-        "status": "LIVE_SYNC_READY" if is_live else "OFFLINE_DDL_READY",
+        "status": "LIVE_SYNC_UPSERTED" if is_live else "OFFLINE_DDL_READY",
+        "upserted_row_counts": upserted_rows,
         "ddl_file": str(ddl_file)
     }
 
-    # Re-save with PG status
     with open(bench_file, "w", encoding="utf-8") as f:
         json.dump(benchmark_data, f, indent=2, ensure_ascii=False)
     print("=" * 70)
@@ -326,11 +455,14 @@ def main():
     parser.add_argument("--pg-user", type=str, default="postgres")
     parser.add_argument("--pg-pass", type=str, default="postgres")
     parser.add_argument("--raw-dir", type=str, default="data/01_raw")
+    parser.add_argument("--cleaned-dir", type=str, default="data/03_cleaned")
     parser.add_argument("--reports-dir", type=str, default="reports")
+    parser.add_argument("--engine", choices=["auto", "duckdb", "pyspark"], default="auto")
 
     args = parser.parse_args()
     project_root = Path(__file__).resolve().parent.parent.parent
     raw_dir = project_root / args.raw_dir
+    cleaned_dir = project_root / args.cleaned_dir
     reports_dir = project_root / args.reports_dir
 
     run_performance_and_serving_sync(
@@ -340,7 +472,9 @@ def main():
         pg_user=args.pg_user,
         pg_pass=args.pg_pass,
         raw_dir=raw_dir,
-        reports_dir=reports_dir
+        reports_dir=reports_dir,
+        cleaned_dir=cleaned_dir,
+        engine=args.engine
     )
 
 

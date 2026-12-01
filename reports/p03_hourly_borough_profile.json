@@ -579,13 +579,13 @@
     "borough":"EWR",
     "hour_of_day":0,
     "total_trips":3,
-    "mean_speed_kmh":35.27,
+    "mean_speed_kmh":35.26,
     "stddev_speed_kmh":26.18,
     "mean_duration_min":25.44,
     "mean_distance_miles":10.81,
     "mean_fare_usd":49.33,
     "free_flow_speed_kmh":47.63,
-    "speed_reduction_index_pct":25.95
+    "speed_reduction_index_pct":25.97
   },
   {
     "borough":"EWR",
@@ -663,13 +663,13 @@
     "borough":"EWR",
     "hour_of_day":7,
     "total_trips":7,
-    "mean_speed_kmh":37.03,
+    "mean_speed_kmh":37.04,
     "stddev_speed_kmh":18.24,
     "mean_duration_min":44.58,
     "mean_distance_miles":15.62,
     "mean_fare_usd":87.59,
     "free_flow_speed_kmh":47.63,
-    "speed_reduction_index_pct":22.25
+    "speed_reduction_index_pct":22.23
   },
   {
     "borough":"EWR",
@@ -687,13 +687,13 @@
     "borough":"EWR",
     "hour_of_day":9,
     "total_trips":10,
-    "mean_speed_kmh":39.07,
+    "mean_speed_kmh":39.08,
     "stddev_speed_kmh":19.41,
     "mean_duration_min":45.68,
     "mean_distance_miles":18.5,
     "mean_fare_usd":100.35,
     "free_flow_speed_kmh":47.63,
-    "speed_reduction_index_pct":17.97
+    "speed_reduction_index_pct":17.95
   },
   {
     "borough":"EWR",
@@ -844,7 +844,7 @@
     "hour_of_day":22,
     "total_trips":3,
     "mean_speed_kmh":46.86,
-    "stddev_speed_kmh":8.59,
+    "stddev_speed_kmh":8.6,
     "mean_duration_min":36.82,
     "mean_distance_miles":17.42,
     "mean_fare_usd":88.8,
@@ -950,7 +950,7 @@
   {
     "borough":"Manhattan",
     "hour_of_day":7,
-    "total_trips":942179,
+    "total_trips":942178,
     "mean_speed_kmh":19.49,
     "stddev_speed_kmh":9.26,
     "mean_duration_min":12.35,
@@ -1034,7 +1034,7 @@
   {
     "borough":"Manhattan",
     "hour_of_day":14,
-    "total_trips":2059709,
+    "total_trips":2059707,
     "mean_speed_kmh":13.59,
     "stddev_speed_kmh":6.74,
     "mean_duration_min":16.38,
@@ -1046,7 +1046,7 @@
   {
     "borough":"Manhattan",
     "hour_of_day":15,
-    "total_trips":2128418,
+    "total_trips":2128417,
     "mean_speed_kmh":13.26,
     "stddev_speed_kmh":6.07,
     "mean_duration_min":16.51,
@@ -1082,7 +1082,7 @@
   {
     "borough":"Manhattan",
     "hour_of_day":18,
-    "total_trips":2537522,
+    "total_trips":2537521,
     "mean_speed_kmh":13.98,
     "stddev_speed_kmh":6.03,
     "mean_duration_min":14.51,
@@ -1455,13 +1455,13 @@
     "borough":"Staten Island",
     "hour_of_day":1,
     "total_trips":35,
-    "mean_speed_kmh":38.67,
+    "mean_speed_kmh":38.68,
     "stddev_speed_kmh":13.79,
     "mean_duration_min":20.04,
     "mean_distance_miles":8.93,
     "mean_fare_usd":29.65,
     "free_flow_speed_kmh":49.11,
-    "speed_reduction_index_pct":21.26
+    "speed_reduction_index_pct":21.24
   },
   {
     "borough":"Staten Island",
@@ -1599,13 +1599,13 @@
     "borough":"Staten Island",
     "hour_of_day":13,
     "total_trips":32,
-    "mean_speed_kmh":32.04,
+    "mean_speed_kmh":32.03,
     "stddev_speed_kmh":20.44,
     "mean_duration_min":36.94,
     "mean_distance_miles":11.22,
     "mean_fare_usd":46.96,
     "free_flow_speed_kmh":49.11,
-    "speed_reduction_index_pct":34.76
+    "speed_reduction_index_pct":34.78
   },
   {
     "borough":"Staten Island",
@@ -1659,13 +1659,13 @@
     "borough":"Staten Island",
     "hour_of_day":18,
     "total_trips":24,
-    "mean_speed_kmh":36.39,
+    "mean_speed_kmh":36.4,
     "stddev_speed_kmh":13.86,
     "mean_duration_min":29.74,
     "mean_distance_miles":11.39,
     "mean_fare_usd":43.84,
     "free_flow_speed_kmh":49.11,
-    "speed_reduction_index_pct":25.9
+    "speed_reduction_index_pct":25.88
   },
   {
     "borough":"Staten Island",

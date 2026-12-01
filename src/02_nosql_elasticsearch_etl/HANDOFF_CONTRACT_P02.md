@@ -4,8 +4,8 @@
 **Phân hệ:** Trụ cột 2 — Lưu trữ NoSQL MongoDB, Elasticsearch Serving Layer & PySpark Batch ETL Pipeline  
 **Kỹ sư phụ trách:** Nguyễn Hùng Anh (MSSV: `202416113` — Thành viên kỹ thuật)  
 **Bên tiếp nhận:**  
-- **Trụ cột 3:** Đặng Trung Hiếu (MSSV: `202416104`) — Phân tích Thống kê, Mô hình Tương quan & Phát hiện Bất thường  
-- **Trụ cột 4:** Bùi Anh Minh (MSSV: `202416147`) — Luồng Xử lý Dữ liệu Thời gian thực & Dashboard Phục vụ  
+- **Trụ cột 3:** Đặng Trung Hiếu (MSSV: `202416201`) — Phân tích Thống kê, Mô hình Tương quan & Phát hiện Bất thường  
+- **Trụ cột 4:** Bùi Anh Minh (MSSV: `202400059`) — Luồng Xử lý Dữ liệu Thời gian thực & Dashboard Phục vụ  
 
 ---
 
@@ -45,7 +45,8 @@ Trụ cột 2 chịu trách nhiệm:
   - Toàn bộ $41,169,720$ chuyến đi được lọc qua 5 tầng chất lượng đạt $39,038,857$ bản ghi sạch ($94.82\%$ retention).
 
 ### 2.2. Tập dữ liệu Tai nạn NYPD đã gán mã vùng & khôi phục Quận (Cleaned NYPD Crashes)
-- **Đường dẫn lưu trữ:** `data/03_cleaned/nypd_crashes_cleaned.parquet` (`27.53 MB`, nén `ZSTD`)
+- **Đường dẫn lưu trữ:** `data/03_cleaned/nypd_crashes_cleaned.parquet` (`37.83 MB`, nén `ZSTD`)
+- **Phân vùng Taxi sạch (12 tháng):** `data/03_cleaned/taxi/year=2024/month=01..12/*.parquet` (`39,038,857` bản ghi)
 - **Báo cáo khôi phục chi tiết:** `reports/p02_nypd_spatial_recovery_report.json`
 - **Các trường dữ liệu trọng yếu:**
   | Tên cột | Kiểu dữ liệu | Ý nghĩa |
@@ -63,7 +64,7 @@ Trụ cột 2 chịu trách nhiệm:
 - **Đường dẫn lưu trữ:** `reports/p02_weather_ny_tz_2024.parquet` (và `.json`)
 - **Quy mô:** $8,784$ mốc giờ trọn vẹn năm nhuận 2024.
 - **Múi giờ:** Đã chuyển đổi từ múi giờ gốc `GMT`/`UTC` sang `America/New_York` (tự động xử lý giờ mùa đông EST `UTC-5` và giờ mùa hè EDT `UTC-4`).
-- **Các trường dữ liệu:** `ny_datetime_hour`, `date_str`, `hour_of_day`, `temperature_2m`, `precipitation`, `rain`, `snowfall`, `wind_speed_10m`, cờ `is_heavy_rain` ($\text{precipitation} > 5.0\text{ mm/h}$).
+- **Các trường dữ liệu:** `ny_datetime_hour`, `date_str`, `hour_of_day`, `temperature_2m`, `precipitation`, `rain`, `wind_speed_10m`, cờ `is_heavy_rain` ($\text{precipitation} > 5.0\text{ mm/h}$).
 
 ---
 
@@ -95,20 +96,20 @@ Trụ cột 2 chịu trách nhiệm:
   1. `traffic_zone_views`:
      - Khóa chính: `zone_{location_id}` (263 tài liệu)
      - Cột địa lý: `centroid` (`geo_point`), `boundary` (`geo_shape`)
-     - Cột phân tích: `total_trips`, `avg_speed_kmh`, `avg_fare_usd`, `crash_count`, `congestion_level`
+     - Cột phân tích: `total_trips`, `avg_speed_kmh`, `avg_fare_usd`, `crash_count`, `total_injured`, `congestion_level`, `last_updated`
   2. `nypd_crashes`:
      - Khóa chính: `collision_id`
      - Cột địa lý: `location` (`geo_point`)
      - Cột phân tích: `borough`, `location_id`, `persons_injured`, `persons_killed`, `hour_of_day`
   3. `traffic_realtime_alerts`:
-     - Phục vụ Spark Structured Streaming của Trụ cột 4 ghi cảnh báo: `alert_id`, `window_start`, `window_end`, `location_id`, `centroid` (`geo_point`), `current_speed_kmh`, `congestion_threshold_kmh`, `is_congested`.
+     - Phục vụ Spark Structured Streaming của Trụ cột 4 ghi cảnh báo: `alert_id`, `window_start`, `window_end`, `location_id`, `centroid` (`geo_point`), `current_speed_kmh`, `historical_median_kmh`, `congestion_threshold_kmh`, `tukey_lower_bound_kmh`, `speed_deficit_pct`, `active_trip_count`, `avg_fare_usd`, `severity` (`keyword`), `is_congested`, `timestamp`.
 - **Cấu hình tối ưu Heap:** `number_of_shards: 3`, `number_of_replicas: 0`, `refresh_interval: "5s"`.
 
 ### 3.3. Báo cáo Benchmark Truy vấn Không gian
 - **Tệp báo cáo:** `reports/p02_es_serving_benchmark.json`
-- **Độ trễ đo kiểm thực tế:**
-  - `geohash_grid` aggregation (precision 6 & 7): $< 25\text{ ms}$
-  - `geo_distance` query (bán kính 2 km quanh Times Square): $< 20\text{ ms}$
+- **Ngưỡng SLA mục tiêu trên cụm Elasticsearch Live (Docker):**
+  - `geohash_grid` aggregation (precision 6 & 7): $< 25\text{ ms}$ (chế độ chạy ngoại tuyến không có Elasticsearch container sẽ ghi nhận độ trễ mô phỏng CPU thực tế vào `execution_latency_ms`)
+  - `geo_distance` query (bán kính 2 km quanh Times Square): $< 20\text{ ms}$ ($130,513$ vụ va chạm trong phạm vi)
 
 ---
 

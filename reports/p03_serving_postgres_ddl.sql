@@ -77,7 +77,6 @@ CREATE TABLE IF NOT EXISTS p03_weather_crash_correlation (
     precipitation_mm REAL,
     is_heavy_rain BOOLEAN,
     is_rainy BOOLEAN,
-    is_snowing BOOLEAN,
     crash_count INT DEFAULT 0,
     persons_injured INT DEFAULT 0,
     persons_killed INT DEFAULT 0,

@@ -158,17 +158,20 @@ def sync_alerts_to_elasticsearch(
     alerts_df: pd.DataFrame,
     es_host: str = "http://localhost:9200",
     index_name: str = "traffic_realtime_alerts",
-    timeout_sec: float = 2.0
+    timeout_sec: float = 5.0,
+    limit: int = 0
 ) -> Dict[str, Any]:
     """
     Đồng bộ các bản ghi cảnh báo sang Elasticsearch index `traffic_realtime_alerts`.
-    Hỗ trợ kiểm tra linh hoạt và ghi lũy đẳng (Idempotent Indexing).
+    Hỗ trợ bulk upsert theo lô toàn bộ cảnh báo (hoặc giới hạn qua --limit).
     """
     congested_alerts = alerts_df[alerts_df["is_congested"] == True].copy()
     total_congested = len(congested_alerts)
     critical_count = int((congested_alerts["severity"] == "CRITICAL").sum())
     warning_count = int((congested_alerts["severity"] == "WARNING").sum())
-    
+
+    target_alerts = congested_alerts.head(limit) if limit and limit > 0 else congested_alerts
+
     report = {
         "es_host": es_host,
         "index_name": index_name,
@@ -181,60 +184,74 @@ def sync_alerts_to_elasticsearch(
         "synced_documents": 0,
         "response_message": "Elasticsearch service offline or unreachable from host; saved to local parquet/json."
     }
-    
+
     if requests is None:
         return report
 
     try:
-        # Kiểm tra Elasticsearch có online không
         res = requests.get(es_host, timeout=timeout_sec)
         if res.status_code == 200:
-            bulk_payload = []
-            for _, row in congested_alerts.head(1000).iterrows():
-                action = {"index": {"_index": index_name, "_id": row["alert_id"]}}
-                doc = {
-                    "alert_id": row["alert_id"],
-                    "window_start": row["window_start"],
-                    "window_end": row["window_end"],
-                    "location_id": int(row["location_id"]),
-                    "borough": row["borough"],
-                    "zone_name": row["zone_name"],
-                    "centroid": {
-                        "lat": float(row["centroid_lat"]),
-                        "lon": float(row["centroid_lon"])
-                    },
-                    "current_speed_kmh": float(row["current_speed_kmh"]),
-                    "historical_median_kmh": float(row["historical_median_kmh"]),
-                    "congestion_threshold_kmh": float(row["congestion_threshold_kmh"]),
-                    "tukey_lower_bound_kmh": float(row["tukey_lower_bound_kmh"]),
-                    "speed_deficit_pct": float(row["speed_deficit_pct"]),
-                    "severity": row["severity"],
-                    "is_congested": bool(row["is_congested"]),
-                    "active_trip_count": int(row["active_trip_count"]),
-                    "avg_fare_usd": float(row["avg_fare_usd"]),
-                    "timestamp": datetime.now().isoformat()
-                }
-                bulk_payload.append(json.dumps(action))
-                bulk_payload.append(json.dumps(doc))
-            
-            if bulk_payload:
-                bulk_body = "\n".join(bulk_payload) + "\n"
-                headers = {"Content-Type": "application/x-ndjson"}
-                bulk_res = requests.post(f"{es_host}/{index_name}/_bulk?refresh=true", data=bulk_body, headers=headers, timeout=5.0)
-                if bulk_res.status_code in [200, 201]:
-                    report["sync_status"] = "SYNCED_ONLINE"
-                    report["synced_documents"] = min(total_congested, 1000)
-                    report["response_message"] = f"Bulk upserted {report['synced_documents']} alert docs to Elasticsearch index {index_name}."
+            synced = 0
+            chunk_size = 500
+            now_iso = datetime.now().isoformat()
+            records = target_alerts.to_dict(orient="records")
+            for start_idx in range(0, len(records), chunk_size):
+                chunk = records[start_idx:start_idx + chunk_size]
+                bulk_payload = []
+                for row in chunk:
+                    action = {"index": {"_index": index_name, "_id": row["alert_id"]}}
+                    doc = {
+                        "alert_id": row["alert_id"],
+                        "window_start": row["window_start"],
+                        "window_end": row["window_end"],
+                        "location_id": int(row["location_id"]),
+                        "borough": row["borough"],
+                        "zone_name": row["zone_name"],
+                        "centroid": {
+                            "lat": float(row["centroid_lat"]),
+                            "lon": float(row["centroid_lon"])
+                        },
+                        "current_speed_kmh": float(row["current_speed_kmh"]),
+                        "historical_median_kmh": float(row["historical_median_kmh"]),
+                        "congestion_threshold_kmh": float(row["congestion_threshold_kmh"]),
+                        "tukey_lower_bound_kmh": float(row["tukey_lower_bound_kmh"]),
+                        "speed_deficit_pct": float(row["speed_deficit_pct"]),
+                        "severity": row["severity"],
+                        "is_congested": bool(row["is_congested"]),
+                        "active_trip_count": int(row["active_trip_count"]),
+                        "avg_fare_usd": float(row["avg_fare_usd"]),
+                        "timestamp": now_iso
+                    }
+                    bulk_payload.append(json.dumps(action))
+                    bulk_payload.append(json.dumps(doc))
+
+                if bulk_payload:
+                    bulk_body = "\n".join(bulk_payload) + "\n"
+                    headers = {"Content-Type": "application/x-ndjson"}
+                    bulk_res = requests.post(
+                        f"{es_host}/{index_name}/_bulk?refresh=true",
+                        data=bulk_body,
+                        headers=headers,
+                        timeout=10.0
+                    )
+                    if bulk_res.status_code in [200, 201]:
+                        synced += len(chunk)
+
+            if synced > 0:
+                report["sync_status"] = "SYNCED_ONLINE"
+                report["synced_documents"] = synced
+                report["response_message"] = f"Bulk upserted {synced} alert docs to Elasticsearch index {index_name}."
     except Exception as e:
         report["sync_status"] = "OFFLINE_SAVED"
         report["response_message"] = f"Elasticsearch unreachable: {str(e)[:120]}. Saved to Parquet/JSON."
-        
+
     return report
 
 
 def main():
     parser = argparse.ArgumentParser(description="Pillar 4: Real-time IQR Congestion Alert Detector & Elasticsearch Sink")
     parser.add_argument("--es-host", default="http://localhost:9200", help="Địa chỉ Elasticsearch REST API")
+    parser.add_argument("--limit", type=int, default=0, help="Giới hạn số cảnh báo sync lên ES (0 = đồng bộ tất cả)")
     args = parser.parse_args()
 
     project_root, reports_dir, iqr_matrix_path, window_metrics_path, centroids_path = resolve_paths()
@@ -267,7 +284,7 @@ def main():
         print(f"  - [{row['borough']}] Zone {row['location_id']:>3} ({row['zone_name'][:28]:<28}): Vận tốc {row['current_speed_kmh']:>5.1f} km/h (Trung vị: {row['historical_median_kmh']:>5.1f} km/h | Giảm: -{row['speed_deficit_pct']:>5.1f}%) -> {row['severity']}")
 
     # 2. Đồng bộ Elasticsearch
-    es_report = sync_alerts_to_elasticsearch(alerts_df, es_host=args.es_host)
+    es_report = sync_alerts_to_elasticsearch(alerts_df, es_host=args.es_host, limit=args.limit)
     print(f"\n[+] Trạng thái đồng bộ Elasticsearch: {es_report['sync_status']} ({es_report['response_message']})")
     
     # 3. Xuất bản tệp báo cáo

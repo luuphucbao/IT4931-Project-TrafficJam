@@ -60,7 +60,7 @@ Yellow Taxi 2024 (12 tệp đối chứng) & CSV & $4,237.11\text{ MB}$ & $41,16
 NYPD Crash Data & Parquet & $74.84\text{ MB}$ & $2,161,034$ & $29$ & Phân tích tương quan tai nạn \& ùn tắc \\
 Taxi Zones Boundary & GeoJSON & $3.71\text{ MB}$ & $263\text{ vùng}$ & N/A & Lập bản đồ nhiệt GIS và không gian đô thị \\
 Taxi Zone Lookup & CSV & $0.01\text{ MB}$ & $265\text{ dòng}$ & $4$ & Bảng tra cứu tên quận, vùng đón/trả \\
-NYC Weather 2024 & JSON & $0.73\text{ MB}$ & $8,784\text{ giờ}$ & $12$ & Tương quan nhiệt độ, mưa tuyết \& tốc độ \\
+NYC Weather 2024 & JSON & $0.73\text{ MB}$ & $8,784\text{ giờ}$ & $12$ & Tương quan nhiệt độ, lượng mưa, gió \& tốc độ \\
 Stream Sample 10k & NDJSON & $3.97\text{ MB}$ & $10,000$ & $19$ & Nguồn phát luồng Kafka thời gian thực \\
 \midrule
 \textbf{Tổng cộng} & \textbf{29 tệp} & \textbf{4,981.28 MB} & \textbf{84,519,786} & -- & \textbf{Khớp 100\% đặc tả thiết kế hệ thống} \\
@@ -80,7 +80,7 @@ Stream Sample 10k & NDJSON & $3.97\text{ MB}$ & $10,000$ & $19$ & Nguồn phát 
 \label{subsec:pillar1_architecture}
 
 \subsubsection{Thiết Kế Hạ Tầng Cụm Docker Phân Tán (Docker-Compose)}
-Để đảm bảo tính độc lập, khả năng tái lập môi trường trên mọi nền tảng (Reproducibility) và mô phỏng sát nhất với cụm máy chủ công nghiệp, Trụ cột 1 thiết kế mạng nội bộ \texttt{bigdata-traffic-net} liên kết toàn bộ $11$ container dịch vụ cốt lõi:
+Để đảm bảo tính độc lập, khả năng tái lập môi trường trên mọi nền tảng (Reproducibility) và mô phỏng sát nhất với cụm máy chủ công nghiệp, Trụ cột 1 thiết kế mạng nội bộ \texttt{bigdata-traffic-net} liên kết toàn bộ $14$ container dịch vụ chạy nền (cùng $01$ tác vụ khởi tạo \texttt{kafka-init}, tổng $15$ dịch vụ khai báo trong Compose):
 \begin{enumerate}[label=(\alph*)]
     \item \textbf{Tầng Lưu trữ Phân tán (Hadoop HDFS):}
     \begin{itemize}

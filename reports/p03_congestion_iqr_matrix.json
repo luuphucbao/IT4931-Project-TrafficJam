@@ -4,11 +4,11 @@
     "borough": "EWR",
     "zone_name": "Newark Airport",
     "hour_of_day": 0,
-    "q1_speed_kmh": 25.64,
+    "q1_speed_kmh": 25.63,
     "median_speed_kmh": 45.82,
     "q3_speed_kmh": 50.17,
-    "iqr_speed_kmh": 24.53,
-    "congestion_threshold_kmh": 13.38
+    "iqr_speed_kmh": 24.54,
+    "congestion_threshold_kmh": 13.36
   },
   {
     "location_id": 1,
@@ -28,8 +28,8 @@
     "hour_of_day": 2,
     "q1_speed_kmh": 27.44,
     "median_speed_kmh": 34.33,
-    "q3_speed_kmh": 41.23,
-    "iqr_speed_kmh": 13.79,
+    "q3_speed_kmh": 41.22,
+    "iqr_speed_kmh": 13.78,
     "congestion_threshold_kmh": 20.55
   },
   {
@@ -39,8 +39,8 @@
     "hour_of_day": 3,
     "q1_speed_kmh": 34.83,
     "median_speed_kmh": 37.55,
-    "q3_speed_kmh": 40.27,
-    "iqr_speed_kmh": 5.44,
+    "q3_speed_kmh": 40.26,
+    "iqr_speed_kmh": 5.43,
     "congestion_threshold_kmh": 32.11
   },
   {
@@ -50,8 +50,8 @@
     "hour_of_day": 4,
     "q1_speed_kmh": 43.37,
     "median_speed_kmh": 44.81,
-    "q3_speed_kmh": 61.46,
-    "iqr_speed_kmh": 18.09,
+    "q3_speed_kmh": 61.47,
+    "iqr_speed_kmh": 18.1,
     "congestion_threshold_kmh": 34.32
   },
   {
@@ -83,9 +83,9 @@
     "hour_of_day": 7,
     "q1_speed_kmh": 20.52,
     "median_speed_kmh": 47.29,
-    "q3_speed_kmh": 49.81,
-    "iqr_speed_kmh": 29.29,
-    "congestion_threshold_kmh": 5.88
+    "q3_speed_kmh": 49.82,
+    "iqr_speed_kmh": 29.3,
+    "congestion_threshold_kmh": 5.87
   },
   {
     "location_id": 1,
@@ -103,10 +103,10 @@
     "borough": "EWR",
     "zone_name": "Newark Airport",
     "hour_of_day": 9,
-    "q1_speed_kmh": 19.34,
-    "median_speed_kmh": 42.31,
+    "q1_speed_kmh": 19.35,
+    "median_speed_kmh": 42.32,
     "q3_speed_kmh": 56.91,
-    "iqr_speed_kmh": 37.57,
+    "iqr_speed_kmh": 37.56,
     "congestion_threshold_kmh": 5.0
   },
   {
@@ -148,9 +148,9 @@
     "zone_name": "Newark Airport",
     "hour_of_day": 13,
     "q1_speed_kmh": 30.12,
-    "median_speed_kmh": 40.87,
-    "q3_speed_kmh": 44.39,
-    "iqr_speed_kmh": 14.27,
+    "median_speed_kmh": 40.86,
+    "q3_speed_kmh": 44.4,
+    "iqr_speed_kmh": 14.28,
     "congestion_threshold_kmh": 22.98
   },
   {
@@ -191,11 +191,11 @@
     "borough": "EWR",
     "zone_name": "Newark Airport",
     "hour_of_day": 17,
-    "q1_speed_kmh": 25.62,
+    "q1_speed_kmh": 25.61,
     "median_speed_kmh": 28.22,
-    "q3_speed_kmh": 35.41,
-    "iqr_speed_kmh": 9.79,
-    "congestion_threshold_kmh": 20.73
+    "q3_speed_kmh": 35.42,
+    "iqr_speed_kmh": 9.81,
+    "congestion_threshold_kmh": 20.7
   },
   {
     "location_id": 1,
@@ -224,11 +224,11 @@
     "borough": "EWR",
     "zone_name": "Newark Airport",
     "hour_of_day": 20,
-    "q1_speed_kmh": 27.38,
+    "q1_speed_kmh": 27.39,
     "median_speed_kmh": 34.73,
     "q3_speed_kmh": 52.99,
-    "iqr_speed_kmh": 25.61,
-    "congestion_threshold_kmh": 14.57
+    "iqr_speed_kmh": 25.6,
+    "congestion_threshold_kmh": 14.59
   },
   {
     "location_id": 1,
@@ -246,11 +246,11 @@
     "borough": "EWR",
     "zone_name": "Newark Airport",
     "hour_of_day": 22,
-    "q1_speed_kmh": 41.92,
+    "q1_speed_kmh": 41.91,
     "median_speed_kmh": 42.71,
-    "q3_speed_kmh": 49.72,
-    "iqr_speed_kmh": 7.8,
-    "congestion_threshold_kmh": 38.02
+    "q3_speed_kmh": 49.73,
+    "iqr_speed_kmh": 7.82,
+    "congestion_threshold_kmh": 38.0
   },
   {
     "location_id": 1,
@@ -259,8 +259,8 @@
     "hour_of_day": 23,
     "q1_speed_kmh": 43.74,
     "median_speed_kmh": 49.23,
-    "q3_speed_kmh": 51.21,
-    "iqr_speed_kmh": 7.47,
+    "q3_speed_kmh": 51.2,
+    "iqr_speed_kmh": 7.46,
     "congestion_threshold_kmh": 40.01
   },
   {
@@ -444,11 +444,11 @@
     "borough": "Queens",
     "zone_name": "Jamaica Bay",
     "hour_of_day": 16,
-    "q1_speed_kmh": 21.71,
+    "q1_speed_kmh": 21.72,
     "median_speed_kmh": 26.83,
     "q3_speed_kmh": 32.51,
-    "iqr_speed_kmh": 10.8,
-    "congestion_threshold_kmh": 16.31
+    "iqr_speed_kmh": 10.79,
+    "congestion_threshold_kmh": 16.32
   },
   {
     "location_id": 2,
@@ -611,20 +611,20 @@
     "hour_of_day": 7,
     "q1_speed_kmh": 13.27,
     "median_speed_kmh": 17.65,
-    "q3_speed_kmh": 21.75,
-    "iqr_speed_kmh": 8.48,
-    "congestion_threshold_kmh": 9.03
+    "q3_speed_kmh": 21.74,
+    "iqr_speed_kmh": 8.47,
+    "congestion_threshold_kmh": 9.04
   },
   {
     "location_id": 3,
     "borough": "Bronx",
     "zone_name": "Allerton/Pelham Gardens",
     "hour_of_day": 8,
-    "q1_speed_kmh": 12.66,
+    "q1_speed_kmh": 12.67,
     "median_speed_kmh": 16.03,
     "q3_speed_kmh": 21.77,
-    "iqr_speed_kmh": 9.11,
-    "congestion_threshold_kmh": 8.11
+    "iqr_speed_kmh": 9.1,
+    "congestion_threshold_kmh": 8.12
   },
   {
     "location_id": 3,
@@ -643,7 +643,7 @@
     "zone_name": "Allerton/Pelham Gardens",
     "hour_of_day": 10,
     "q1_speed_kmh": 14.8,
-    "median_speed_kmh": 19.31,
+    "median_speed_kmh": 19.32,
     "q3_speed_kmh": 25.12,
     "iqr_speed_kmh": 10.32,
     "congestion_threshold_kmh": 9.64
@@ -653,11 +653,11 @@
     "borough": "Bronx",
     "zone_name": "Allerton/Pelham Gardens",
     "hour_of_day": 11,
-    "q1_speed_kmh": 15.31,
+    "q1_speed_kmh": 15.3,
     "median_speed_kmh": 19.59,
     "q3_speed_kmh": 28.27,
-    "iqr_speed_kmh": 12.96,
-    "congestion_threshold_kmh": 8.83
+    "iqr_speed_kmh": 12.97,
+    "congestion_threshold_kmh": 8.82
   },
   {
     "location_id": 3,
@@ -665,7 +665,7 @@
     "zone_name": "Allerton/Pelham Gardens",
     "hour_of_day": 12,
     "q1_speed_kmh": 14.95,
-    "median_speed_kmh": 19.26,
+    "median_speed_kmh": 19.25,
     "q3_speed_kmh": 26.26,
     "iqr_speed_kmh": 11.31,
     "congestion_threshold_kmh": 9.29
@@ -676,7 +676,7 @@
     "zone_name": "Allerton/Pelham Gardens",
     "hour_of_day": 13,
     "q1_speed_kmh": 14.4,
-    "median_speed_kmh": 17.97,
+    "median_speed_kmh": 17.98,
     "q3_speed_kmh": 22.21,
     "iqr_speed_kmh": 7.81,
     "congestion_threshold_kmh": 10.5
@@ -721,8 +721,8 @@
     "hour_of_day": 17,
     "q1_speed_kmh": 15.28,
     "median_speed_kmh": 20.02,
-    "q3_speed_kmh": 24.93,
-    "iqr_speed_kmh": 9.65,
+    "q3_speed_kmh": 24.94,
+    "iqr_speed_kmh": 9.66,
     "congestion_threshold_kmh": 10.45
   },
   {
@@ -741,22 +741,22 @@
     "borough": "Bronx",
     "zone_name": "Allerton/Pelham Gardens",
     "hour_of_day": 19,
-    "q1_speed_kmh": 17.63,
+    "q1_speed_kmh": 17.64,
     "median_speed_kmh": 22.44,
     "q3_speed_kmh": 30.15,
-    "iqr_speed_kmh": 12.52,
-    "congestion_threshold_kmh": 11.37
+    "iqr_speed_kmh": 12.51,
+    "congestion_threshold_kmh": 11.39
   },
   {
     "location_id": 3,
     "borough": "Bronx",
     "zone_name": "Allerton/Pelham Gardens",
     "hour_of_day": 20,
-    "q1_speed_kmh": 19.75,
+    "q1_speed_kmh": 19.76,
     "median_speed_kmh": 24.13,
-    "q3_speed_kmh": 34.75,
-    "iqr_speed_kmh": 15.0,
-    "congestion_threshold_kmh": 12.25
+    "q3_speed_kmh": 34.74,
+    "iqr_speed_kmh": 14.98,
+    "congestion_threshold_kmh": 12.27
   },
   {
     "location_id": 3,
@@ -820,8 +820,8 @@
     "hour_of_day": 2,
     "q1_speed_kmh": 14.22,
     "median_speed_kmh": 17.72,
-    "q3_speed_kmh": 23.99,
-    "iqr_speed_kmh": 9.77,
+    "q3_speed_kmh": 23.98,
+    "iqr_speed_kmh": 9.76,
     "congestion_threshold_kmh": 9.34
   },
   {
@@ -830,7 +830,7 @@
     "zone_name": "Alphabet City",
     "hour_of_day": 3,
     "q1_speed_kmh": 15.19,
-    "median_speed_kmh": 18.81,
+    "median_speed_kmh": 18.8,
     "q3_speed_kmh": 25.08,
     "iqr_speed_kmh": 9.89,
     "congestion_threshold_kmh": 10.24
@@ -864,9 +864,9 @@
     "hour_of_day": 6,
     "q1_speed_kmh": 17.18,
     "median_speed_kmh": 21.03,
-    "q3_speed_kmh": 28.85,
-    "iqr_speed_kmh": 11.67,
-    "congestion_threshold_kmh": 11.34
+    "q3_speed_kmh": 28.84,
+    "iqr_speed_kmh": 11.66,
+    "congestion_threshold_kmh": 11.35
   },
   {
     "location_id": 4,
@@ -875,8 +875,8 @@
     "hour_of_day": 7,
     "q1_speed_kmh": 14.16,
     "median_speed_kmh": 17.06,
-    "q3_speed_kmh": 21.54,
-    "iqr_speed_kmh": 7.38,
+    "q3_speed_kmh": 21.53,
+    "iqr_speed_kmh": 7.37,
     "congestion_threshold_kmh": 10.47
   },
   {
@@ -896,7 +896,7 @@
     "zone_name": "Alphabet City",
     "hour_of_day": 9,
     "q1_speed_kmh": 11.82,
-    "median_speed_kmh": 14.15,
+    "median_speed_kmh": 14.14,
     "q3_speed_kmh": 18.16,
     "iqr_speed_kmh": 6.34,
     "congestion_threshold_kmh": 8.65
@@ -907,10 +907,10 @@
     "zone_name": "Alphabet City",
     "hour_of_day": 10,
     "q1_speed_kmh": 11.6,
-    "median_speed_kmh": 14.23,
-    "q3_speed_kmh": 18.66,
-    "iqr_speed_kmh": 7.06,
-    "congestion_threshold_kmh": 8.07
+    "median_speed_kmh": 14.22,
+    "q3_speed_kmh": 18.67,
+    "iqr_speed_kmh": 7.07,
+    "congestion_threshold_kmh": 8.06
   },
   {
     "location_id": 4,
@@ -939,11 +939,11 @@
     "borough": "Manhattan",
     "zone_name": "Alphabet City",
     "hour_of_day": 13,
-    "q1_speed_kmh": 10.93,
+    "q1_speed_kmh": 10.94,
     "median_speed_kmh": 13.42,
     "q3_speed_kmh": 18.45,
-    "iqr_speed_kmh": 7.52,
-    "congestion_threshold_kmh": 7.17
+    "iqr_speed_kmh": 7.51,
+    "congestion_threshold_kmh": 7.18
   },
   {
     "location_id": 4,
@@ -983,11 +983,11 @@
     "borough": "Manhattan",
     "zone_name": "Alphabet City",
     "hour_of_day": 17,
-    "q1_speed_kmh": 10.67,
-    "median_speed_kmh": 13.17,
+    "q1_speed_kmh": 10.66,
+    "median_speed_kmh": 13.18,
     "q3_speed_kmh": 16.99,
-    "iqr_speed_kmh": 6.32,
-    "congestion_threshold_kmh": 7.51
+    "iqr_speed_kmh": 6.33,
+    "congestion_threshold_kmh": 7.5
   },
   {
     "location_id": 4,
@@ -1029,8 +1029,8 @@
     "hour_of_day": 21,
     "q1_speed_kmh": 12.14,
     "median_speed_kmh": 15.1,
-    "q3_speed_kmh": 20.55,
-    "iqr_speed_kmh": 8.41,
+    "q3_speed_kmh": 20.54,
+    "iqr_speed_kmh": 8.4,
     "congestion_threshold_kmh": 7.94
   },
   {
@@ -1049,11 +1049,11 @@
     "borough": "Manhattan",
     "zone_name": "Alphabet City",
     "hour_of_day": 23,
-    "q1_speed_kmh": 12.42,
+    "q1_speed_kmh": 12.41,
     "median_speed_kmh": 15.59,
     "q3_speed_kmh": 20.91,
-    "iqr_speed_kmh": 8.49,
-    "congestion_threshold_kmh": 8.18
+    "iqr_speed_kmh": 8.5,
+    "congestion_threshold_kmh": 8.16
   },
   {
     "location_id": 5,
@@ -1062,9 +1062,9 @@
     "hour_of_day": 0,
     "q1_speed_kmh": 33.54,
     "median_speed_kmh": 43.0,
-    "q3_speed_kmh": 49.27,
-    "iqr_speed_kmh": 15.73,
-    "congestion_threshold_kmh": 25.67
+    "q3_speed_kmh": 49.26,
+    "iqr_speed_kmh": 15.72,
+    "congestion_threshold_kmh": 25.68
   },
   {
     "location_id": 5,

@@ -1,7 +1,7 @@
 {
-  "dataset_scope": "NYC Yellow Taxi 2024 (39.04M trips)",
-  "methodology": "Greenwald-Khanna Single-Pass Distributed Quantiles & Tukey Fences",
-  "timestamp_utc": "2026-10-31T14:09:00Z",
+  "dataset_scope": "NYC Yellow Taxi 2024 (39,038,857 clean trips)",
+  "methodology": "DuckDB Vectorized Quantiles & Tukey Fences (Greenwald-Khanna Spark Equivalent)",
+  "timestamp_utc": "2026-11-21T04:16:58Z",
   "matrix_specifications": {
     "total_cells": 6312,
     "expected_cells": 6312,
@@ -104,7 +104,7 @@
       "borough": "Manhattan",
       "median_speed_kmh": 12.07,
       "congestion_threshold_kmh": 5.62,
-      "sample_count": 427077,
+      "sample_count": 427076,
       "rank": 10
     },
     {

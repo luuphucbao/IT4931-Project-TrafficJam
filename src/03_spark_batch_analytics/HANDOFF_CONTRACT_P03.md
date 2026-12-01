@@ -52,24 +52,28 @@ Khóa chính ghép: `(location_id, hour_of_day)` với $\text{location\_id} \in 
 | `fare_upper_bound_usd` | `FLOAT` | Ngưỡng cước phí dị biệt: $Q_3 + 1.5 \times \text{IQR}_{\text{fare}}$ | Phát hiện gian lận cước phí |
 
 ### 2.3. Hướng dẫn Tích hợp vào Luồng Spark Structured Streaming (Trụ cột 4)
-Khi luồng xe thời gian thực được tính toán trên sliding window theo `PULocationID` và `hour(event_time)`:
+Khi luồng xe thời gian thực được tính toán trên sliding window theo `PULocationID` và `pickup_hour` (giờ đón thực tế `F.hour("tpep_pickup_datetime")`):
 ```python
 # 1. Nạp Broadcast ma trận ngưỡng IQR từ Batch Layer
 df_iqr = spark.read.parquet("reports/p03_congestion_iqr_matrix.parquet") \
-    .select("location_id", "hour_of_day", "congestion_threshold_kmh", "median_speed_kmh", "centroid_lat", "centroid_lon")
+    .select(
+        "location_id", "hour_of_day", "median_speed_kmh",
+        "warning_threshold_kmh", "congestion_threshold_kmh",
+        "centroid_lat", "centroid_lon"
+    )
 
 # 2. Thực hiện Broadcast Join với luồng cửa sổ trượt
 streaming_with_thresholds = windowed_stream.join(
     F.broadcast(df_iqr),
     (windowed_stream.PULocationID == df_iqr.location_id) &
-    (F.hour(windowed_stream.window.start) == df_iqr.hour_of_day),
+    (windowed_stream.pickup_hour == df_iqr.hour_of_day),
     how="inner"
 )
 
-# 3. Kích hoạt cảnh báo ùn tắc khi vận tốc luồng xe tức thời sụt giảm dưới ngưỡng
+# 3. Kích hoạt cảnh báo ùn tắc 2 cấp (WARNING / CRITICAL)
 congestion_alerts = streaming_with_thresholds.withColumn(
     "is_congested",
-    F.col("current_speed_kmh") < F.col("congestion_threshold_kmh")
+    F.col("current_speed_kmh") < F.col("warning_threshold_kmh")
 )
 ```
 **Cam kết chất lượng (SLA):** Do Trụ cột 3 đã thực hiện *Hierarchical Fallback Imputation*, ma trận có **đúng 6,312 dòng**, bao phủ trọn vẹn mọi phân vùng và mọi khung giờ, đảm bảo **không bao giờ bị `NULL` khi Join thời gian thực**!
@@ -83,7 +87,7 @@ congestion_alerts = streaming_with_thresholds.withColumn(
 | `p03_hourly_borough_profile.parquet` | $144$ | Hồ sơ vận tốc 24 giờ của 6 quận, chỉ số suy giảm vận tốc giờ cao điểm SRI | **Tab 1:** Chỉ số Hạ tầng & **Tab 3:** Giám sát Điểm nóng |
 | `p03_timeseries_moving_average.parquet` | $366$ | Chuỗi thời gian 366 ngày năm 2024 kèm đường trung bình trượt `MA_7`, `MA_28` | **Tab 1:** Xu hướng Mùa vụ 366 ngày |
 | `p03_od_corridor_matrix.parquet` & `.json` | $49,069$ | Ma trận O-D cấp quận ($6 \times 6$) và Top 50 hành lang huyết mạch | **Tab 2:** Bản đồ Luồng di chuyển O-D |
-| `p03_weather_traffic_crash_correlation.json` | $35,745$ | Thống kê tác động của mưa lớn/tuyết và hệ số tương quan $r, \rho$ | **Tab 3:** Phân tích Tương quan Đa nguồn |
+| `p03_weather_traffic_crash_correlation.json` | $35,745$ | Thống kê tác động của mưa lớn (H1, H2, H3) và hệ số tương quan $r, \rho$ | **Tab 3:** Phân tích Tương quan Đa nguồn |
 | `p03_serving_postgres_ddl.sql` | --- | Kịch bản khởi tạo DDL 4 bảng trong PostgreSQL Serving DB | Tầng lưu trữ Serving Layer |
 
 ---

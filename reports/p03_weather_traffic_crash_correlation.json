@@ -1,12 +1,12 @@
 {
-  "timestamp_utc": "2026-10-31T14:13:28Z",
+  "timestamp_utc": "2026-11-21T04:17:08Z",
   "total_variety_joined_records": 35745,
   "hypothesis_h1_weather_impact": {
     "citywide_weather_profile": [
       {
         "weather_condition": "Clear / Normal",
         "hourly_cells": 31847,
-        "total_trips": 34546242,
+        "total_trips": 34546237,
         "mean_speed_kmh": 25.64,
         "total_crashes": 70407,
         "crashes_per_hour": 2.21
@@ -31,7 +31,7 @@
     "manhattan_weather_profile": [
       {
         "weather_condition": "Clear / Normal",
-        "trip_count": 30847421,
+        "trip_count": 30847416,
         "avg_speed_kmh": 18.59,
         "crash_count": 1.65
       },
@@ -51,19 +51,54 @@
     "manhattan_heavy_rain_speed_degradation_pct": 5.92,
     "conclusion": "Heavy rain significantly depresses Manhattan average traffic speed by 5.92% compared to clear baseline conditions."
   },
+  "hypothesis_h2_iqr_congestion_risk": {
+    "breakdown": [
+      {
+        "weather_condition": "Light/Moderate Rain",
+        "zone_hour_slices": 103973,
+        "total_trips": 4262190.0,
+        "congested_slices": 2039.0,
+        "congested_trips": 5940.0,
+        "slice_congestion_rate_pct": 1.96,
+        "trip_congestion_rate_pct": 0.14
+      },
+      {
+        "weather_condition": "Heavy Rain (>5mm/h)",
+        "zone_hour_slices": 4511,
+        "total_trips": 211374.0,
+        "congested_slices": 70.0,
+        "congested_trips": 76.0,
+        "slice_congestion_rate_pct": 1.55,
+        "trip_congestion_rate_pct": 0.04
+      },
+      {
+        "weather_condition": "Clear / Normal",
+        "zone_hour_slices": 888656,
+        "total_trips": 34546237.0,
+        "congested_slices": 16518.0,
+        "congested_trips": 26283.0,
+        "slice_congestion_rate_pct": 1.86,
+        "trip_congestion_rate_pct": 0.08
+      }
+    ],
+    "clear_slice_congestion_pct": 1.86,
+    "heavy_rain_slice_congestion_pct": 1.55,
+    "clear_trip_congestion_pct": 0.08,
+    "heavy_rain_trip_congestion_pct": 0.04
+  },
   "hypothesis_h3_statistical_correlations": {
     "precipitation_vs_speed": {
       "pearson_r": -0.0134,
-      "pearson_p_value": 0.011235860408431877,
+      "pearson_p_value": 0.01123931998021122,
       "spearman_rho": -0.0272,
-      "spearman_p_value": 2.591628231557341e-07,
+      "spearman_p_value": 2.5920860285401887e-07,
       "interpretation": "Negative correlation: increased precipitation consistently correlates with decreased vehicle speeds."
     },
     "trip_density_vs_crashes": {
       "pearson_r": -0.0299,
-      "pearson_p_value": 1.619917944677377e-08,
+      "pearson_p_value": 1.6198861120820138e-08,
       "spearman_rho": 0.1724,
-      "spearman_p_value": 1.627525798587072e-236,
+      "spearman_p_value": 1.6275703766919295e-236,
       "interpretation": "Positive correlation: higher vehicle movement volume directly increases collision exposure."
     }
   }

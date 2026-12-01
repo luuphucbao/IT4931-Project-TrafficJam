@@ -119,9 +119,10 @@ def download_weather_2024(target_dir):
         print("  - [ĐÃ CÓ] nyc_weather_2024_full.json. Bỏ qua.")
         return
 
+    # Tọa độ yêu cầu NYC (40.7128, -74.0060) được Open-Meteo ánh xạ sang điểm lưới ERA5 (40.738136, -74.04254)
     url = (
         "https://archive-api.open-meteo.com/v1/archive?"
-        "latitude=40.7128&longitude=-74.0060&"
+        "latitude=40.738136&longitude=-74.04254&"
         "start_date=2024-01-01&end_date=2024-12-31&"
         "hourly=temperature_2m,relative_humidity_2m,precipitation,rain,wind_speed_10m"
     )

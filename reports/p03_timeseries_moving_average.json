@@ -419,7 +419,7 @@
   },
   {
     "date_str":"2024-02-08",
-    "total_trips":109267,
+    "total_trips":109266,
     "daily_speed_kmh":16.45,
     "morning_peak_speed_kmh":15.52,
     "evening_peak_speed_kmh":15.32,
@@ -1444,7 +1444,7 @@
     "date_str":"2024-05-11",
     "total_trips":124888,
     "daily_speed_kmh":17.21,
-    "morning_peak_speed_kmh":23.03,
+    "morning_peak_speed_kmh":23.02,
     "evening_peak_speed_kmh":15.03,
     "ma_7_speed_kmh":16.86,
     "ma_28_speed_kmh":17.55,
@@ -2916,7 +2916,7 @@
   },
   {
     "date_str":"2024-09-22",
-    "total_trips":110384,
+    "total_trips":110383,
     "daily_speed_kmh":18.77,
     "morning_peak_speed_kmh":25.35,
     "evening_peak_speed_kmh":15.49,
@@ -2974,7 +2974,7 @@
     "total_trips":116373,
     "daily_speed_kmh":16.23,
     "morning_peak_speed_kmh":16.51,
-    "evening_peak_speed_kmh":14.84,
+    "evening_peak_speed_kmh":14.83,
     "ma_7_speed_kmh":16.23,
     "ma_28_speed_kmh":17.15,
     "ma_7_morning_speed_kmh":17.66,
@@ -3022,7 +3022,7 @@
     "ma_7_speed_kmh":16.58,
     "ma_28_speed_kmh":16.59,
     "ma_7_morning_speed_kmh":17.59,
-    "ma_7_evening_speed_kmh":14.78
+    "ma_7_evening_speed_kmh":14.77
   },
   {
     "date_str":"2024-10-02",
@@ -3246,7 +3246,7 @@
   },
   {
     "date_str":"2024-10-22",
-    "total_trips":114763,
+    "total_trips":114762,
     "daily_speed_kmh":16.31,
     "morning_peak_speed_kmh":15.21,
     "evening_peak_speed_kmh":14.7,
@@ -3510,7 +3510,7 @@
   },
   {
     "date_str":"2024-11-15",
-    "total_trips":129933,
+    "total_trips":129932,
     "daily_speed_kmh":16.06,
     "morning_peak_speed_kmh":16.93,
     "evening_peak_speed_kmh":14.42,
@@ -3655,7 +3655,7 @@
     "date_str":"2024-11-28",
     "total_trips":73017,
     "daily_speed_kmh":20.26,
-    "morning_peak_speed_kmh":20.62,
+    "morning_peak_speed_kmh":20.61,
     "evening_peak_speed_kmh":19.99,
     "ma_7_speed_kmh":16.91,
     "ma_28_speed_kmh":16.79,
@@ -3714,7 +3714,7 @@
     "evening_peak_speed_kmh":13.36,
     "ma_7_speed_kmh":18.09,
     "ma_28_speed_kmh":16.9,
-    "ma_7_morning_speed_kmh":20.99,
+    "ma_7_morning_speed_kmh":20.98,
     "ma_7_evening_speed_kmh":15.73
   },
   {
@@ -3895,7 +3895,7 @@
   },
   {
     "date_str":"2024-12-20",
-    "total_trips":130282,
+    "total_trips":130281,
     "daily_speed_kmh":15.28,
     "morning_peak_speed_kmh":17.2,
     "evening_peak_speed_kmh":13.76,

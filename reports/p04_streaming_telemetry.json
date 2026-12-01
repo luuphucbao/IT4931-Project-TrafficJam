@@ -1090,62 +1090,62 @@
     {
       "batch_id": 1,
       "input_rows": 1000,
-      "batch_duration_sec": 0.0514,
-      "throughput_msg_per_sec": 19445.4
+      "batch_duration_sec": 0.0348,
+      "throughput_msg_per_sec": 28776.2
     },
     {
       "batch_id": 2,
       "input_rows": 1000,
-      "batch_duration_sec": 0.0675,
-      "throughput_msg_per_sec": 14816.0
+      "batch_duration_sec": 0.0324,
+      "throughput_msg_per_sec": 30893.1
     },
     {
       "batch_id": 3,
       "input_rows": 1000,
-      "batch_duration_sec": 0.0539,
-      "throughput_msg_per_sec": 18558.2
+      "batch_duration_sec": 0.0336,
+      "throughput_msg_per_sec": 29793.2
     },
     {
       "batch_id": 4,
       "input_rows": 1000,
-      "batch_duration_sec": 0.0529,
-      "throughput_msg_per_sec": 18891.1
+      "batch_duration_sec": 0.0348,
+      "throughput_msg_per_sec": 28764.9
     },
     {
       "batch_id": 5,
       "input_rows": 1000,
-      "batch_duration_sec": 0.0645,
-      "throughput_msg_per_sec": 15505.5
+      "batch_duration_sec": 0.0337,
+      "throughput_msg_per_sec": 29686.6
     },
     {
       "batch_id": 6,
       "input_rows": 1000,
-      "batch_duration_sec": 0.0492,
-      "throughput_msg_per_sec": 20336.7
+      "batch_duration_sec": 0.036,
+      "throughput_msg_per_sec": 27806.7
     },
     {
       "batch_id": 7,
       "input_rows": 1000,
-      "batch_duration_sec": 0.0618,
-      "throughput_msg_per_sec": 16189.2
+      "batch_duration_sec": 0.0388,
+      "throughput_msg_per_sec": 25793.7
     },
     {
       "batch_id": 8,
       "input_rows": 1000,
-      "batch_duration_sec": 0.1031,
-      "throughput_msg_per_sec": 9702.6
+      "batch_duration_sec": 0.036,
+      "throughput_msg_per_sec": 27805.8
     },
     {
       "batch_id": 9,
       "input_rows": 1000,
-      "batch_duration_sec": 0.0574,
-      "throughput_msg_per_sec": 17435.5
+      "batch_duration_sec": 0.0333,
+      "throughput_msg_per_sec": 30006.5
     },
     {
       "batch_id": 10,
       "input_rows": 606,
-      "batch_duration_sec": 0.0456,
-      "throughput_msg_per_sec": 13281.2
+      "batch_duration_sec": 0.0317,
+      "throughput_msg_per_sec": 19133.3
     }
   ]
 }

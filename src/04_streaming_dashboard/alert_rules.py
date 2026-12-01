@@ -9,15 +9,16 @@ Một cửa sổ trượt của một khu vực:
   3. Kẹt xe khi vận tốc đại diện thấp hơn ngưỡng IQR của chính khu vực đó ở khung giờ đó:
        congestion_threshold = max(5; Q1 - 0,5·IQR)  (tính ở phân hệ 3)
   4. Trong các cửa sổ kẹt xe:
-       CRITICAL khi còn thấp hơn hàng rào Tukey (Q1 - 1,5·IQR) hoặc hụt >= 35% so với trung vị lịch sử,
-       WARNING trong các trường hợp còn lại.
-     Hụt >= 35% nhưng vẫn cao hơn ngưỡng thì KHÔNG còn bị tính là kẹt xe.
+       CRITICAL khi còn thấp hơn hàng rào Tukey (Q1 - 1,5·IQR) hoặc vận tốc chỉ còn một nửa trung vị lịch sử
+       (hụt >= 50%), WARNING trong các trường hợp còn lại.
+     Mốc cũ 35% không còn phân biệt được: mọi cửa sổ dưới ngưỡng IQR của dữ liệu đêm giao thừa đều hụt >= 38,8%.
+     Hụt lớn nhưng vẫn cao hơn ngưỡng IQR thì KHÔNG bị tính là kẹt xe.
 """
 
 import pandas as pd
 
 DEFAULT_MIN_TRIPS = 3
-CRITICAL_DEFICIT_PCT = 35.0
+CRITICAL_DEFICIT_PCT = 50.0
 
 
 def classify_windows(df: pd.DataFrame, min_trips: int = DEFAULT_MIN_TRIPS) -> pd.DataFrame:

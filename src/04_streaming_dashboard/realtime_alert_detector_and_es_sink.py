@@ -267,7 +267,7 @@ def main():
     print(f"  - Tổng phân nhóm đánh giá      : {len(alerts_df):,}")
     print(f"  - Phân nhóm bị ùn tắc (Alert)  : {congested_count:,} ({congested_count/len(alerts_df)*100:.1f}%)")
     low_sample = int((alerts_df["severity"] == "LOW_SAMPLE").sum())
-    print(f"    * Cảnh báo Đỏ (CRITICAL)     : {critical_count:,} (dưới ngưỡng và dưới Tukey hoặc hụt >= 35%)")
+    print(f"    * Cảnh báo Đỏ (CRITICAL)     : {critical_count:,} (dưới ngưỡng và dưới Tukey hoặc hụt >= 50%)")
     print(f"    * Cảnh báo Vàng (WARNING)    : {warning_count:,} (trung vị dưới ngưỡng IQR)")
     print(f"    * Không đủ {args.min_trips} chuyến (bỏ qua) : {low_sample:,}")
     print(f"    * Lưu thông bình thường      : {len(alerts_df) - congested_count - low_sample:,}")

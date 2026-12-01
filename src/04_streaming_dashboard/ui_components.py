@@ -11,6 +11,8 @@ Thành phần giao diện dùng chung và các hàm nạp dữ liệu (có cache
 import os
 import json
 import socket
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from typing import Dict, Any, Tuple, List
 
@@ -361,29 +363,82 @@ def list_report_files() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-SERVICES = [
-    ("HDFS NameNode", "Lưu trữ", 9870),
-    ("Kafka broker", "Thu thập luồng", 29092),
-    ("Kafka UI", "Thu thập luồng", 8085),
-    ("Spark master", "Xử lý", 8080),
-    ("MongoDB", "Lưu trữ tham chiếu", 27017),
-    ("PostgreSQL", "Batch view", 5432),
-    ("Elasticsearch", "Real-time view", 9200),
+def _check_tcp_port(host: str, port: int, timeout: float = 0.4) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def _check_http_endpoint(url: str, timeout: float = 0.6) -> bool:
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, method="GET"), timeout=timeout) as resp:
+            return 200 <= resp.status < 400
+    except Exception:
+        return False
+
+
+# (tên container, vai trò, cổng hiển thị, cách kiểm tra) theo docker/docker-compose.yml
+CLUSTER_SERVICES = [
+    ("namenode", "HDFS NameNode", "9000 / 9870", ("http", "http://localhost:9870/jmx")),
+    ("datanode1", "HDFS DataNode 1", "9864", ("tcp", 9864)),
+    ("datanode2", "HDFS DataNode 2", "9865", ("tcp", 9865)),
+    ("resourcemanager", "YARN ResourceManager", "8088", ("http", "http://localhost:8088")),
+    ("spark-master", "Spark master", "7077 / 8080", ("http", "http://localhost:8080")),
+    ("spark-worker-1", "Spark worker 1", "8081", ("tcp", 8081)),
+    ("spark-worker-2", "Spark worker 2", "8082", ("tcp", 8082)),
+    ("zookeeper", "Điều phối Kafka", "2181", ("tcp", 2181)),
+    ("kafka", "Kafka broker", "9092 / 29092", ("tcp", 29092)),
+    ("kafka-ui", "Giao diện Kafka", "8085", ("http", "http://localhost:8085")),
+    ("mongodb", "Dữ liệu tham chiếu", "27017", ("tcp", 27017)),
+    ("elasticsearch", "Real-time view", "9200", ("http", "http://localhost:9200/_cluster/health")),
+    ("postgres", "Batch view", "5432", ("tcp", 5432)),
 ]
 
 
-@st.cache_data(ttl=20, show_spinner=False)
-def check_services() -> pd.DataFrame:
-    """Thử mở kết nối TCP tới từng cổng trên máy này (timeout 0,3 giây)."""
-    rows = []
-    for name, role, port in SERVICES:
+@st.cache_data(ttl=15, show_spinner=False)
+def check_live_cluster_services() -> pd.DataFrame:
+    """
+    Kiểm tra thật từng dịch vụ của cụm Docker (HTTP với Web UI/REST, TCP với cổng còn lại).
+    Chạy song song: khi cụm tắt, tổng thời gian bằng một lần timeout (~0,6 s) thay vì cộng dồn ~7 s.
+    """
+    def probe(item):
+        kind, target = item[3]
+        return _check_http_endpoint(target) if kind == "http" else _check_tcp_port("localhost", target)
+
+    with ThreadPoolExecutor(max_workers=len(CLUSTER_SERVICES)) as ex:
+        ups = list(ex.map(probe, CLUSTER_SERVICES))
+    return pd.DataFrame([
+        {"Container": c, "Vai trò": role, "Cổng": port, "Trạng thái": "Đang chạy" if up else "Không phản hồi", "is_up": up}
+        for (c, role, port, _), up in zip(CLUSTER_SERVICES, ups)
+    ])
+
+
+@st.cache_data(ttl=5, show_spinner=False)
+def load_realtime_alerts_live(prefer_live: bool = True) -> Tuple[pd.DataFrame, str]:
+    """
+    Real-time view: ưu tiên đọc index `traffic_realtime_alerts` trên Elasticsearch;
+    không kết nối được thì đọc bản lưu trong reports/. Trả về (dữ liệu, nguồn).
+    """
+    if prefer_live:
         try:
-            with socket.create_connection(("localhost", port), timeout=0.3):
-                status = "Đang chạy"
-        except OSError:
-            status = "Không phản hồi"
-        rows.append({"Dịch vụ": name, "Vai trò": role, "Cổng": port, "Trạng thái": status})
-    return pd.DataFrame(rows)
+            body = json.dumps({"size": 5000, "sort": [{"window_start": {"order": "desc"}}]}).encode()
+            req = urllib.request.Request("http://localhost:9200/traffic_realtime_alerts/_search", data=body,
+                                         headers={"Content-Type": "application/json"}, method="POST")
+            with urllib.request.urlopen(req, timeout=1.0) as resp:
+                hits = json.loads(resp.read()).get("hits", {}).get("hits", [])
+            if hits:
+                return pd.DataFrame([h["_source"] for h in hits]), "Elasticsearch (trực tiếp)"
+        except Exception:
+            pass
+    return load_realtime_alerts(), "reports/ (bản lưu)"
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def load_p01_benchmark() -> Dict[str, Any]:
+    """Kết quả đo lưu trữ và I/O HDFS của phân hệ 1."""
+    return _json("p01_benchmark_results.json")
 
 
 # ---------------------------------------------------------------------------
@@ -418,7 +473,8 @@ def render_kpi_banner(unified_df: pd.DataFrame, watermark_stats: Dict[str, Any],
          f"{fmt_int(late_ok)} đến trễ vẫn được tính, {fmt_int(late_drop)} bị loại"),
         ("", "Truy vấn bảng phục vụ",
          f"{fmt_dec(latency, 1)}<small> ms</small>" if latency is not None else "—",
-         "Đo trên dữ liệu cục bộ, mục tiêu dưới 100 ms"),
+         ("Đo trên cụm thật" if str(serving_benchmark.get("serving_mode", "")).startswith("LIVE")
+          else "Đo trên bản lưu cục bộ") + ", mục tiêu dưới 100 ms"),
     ]
     html = "".join(
         f'<div class="tj-kpi {cls}"><div class="tj-kpi-label">{label}</div>'

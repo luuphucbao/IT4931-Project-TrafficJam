@@ -47,6 +47,8 @@ from ui_components import (
     load_weather_correlation,
     load_iqr_thresholds_matrix,
     load_zone_geojson_light,
+    load_p01_benchmark,
+    check_live_cluster_services,
     render_kpi_banner,
     inject_theme,
     page_header,
@@ -63,9 +65,11 @@ from dashboard_tabs_3_4 import (
 )
 
 
-def load_all_dashboard_data() -> dict:
-    """Nạp toàn bộ dữ liệu phục vụ 4 tab của bảng điều khiển."""
+def load_all_dashboard_data(prefer_live: bool = True) -> dict:
+    """Nạp dữ liệu cho 4 tab. prefer_live: ưu tiên đọc real-time view từ Elasticsearch khi cụm đang chạy."""
     return {
+        "prefer_live": prefer_live,
+        "p01_benchmark": load_p01_benchmark(),
         "unified_serving": load_unified_serving_view(),
         "geohash_clusters": load_geohash_clusters(),
         "realtime_alerts": load_realtime_alerts(),
@@ -151,12 +155,19 @@ def main():
         st.caption("Lưu trữ và xử lý dữ liệu lớn. GVHD: TS. Vũ Tuyết Trinh.")
         st.markdown("Lưu Phúc Bảo  \nNguyễn Hùng Anh  \nĐặng Trung Hiếu  \nBùi Anh Minh")
         st.divider()
+        mode = st.radio("Nguồn dữ liệu", ["Trực tiếp từ cụm, tự chuyển sang bản lưu", "Chỉ bản lưu trong reports/"],
+                        index=0, key="data_mode")
+        prefer_live = mode.startswith("Trực tiếp")
+        services = check_live_cluster_services()
+        st.caption(f"Cụm: {int(services['is_up'].sum())}/{len(services)} container đang chạy.")
+        st.divider()
         if st.button("Tải lại dữ liệu", icon=":material/refresh:", width="stretch"):
             st.cache_data.clear()
             st.rerun()
         st.caption("Đọc lại các tệp trong reports/ sau khi chạy lại pipeline.")
 
-    data = load_all_dashboard_data()
+    data = load_all_dashboard_data(prefer_live)
+    data["cluster_services"] = services
 
     page_header(
         "Điểm nghẽn giao thông New York",

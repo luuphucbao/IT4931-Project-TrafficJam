@@ -207,6 +207,12 @@ def _render_weather(corr: Dict[str, Any]):
         f"Nhưng tương quan giữa lượng mưa và vận tốc theo từng giờ rất yếu (Pearson r = {fmt_dec(c.get('pearson_r'), 3)}): "
         "mưa có tác động, nhưng không phải yếu tố chính quyết định vận tốc."
     )
+    h2 = corr.get("hypothesis_h2_iqr_congestion_risk", {})
+    if h2:
+        note(f"Tỷ lệ ô khu vực-giờ thấp hơn ngưỡng IQR không tăng khi mưa to: "
+             f"{fmt_dec(h2.get('clear_slice_congestion_pct'), 2)}% lúc trời quang, "
+             f"{fmt_dec(h2.get('heavy_rain_slice_congestion_pct'), 2)}% lúc mưa to. "
+             "Giả thuyết mưa làm tăng số khu vực vượt ngưỡng (H2) chưa được dữ liệu ủng hộ.")
     left, right = st.columns(2, gap="large")
     with left:
         ch = alt.Chart(df).mark_bar(cornerRadiusEnd=2).encode(
@@ -230,16 +236,53 @@ def _render_weather(corr: Dict[str, Any]):
 # ===========================================================================
 def render_tab4_live_stream(data: Dict[str, Any]):
     wm = data.get("watermark_stats", {})
-    alerts = data.get("realtime_alerts", pd.DataFrame())
+    prefer_live = data.get("prefer_live", True)
 
-    note("Luồng đang hiển thị là bản phát lại 10.000 chuyến thật của đêm giao thừa (23:39 ngày 31/12/2023 "
-         "đến 02:03 ngày 01/01/2024). 8% sự kiện được cố ý làm trễ 2 đến 12 phút để kiểm thử watermark. "
-         "Mốc thời gian trên trục là giờ máy lúc phát lại.")
+    note("Dữ liệu luồng là 10.000 chuyến thật của đêm giao thừa (23:39 ngày 31/12/2023 đến 02:03 ngày 01/01/2024), "
+         "phát qua Kafka. 8% sự kiện được cố ý làm trễ 2 đến 12 phút để kiểm thử watermark.")
+
+    c1, c2 = st.columns([1, 1.4])
+    with c1:
+        if st.button("Phát 200 sự kiện vào Kafka", icon=":material/play_arrow:", key="live_produce"):
+            _run_producer()
+    with c2:
+        auto = st.toggle("Tự làm mới cảnh báo mỗi 5 giây", value=False, key="live_auto",
+                         help="Chỉ khối cảnh báo bên dưới được tải lại, phần còn lại của trang giữ nguyên.")
 
     _render_watermark(wm)
     st.divider()
+    st.fragment(run_every=5 if auto else None)(_live_alert_block)(prefer_live)
+
+
+def _run_producer():
+    """Gọi kafka_trip_producer.py thật; kiểm tra cổng Kafka trước để không chờ vòng thử lại khi cụm tắt."""
+    import os, subprocess, sys
+    from ui_components import _check_tcp_port, load_realtime_alerts_live
+    if not _check_tcp_port("localhost", 29092):
+        st.toast("Kafka chưa chạy ở localhost:29092. Bật cụm profile streaming rồi thử lại.", icon=":material/error:")
+        return
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    producer = os.path.join(root, "src", "01_ingestion_hdfs", "kafka_trip_producer.py")
+    try:
+        res = subprocess.run([sys.executable, producer, "--rate", "100", "--limit", "200", "--late-prob", "0.08"],
+                             capture_output=True, text=True, timeout=30)
+    except subprocess.TimeoutExpired:
+        st.toast("Producer chạy quá 30 giây, đã dừng.", icon=":material/error:")
+        return
+    if res.returncode == 0:
+        load_realtime_alerts_live.clear()
+        st.toast("Đã phát 200 sự kiện vào topic traffic-trip-events.", icon=":material/check_circle:")
+    else:
+        st.toast("Producer báo lỗi: " + (res.stderr or res.stdout).strip().splitlines()[-1][:160],
+                 icon=":material/error:")
+
+
+def _live_alert_block(prefer_live: bool):
+    from ui_components import load_realtime_alerts_live
+    alerts, source = load_realtime_alerts_live(prefer_live)
+    st.caption(f"Nguồn cảnh báo: {source}.")
     if alerts.empty:
-        st.info("Chưa có reports/p04_realtime_congestion_alerts.parquet. Chạy realtime_alert_detector_and_es_sink.py.")
+        st.info("Chưa có cảnh báo. Chạy realtime_alert_detector_and_es_sink.py để tạo real-time view.")
         return
     _render_alert_timeline(alerts)
     st.divider()

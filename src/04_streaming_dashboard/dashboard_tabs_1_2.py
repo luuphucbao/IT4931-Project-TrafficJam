@@ -14,7 +14,7 @@ import streamlit as st
 
 from ui_components import (
     ASPHALT, CURB, CRIMSON, MUTED, BOROUGHS, DEVIATION_LABELS, DEVIATION_COLORS,
-    fmt_int, fmt_dec, note, style_chart, check_services, list_report_files,
+    fmt_int, fmt_dec, note, style_chart, check_live_cluster_services, list_report_files,
     deviation_class, hex_rgba, style_deviation, legend_deviation,
 )
 
@@ -39,29 +39,37 @@ def render_tab1_infrastructure_3v(data: Dict[str, Any]):
 """
         )
         note(
-            "Dashboard đọc kết quả các pipeline từ thư mục <code>reports/</code>. "
-            "Luồng hiện là bản phát lại 10.000 chuyến thật của đêm giao thừa, chưa đọc trực tiếp từ Kafka."
+            "Nguồn dữ liệu chọn ở thanh bên: chế độ trực tiếp đọc cảnh báo từ Elasticsearch khi cụm đang chạy, "
+            "nếu không kết nối được thì tự chuyển sang bản lưu trong <code>reports/</code>."
         )
 
         st.markdown("### Quy mô dữ liệu")
+        storage = data.get("p01_benchmark", {}).get("storage", {})
+        execution = data.get("p01_benchmark", {}).get("execution", {})
+        scan_x = execution.get("full_scan", {}).get("scan_speedup")
+        filt_x = execution.get("projection_and_pushdown", {}).get("query_speedup")
         facts = pd.DataFrame([
-            {"Chỉ số": "Bản ghi gốc (29 tệp)", "Giá trị": "84,52 triệu", "Ghi chú": "4,88 GB: taxi, NYPD, thời tiết, bản đồ"},
+            {"Chỉ số": "Bản ghi gốc (29 tệp)", "Giá trị": "84,52 triệu", "Ghi chú": "Taxi, NYPD, thời tiết, bản đồ"},
             {"Chỉ số": "Chuyến taxi sau làm sạch", "Giá trị": "39,04 triệu", "Ghi chú": "Giữ lại 94,82% sau 5 bước lọc"},
-            {"Chỉ số": "Parquet so với CSV", "Giá trị": "−84,4%", "Ghi chú": "4.237 MB còn 661 MB"},
-            {"Chỉ số": "Block trên HDFS", "Giá trị": "53 / 106", "Ghi chú": "Logic / vật lý, block 128 MB, nhân bản 2"},
+            {"Chỉ số": "Parquet so với CSV",
+             "Giá trị": f"−{fmt_dec(storage.get('compression_savings_pct'))}%",
+             "Ghi chú": f"{fmt_int(storage.get('csv_total_mb'))} MB còn {fmt_int(storage.get('parquet_total_mb'))} MB; "
+                        f"quét toàn bảng nhanh hơn {fmt_dec(scan_x)} lần, có lọc nhanh hơn {fmt_dec(filt_x)} lần"},
+            {"Chỉ số": "Block trên HDFS",
+             "Giá trị": f"{fmt_int(storage.get('total_lake_logical_blocks'))} / {fmt_int(storage.get('total_lake_physical_blocks_rep2'))}",
+             "Ghi chú": "Logic / vật lý, block 128 MB, nhân bản 2"},
             {"Chỉ số": "Vụ tai nạn được gán lại quận", "Giá trị": "456.990", "Ghi chú": "Spatial join GPS với 263 đa giác"},
         ])
         st.dataframe(facts, hide_index=True, width="stretch")
 
     with right:
-        st.markdown("### Dịch vụ trên máy này")
-        svc = check_services()
-        running = int((svc["Trạng thái"] == "Đang chạy").sum())
-        st.caption(f"Kiểm tra cổng lúc tải trang: {running}/{len(svc)} dịch vụ phản hồi. Làm mới sau 20 giây.")
-        st.dataframe(
-            svc, hide_index=True, width="stretch",
-            column_config={"Cổng": st.column_config.NumberColumn(format="%d")},
-        )
+        st.markdown("### Dịch vụ của cụm")
+        svc = data.get("cluster_services")
+        if svc is None:
+            svc = check_live_cluster_services()
+        running = int(svc["is_up"].sum())
+        st.caption(f"{running}/{len(svc)} container phản hồi. Kiểm tra song song, làm mới sau 15 giây.")
+        st.dataframe(svc.drop(columns=["is_up"]), hide_index=True, width="stretch")
         if running == 0:
             note("Cụm Docker chưa bật. Dashboard vẫn chạy được vì đọc tệp kết quả. "
                  "Bật cụm bằng <code>scripts/run_cluster.ps1</code> nếu cần demo dịch vụ.")

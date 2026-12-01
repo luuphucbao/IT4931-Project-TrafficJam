@@ -338,7 +338,7 @@ def _render_alert_timeline(alerts: pd.DataFrame):
     slow = [c for c in DEVIATION_CLASSES if c[0] >= 10]
     a["muc"] = a["speed_deficit_pct"].apply(lambda v: (deviation_class(v) or (calm,))[0])
     a.loc[~a["muc"].isin([c[3] for c in slow]), "muc"] = calm
-    few = "Chưa đủ chuyến, không đánh giá"
+    few = "Chưa đủ chuyến"
     if "is_evaluated" in a.columns:
         a.loc[~a["is_evaluated"].fillna(True).astype(bool), "muc"] = few
     domain = [few, calm] + [c[3] for c in slow]

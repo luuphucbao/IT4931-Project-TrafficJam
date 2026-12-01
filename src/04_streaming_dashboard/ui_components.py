@@ -32,7 +32,8 @@ FLOW = "#7C98AB"      # bình thường / bối cảnh
 AMBER = "#E08A1E"     # cảnh báo
 CRIMSON = "#B3123E"   # nghiêm trọng
 
-SEVERITY_LABEL = {"CRITICAL": "Nghiêm trọng", "WARNING": "Cảnh báo", "NORMAL": "Bình thường"}
+SEVERITY_LABEL = {"CRITICAL": "Nghiêm trọng", "WARNING": "Cảnh báo", "NORMAL": "Bình thường",
+                  "LOW_SAMPLE": "Chưa đủ chuyến"}
 
 # Thang lệch vận tốc so với trung vị lịch sử cùng khung giờ, tính bằng %.
 # Dương = chậm hơn thường lệ. Phần chậm dùng 4 sắc độ đỏ tăng dần, phần nhanh dùng một màu xanh nhạt.

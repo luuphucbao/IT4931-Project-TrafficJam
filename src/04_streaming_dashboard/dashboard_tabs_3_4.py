@@ -331,20 +331,24 @@ def _render_alert_timeline(alerts: pd.DataFrame):
     st.markdown(f"### Đỉnh điểm: {fmt_int(peak['congested'])} khu vực vượt ngưỡng cùng một cửa sổ, "
                 f"lúc {peak['window'].strftime('%H:%M')}")
     st.caption("Mỗi cột là một cửa sổ 5 phút. Các khu vực có chuyến trong cửa sổ được xếp chồng theo mức chậm hơn "
-               "trung vị lịch sử, cùng thang màu với bản đồ. Xám: không chậm hơn đáng kể (dưới 10%).")
+               "trung vị lịch sử, cùng thang màu với bản đồ. Xám đậm: không chậm hơn đáng kể (dưới 10%). "
+               "Xám nhạt: chưa đủ số chuyến tối thiểu nên không đánh giá.")
 
     calm = "Không chậm hơn đáng kể"
     slow = [c for c in DEVIATION_CLASSES if c[0] >= 10]
     a["muc"] = a["speed_deficit_pct"].apply(lambda v: (deviation_class(v) or (calm,))[0])
     a.loc[~a["muc"].isin([c[3] for c in slow]), "muc"] = calm
-    domain = [calm] + [c[3] for c in slow]
+    few = "Chưa đủ chuyến, không đánh giá"
+    if "is_evaluated" in a.columns:
+        a.loc[~a["is_evaluated"].fillna(True).astype(bool), "muc"] = few
+    domain = [few, calm] + [c[3] for c in slow]
     counts = a.groupby(["window", "muc"]).size().reset_index(name="so")
     counts["thu_tu"] = counts["muc"].map({m: i for i, m in enumerate(domain)})
     chart = alt.Chart(counts).mark_bar(size=11).encode(
         x=alt.X("window:T", title="Giờ phát lại", axis=alt.Axis(format="%H:%M")),
         y=alt.Y("so:Q", title="Số khu vực", stack="zero"),
         color=alt.Color("muc:N", title=None, sort=domain,
-                        scale=alt.Scale(domain=domain, range=["#E3E8EA"] + [c[2] for c in slow])),
+                        scale=alt.Scale(domain=domain, range=["#EEF1F2", "#C9D2D7"] + [c[2] for c in slow])),
         order=alt.Order("thu_tu:Q"),
         tooltip=[alt.Tooltip("window:T", title="Cửa sổ", format="%H:%M"), alt.Tooltip("muc:N", title="Mức"),
                  alt.Tooltip("so:Q", title="Số khu vực")])
@@ -356,13 +360,17 @@ def _render_alert_feed(alerts: pd.DataFrame):
     if c.empty:
         st.success("Không cửa sổ nào thấp hơn ngưỡng.")
         return
-    single = (c["active_trip_count"] <= 1).mean() * 100
+    skipped = int((alerts["severity"] == "LOW_SAMPLE").sum()) if "severity" in alerts.columns else 0
+    min_trips = int(c["active_trip_count"].min())
+    crit = int((c["severity"] == "CRITICAL").sum())
     c["window"] = pd.to_datetime(c["window_start"])
     c = c.sort_values(["window", "speed_deficit_pct"], ascending=[False, False])
 
     st.markdown(f"### {fmt_int(len(c))} cảnh báo, mới nhất ở trên")
-    note(f"{fmt_dec(single, 0)}% cảnh báo đến từ cửa sổ chỉ có 1 chuyến, nên vận tốc trong cửa sổ rất nhiễu. "
-         "Nên đặt số chuyến tối thiểu cho mỗi cửa sổ trước khi phát cảnh báo.")
+    note(f"{fmt_int(crit)} nghiêm trọng (dưới hàng rào Tukey hoặc vận tốc còn dưới một nửa trung vị), "
+         f"{fmt_int(len(c) - crit)} cảnh báo. Vận tốc cửa sổ là trung vị các chuyến; "
+         f"{fmt_int(skipped)} cửa sổ có ít hơn 3 chuyến được bỏ qua để tránh cảnh báo nhiễu "
+         f"(cửa sổ ít chuyến nhất trong bảng có {fmt_int(min_trips)} chuyến).")
     tbl = pd.DataFrame({
         "Cửa sổ": c["window"].dt.strftime("%H:%M"),
         "Khu vực": c["zone_name"],
@@ -371,6 +379,7 @@ def _render_alert_feed(alerts: pd.DataFrame):
         "Vận tốc": c["current_speed_kmh"],
         "Ngưỡng": c["congestion_threshold_kmh"],
         "Lệch": c["speed_deficit_pct"],
+        "Mức": c["severity"].map(SEVERITY_LABEL),
     })
     st.dataframe(
         style_deviation(tbl, "Lệch"), hide_index=True, width="stretch", height=380,

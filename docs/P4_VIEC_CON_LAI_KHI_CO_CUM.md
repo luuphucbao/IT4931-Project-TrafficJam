@@ -13,7 +13,7 @@ Những gì dưới đây chỉ là chạy, đo và ghi số liệu.
 - [ ] **Mount `reports/` vào spark-master và 2 worker** trong `docker/docker-compose.yml`:
   `- ../reports:/opt/reports`. Hiện chỉ mount `../src` và `../data`, nên job không đọc được
   `p03_congestion_iqr_matrix.parquet` và không ghi được `p04_streaming_telemetry.json`.
-- [ ] **Thư viện `requests` trong image `bitnami/spark:3.5.0`**: kiểm tra bằng
+- [ ] **Thư viện `requests` trong image `bitnamilegacy/spark:3.5.0`**: kiểm tra bằng
   `docker exec spark-master python -c "import requests"`. Nếu thiếu, sink Elasticsearch bị bỏ qua
   (`es_status = "skipped"` trong telemetry). Cách sửa: `pip install requests pandas pyarrow` trong container,
   hoặc thêm vào Dockerfile riêng.

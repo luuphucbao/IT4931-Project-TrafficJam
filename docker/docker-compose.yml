@@ -201,8 +201,9 @@ services:
     # Dùng block '|' để mỗi dòng là một lệnh riêng (block '>' + dấu ngoặc kép gộp tất cả thành 1 lệnh echo)
     command:
       - |
-        echo 'Kiểm tra và khởi tạo Kafka Topic traffic-trip-events (3 partitions)...'
+        echo 'Kiểm tra và khởi tạo Kafka Topic traffic-trip-events và traffic-congestion-alerts (3 partitions)...'
         kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic traffic-trip-events --partitions 3 --replication-factor 1
+        kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic traffic-congestion-alerts --partitions 3 --replication-factor 1
         echo 'Danh sách topics hiện có trong cluster:'
         kafka-topics --bootstrap-server kafka:9092 --list
 
@@ -226,7 +227,8 @@ services:
   # 3. APACHE SPARK 3.5.0 DISTRIBUTED PROCESSING ENGINE
   # ============================================================================
   spark-master:
-    image: bitnamilegacy/spark:3.5.0  # bitnami/spark đã bị gỡ khỏi Docker Hub (2025)
+    image: it4931/spark:3.5.0   # bitnamilegacy/spark:3.5.0 + numpy/pandas/pyarrow/requests (docker/spark/Dockerfile)
+    build: ./spark
     container_name: spark-master
     hostname: spark-master
     restart: always
@@ -246,7 +248,8 @@ services:
     mem_limit: 1024m
 
   spark-worker-1:
-    image: bitnamilegacy/spark:3.5.0  # bitnami/spark đã bị gỡ khỏi Docker Hub (2025)
+    image: it4931/spark:3.5.0   # bitnamilegacy/spark:3.5.0 + numpy/pandas/pyarrow/requests (docker/spark/Dockerfile)
+    build: ./spark
     container_name: spark-worker-1
     hostname: spark-worker-1
     restart: always
@@ -269,7 +272,8 @@ services:
     mem_limit: 2048m
 
   spark-worker-2:
-    image: bitnamilegacy/spark:3.5.0  # bitnami/spark đã bị gỡ khỏi Docker Hub (2025)
+    image: it4931/spark:3.5.0   # bitnamilegacy/spark:3.5.0 + numpy/pandas/pyarrow/requests (docker/spark/Dockerfile)
+    build: ./spark
     container_name: spark-worker-2
     hostname: spark-worker-2
     restart: always

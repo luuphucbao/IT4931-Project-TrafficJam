@@ -435,6 +435,43 @@ def _es_bulk_lines(pdf: pd.DataFrame) -> List[str]:
     return lines
 
 
+DEFAULT_ALERT_TOPIC = os.environ.get("ALERT_TOPIC", "traffic-congestion-alerts")
+
+ALERT_MESSAGE_FIELDS = [
+    "window_start", "window_end", "location_id", "pickup_hour", "borough", "zone_name",
+    "centroid_lat", "centroid_lon", "active_trip_count", "current_speed_kmh", "mean_speed_kmh",
+    "historical_median_kmh", "congestion_threshold_kmh", "tukey_lower_bound_kmh", "speed_deficit_pct",
+    "severity", "is_congested", "is_evaluated", "last_event_time",
+]
+
+
+def _publish_alerts_to_kafka(spark, pdf: pd.DataFrame, bootstrap_servers: str, topic: str, batch_id: int) -> str:
+    """
+    Ghi kết quả micro-batch vào Kafka bằng Kafka sink (batch) của Spark, không cần client Python trong container.
+    key = location_id nên mọi cửa sổ của cùng khu vực nằm trên cùng partition và giữ thứ tự.
+    Producer của Spark mặc định acks=all; chạy lại micro-batch sau sự cố có thể ghi lặp (at-least-once),
+    phía tiêu thụ khử trùng theo (location_id, window_start).
+    """
+    cols = [c for c in ALERT_MESSAGE_FIELDS if c in pdf.columns]
+    out = pdf[pdf["is_evaluated"].astype(bool)][cols].copy() if "is_evaluated" in pdf.columns else pdf[cols].copy()
+    if out.empty:
+        return "empty"
+    out["batch_id"] = int(batch_id)
+    try:
+        sdf = spark.createDataFrame(out)
+        sdf.select(F.col("location_id").cast("string").alias("key"),
+                   F.to_json(F.struct(*sdf.columns)).alias("value")) \
+            .write.format("kafka") \
+            .option("kafka.bootstrap.servers", bootstrap_servers) \
+            .option("kafka.acks", "all") \
+            .option("topic", topic) \
+            .save()
+        return f"ok_{len(out)}"
+    except Exception as ex:
+        print(f"[WARN] Kafka alert sink batch {batch_id}: {str(ex)[:160]}")
+        return "error"
+
+
 def run_cluster_streaming_pipeline(
     reports_dir: str,
     bootstrap_servers: str,
@@ -450,10 +487,13 @@ def run_cluster_streaming_pipeline(
     source: str = "kafka",
     source_dir: str = None,
     save_dir: str = None,
+    alert_topic: str = DEFAULT_ALERT_TOPIC,
 ) -> None:
     """
     PySpark Structured Streaming: Kafka -> watermark + cửa sổ trượt -> broadcast join 6.312 ngưỡng
-    -> phân loại (alert_rules) -> Elasticsearch (index/delete theo alert_id).
+    -> phân loại (alert_rules) -> Elasticsearch (index/delete theo alert_id)
+    -> Kafka topic `traffic-congestion-alerts` (mỗi cửa sổ đã đánh giá một thông điệp, key = location_id).
+       Backend FastAPI đọc topic này bằng consumer group riêng và đẩy xuống trình duyệt qua SSE.
 
     Ghi lại hai loại số đo vào reports/p04_streaming_telemetry.json:
       - query_progress: từ StreamingQueryListener (số dòng vào, dòng/giây xử lý, thời gian trigger, số dòng state)
@@ -543,6 +583,10 @@ def run_cluster_streaming_pipeline(
                 es_status = "unreachable"
                 print(f"[WARN] ES bulk batch {batch_id}: {str(ex)[:120]}")
 
+        kafka_status = "skipped"
+        if alert_topic and source == "kafka":
+            kafka_status = _publish_alerts_to_kafka(spark, pdf, bootstrap_servers, alert_topic, batch_id)
+
         if save_dir:
             os.makedirs(save_dir, exist_ok=True)
             pdf.to_parquet(os.path.join(save_dir, f"batch_{batch_id:05d}.parquet"), index=False)
@@ -558,6 +602,7 @@ def run_cluster_streaming_pipeline(
             "data_lag_sec_p50": round(float(lag.median()), 1),
             "data_lag_sec_max": round(float(lag.max()), 1),
             "es_status": es_status,
+            "kafka_alert_status": kafka_status,
         })
         _flush()
 
@@ -588,6 +633,8 @@ def main():
                         help="files: đọc thư mục JSON lines cùng định dạng thông điệp Kafka (kiểm chứng không cần cụm)")
     parser.add_argument("--source-dir", default=None, help="Thư mục JSON lines khi --source files")
     parser.add_argument("--save-dir", default=None, help="Lưu kết quả từng micro-batch ra Parquet để đối chiếu")
+    parser.add_argument("--alert-topic", default=DEFAULT_ALERT_TOPIC,
+                        help="Topic Kafka nhận cảnh báo cho backend SSE (chuỗi rỗng để tắt)")
     args = parser.parse_args()
 
     project_root, sample_stream_path, reports_dir = resolve_paths()
@@ -612,6 +659,7 @@ def main():
             source=args.source,
             source_dir=args.source_dir,
             save_dir=args.save_dir,
+            alert_topic=args.alert_topic,
         )
         return
 

@@ -198,9 +198,9 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command: >
       "
-      echo 'Kiểm tra và khởi tạo Kafka Topic traffic-trip-events (3 partitions)...'
-      kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic traffic-trip-events --partitions 3 --replication-factor 1
-      echo 'Danh sách topics hiện có trong cluster:'
+      echo 'Kiểm tra và khởi tạo Kafka Topic traffic-trip-events (3 partitions)...';
+      kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic traffic-trip-events --partitions 3 --replication-factor 1;
+      echo 'Danh sách topics hiện có trong cluster:';
       kafka-topics --bootstrap-server kafka:9092 --list
       "
 

@@ -98,6 +98,7 @@ python src/01_ingestion_hdfs/verify_local_dataset.py --fast-csv-check
 | **Spark Master UI** | `8080` | `http://localhost:8080` | Giám sát Spark Master và 2 Workers |
 | **Spark Master RPC** | `7077` | `spark://localhost:7077` | Điểm kết nối nộp job (`spark-submit`) |
 | **Kafka Broker Host** | `29092` | `localhost:29092` | Cổng kết nối ngoài máy host (Nội bộ Docker: `kafka:9092`) |
+| **Kafka Broker 2 / 3 (cụm HA)** | `29093` / `29094` | `localhost:29093`, `localhost:29094` | Chỉ có khi chạy overlay `docker-compose.kafka-ha.yml` |
 | **Kafka UI Dashboard** | `8085` | `http://localhost:8085` | Theo dõi Topic `traffic-trip-events`, Consumer groups |
 | **Elasticsearch REST** | `9200` | `http://localhost:9200` | Tìm kiếm, lập chỉ mục và phân tích không gian |
 | **MongoDB Database** | `27017` | `mongodb://localhost:27017` | CSDL tài liệu bán cấu trúc hồ sơ chuyến đi |
@@ -142,6 +143,23 @@ Kafka Producer đọc tuần tự 10,000 sự kiện từ `stream_sample_10k.jso
   ```bash
   python src/01_ingestion_hdfs/kafka_trip_producer.py --dry-run --rate 50 --limit 20
   ```
+
+---
+
+## 🧵 Xương Sống Apache Kafka Thời Gian Thực (Module Bổ Sung `05_kafka_streaming_backbone`)
+
+Nâng Kafka từ 1 broker thành **cụm 3 broker chịu lỗi** (RF = 3, `min.insync.replicas = 2`), kèm theo:
+* Producer thông lượng cao (librdkafka, lz4, idempotent, đa tiến trình, đọc được 41M dòng Parquet).
+* **Spark Structured Streaming đọc trực tiếp Kafka**: watermark 10', cửa sổ trượt 5'/1', Broadcast Join ngưỡng IQR, ghi kết quả về các topic `traffic-zone-metrics` / `traffic-congestion-alerts`, bản ghi lỗi chuyển sang DLQ.
+* Consumer group đồng bộ cảnh báo sang Elasticsearch, cùng công cụ đo lag và benchmark.
+
+```powershell
+.\scripts\run_kafka_cluster.ps1 -WithSpark          # cụm Kafka 3 broker + HDFS + Spark + ES
+.\scripts\submit_kafka_streaming_job.ps1            # nộp job Spark streaming
+python src/05_kafka_streaming_backbone/high_throughput_producer.py --source sample --rate 2000 --loop `
+       --bootstrap localhost:29092,localhost:29093,localhost:29094
+```
+> Cơ chế hoạt động chi tiết và hướng dẫn đầy đủ: [src/05_kafka_streaming_backbone/README.md](src/05_kafka_streaming_backbone/README.md).
 
 ---
 

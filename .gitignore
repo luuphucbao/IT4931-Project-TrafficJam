@@ -70,3 +70,9 @@ checkpoints/
 *.swo
 .DS_Store
 Thumbs.db
+
+# ==========================================
+# Kafka streaming backbone runtime outputs
+# ==========================================
+reports/p05_spark_kafka_*.jsonl
+reports/p05_kafka_live_alerts_snapshot.json

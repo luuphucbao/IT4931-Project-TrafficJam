@@ -1,0 +1,444 @@
+# -*- coding: utf-8 -*-
+"""
+Tầng truy cập dữ liệu của dashboard: đọc kết quả các phân hệ trong reports/ và biến thành JSON gọn
+cho frontend. Toàn bộ logic nghiệp vụ trước đây nằm lẫn trong các hàm render Streamlit được chuyển về đây
+dưới dạng hàm thuần (không phụ thuộc giao diện), nên kiểm thử được độc lập.
+
+Bộ nhớ đệm theo thời điểm sửa tệp: chạy lại pipeline là API tự đọc bản mới, không cần khởi động lại.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import threading
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+import numpy as np
+import pandas as pd
+
+from .config import RAW_DIR, REPORTS_DIR
+
+# ---------------------------------------------------------------------------
+# Hằng số dùng chung với frontend (frontend lấy qua /api/meta, không tự định nghĩa lại)
+# ---------------------------------------------------------------------------
+BOROUGHS = ["Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island", "EWR"]
+SEVERITY_LABEL = {"CRITICAL": "Nghiêm trọng", "WARNING": "Cảnh báo", "NORMAL": "Bình thường",
+                  "LOW_SAMPLE": "Chưa đủ chuyến"}
+# Mức lệch vận tốc so với trung vị lịch sử cùng khung giờ (%), dương = chậm hơn thường lệ
+DEVIATION_CLASSES = [
+    {"lo": None, "hi": -10.0, "color": "#9DB8CB", "label": "Nhanh hơn thường lệ"},
+    {"lo": -10.0, "hi": 10.0, "color": "#EFE6E3", "label": "Như thường lệ (±10%)"},
+    {"lo": 10.0, "hi": 25.0, "color": "#F2B1B4", "label": "Chậm hơn 10–25%"},
+    {"lo": 25.0, "hi": 40.0, "color": "#E0727C", "label": "Chậm hơn 25–40%"},
+    {"lo": 40.0, "hi": 60.0, "color": "#B92D45", "label": "Chậm hơn 40–60%"},
+    {"lo": 60.0, "hi": None, "color": "#76092A", "label": "Chậm hơn trên 60%"},
+]
+WEEKDAYS_VI = ["Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy", "Chủ nhật"]
+
+
+def deviation_index(v) -> Optional[int]:
+    if v is None or (isinstance(v, float) and math.isnan(v)):
+        return None
+    for i, c in enumerate(DEVIATION_CLASSES):
+        lo = -math.inf if c["lo"] is None else c["lo"]
+        hi = math.inf if c["hi"] is None else c["hi"]
+        if lo <= v < hi:
+            return i
+    return len(DEVIATION_CLASSES) - 1
+
+
+# ---------------------------------------------------------------------------
+# Đọc tệp có bộ nhớ đệm theo mtime
+# ---------------------------------------------------------------------------
+_cache: Dict[Tuple[str, str], Tuple[float, Any]] = {}
+_lock = threading.Lock()
+
+
+def _mtime(p: Path) -> float:
+    try:
+        return p.stat().st_mtime
+    except OSError:
+        return -1.0
+
+
+def cached_file(path: Path, loader: Callable[[Path], Any], key: str = "") -> Any:
+    """Gọi loader(path) một lần cho mỗi phiên bản tệp; tệp đổi (mtime khác) thì đọc lại."""
+    k = (str(path), key)
+    m = _mtime(path)
+    with _lock:
+        hit = _cache.get(k)
+        if hit and hit[0] == m:
+            return hit[1]
+    val = loader(path) if m >= 0 else None
+    with _lock:
+        _cache[k] = (m, val)
+    return val
+
+
+def parquet(name: str) -> pd.DataFrame:
+    df = cached_file(REPORTS_DIR / name, pd.read_parquet)
+    return df if df is not None else pd.DataFrame()
+
+
+def report_json(name: str) -> Dict[str, Any]:
+    def _load(p: Path):
+        with open(p, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return cached_file(REPORTS_DIR / name, _load) or {}
+
+
+def records(df: pd.DataFrame) -> List[Dict[str, Any]]:
+    """DataFrame -> list[dict] an toàn cho JSON (NaN/NaT -> None, numpy -> kiểu Python)."""
+    if df is None or df.empty:
+        return []
+    out = df.replace({np.nan: None})
+    return json.loads(out.to_json(orient="records", date_format="iso", force_ascii=False))
+
+
+def _num(x, nd: int = 2):
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return None if math.isnan(v) else round(v, nd)
+
+
+# ---------------------------------------------------------------------------
+# Bản đồ: ranh giới khu vực (đã giản lược)
+# ---------------------------------------------------------------------------
+def _light_geojson(path: Path, tolerance_deg: float = 0.0002, digits: int = 5) -> Dict[str, Any]:
+    """Douglas-Peucker ~20 m và làm tròn 5 chữ số (~1 m): nhỏ đi nhiều lần, mắt thường không thấy khác."""
+    with open(path, "r", encoding="utf-8") as f:
+        raw = json.load(f)
+    try:
+        from shapely.geometry import mapping, shape
+    except ImportError:
+        shape = None
+
+    def _round(obj):
+        if isinstance(obj, (list, tuple)):
+            if obj and isinstance(obj[0], (int, float)):
+                return [round(float(v), digits) for v in obj]
+            return [_round(o) for o in obj]
+        return obj
+
+    feats = []
+    for f in raw.get("features", []):
+        props = f.get("properties", {})
+        loc = props.get("location_id") or props.get("LocationID")
+        try:
+            loc = int(loc)
+        except (TypeError, ValueError):
+            continue
+        geom = f["geometry"]
+        if shape is not None:
+            geom = mapping(shape(geom).simplify(tolerance_deg, preserve_topology=True))
+        feats.append({"type": "Feature", "properties": {"location_id": loc},
+                      "geometry": {"type": geom["type"], "coordinates": _round(geom["coordinates"])}})
+    return {"type": "FeatureCollection", "features": feats}
+
+
+def zone_geojson() -> Dict[str, Any]:
+    return cached_file(RAW_DIR / "taxi_zones.geojson", _light_geojson, key="light") or {}
+
+
+# ---------------------------------------------------------------------------
+# Batch view + real-time view
+# ---------------------------------------------------------------------------
+def unified() -> pd.DataFrame:
+    return parquet("p04_unified_zone_serving_view.parquet")
+
+
+def saved_alerts() -> pd.DataFrame:
+    return parquet("p04_realtime_congestion_alerts.parquet")
+
+
+def zones() -> List[Dict[str, Any]]:
+    """Thông tin tĩnh 263 khu vực (tên, quận, tâm, ngưỡng tham chiếu, số chuyến 2024)."""
+    u = unified()
+    if u.empty:
+        return []
+    cols = ["location_id", "borough", "zone_name", "centroid_lat", "centroid_lon", "historical_total_trips",
+            "baseline_median_speed_kmh", "congestion_threshold_kmh"]
+    return records(u[[c for c in cols if c in u.columns]])
+
+
+def windows() -> Dict[str, Any]:
+    """Danh sách cửa sổ 5 phút của luồng đã lưu, kèm số khu vực dưới ngưỡng ở mỗi cửa sổ."""
+    a = saved_alerts()
+    if a.empty or "window_start" not in a.columns:
+        return {"windows": [], "peak": None}
+    ev = a[a["is_evaluated"].astype(bool)] if "is_evaluated" in a.columns else a
+    per = ev.groupby("window_start").agg(congested=("is_congested", "sum"),
+                                         evaluated=("location_id", "nunique")).sort_index()
+    rows = [{"window_start": k, "congested": int(r.congested), "evaluated": int(r.evaluated)}
+            for k, r in per.iterrows()]
+    return {"windows": rows, "peak": per["congested"].idxmax() if len(per) else None}
+
+
+def snapshot(window_start: Optional[str]) -> List[Dict[str, Any]]:
+    """
+    Trạng thái từng khu vực trong MỘT cửa sổ: màu (mức lệch), viền (dưới ngưỡng) và danh sách đều lấy từ
+    cùng cửa sổ. Khu vực không đủ số chuyến tối thiểu trong cửa sổ thì deviation_pct = None.
+    Không truyền window_start: dùng real-time view tổng hợp của bảng phục vụ.
+    """
+    u = unified()
+    if u.empty:
+        return []
+    z = u[["location_id", "baseline_median_speed_kmh", "congestion_threshold_kmh"]].copy()
+    a = saved_alerts()
+    if window_start and not a.empty:
+        w = a[a["window_start"] == window_start]
+        if "is_evaluated" in w.columns:
+            w = w[w["is_evaluated"].astype(bool)]
+        # Cửa sổ vắt qua hai giờ đón có hai dòng cho cùng khu vực: giữ dòng nhiều chuyến hơn
+        w = w.sort_values("active_trip_count").groupby("location_id").tail(1)
+        w = w[["location_id", "active_trip_count", "current_speed_kmh", "historical_median_kmh",
+               "congestion_threshold_kmh", "speed_deficit_pct", "is_congested", "severity"]].rename(
+            columns={"historical_median_kmh": "win_median", "congestion_threshold_kmh": "win_threshold"})
+        z = z.merge(w, on="location_id", how="left")
+        has = z["active_trip_count"].notna()
+        z["baseline_median_speed_kmh"] = z["win_median"].where(has, z["baseline_median_speed_kmh"])
+        z["congestion_threshold_kmh"] = z["win_threshold"].where(has, z["congestion_threshold_kmh"])
+        z["deviation_pct"] = z["speed_deficit_pct"].where(has)
+        z["trip_count"] = z["active_trip_count"].fillna(0)
+        z["is_congested"] = z["is_congested"].eq(True)
+    else:
+        z = z.merge(u[["location_id", "current_speed_kmh", "realtime_trip_count", "is_congested"]], on="location_id")
+        has = z["realtime_trip_count"] > 0
+        z["deviation_pct"] = ((z["baseline_median_speed_kmh"] - z["current_speed_kmh"])
+                              / z["baseline_median_speed_kmh"] * 100).where(has)
+        z["trip_count"] = z["realtime_trip_count"]
+        z["severity"] = None
+    z["deviation_class"] = z["deviation_pct"].apply(deviation_index)
+    keep = ["location_id", "trip_count", "current_speed_kmh", "baseline_median_speed_kmh", "congestion_threshold_kmh",
+            "deviation_pct", "deviation_class", "is_congested", "severity"]
+    out = z[keep].copy()
+    for c in ["current_speed_kmh", "baseline_median_speed_kmh", "congestion_threshold_kmh", "deviation_pct"]:
+        out[c] = out[c].astype(float).round(2)
+    return records(out)
+
+
+def od_top(borough: Optional[str] = None, n: int = 10) -> List[Dict[str, Any]]:
+    od = parquet("p03_od_corridor_matrix.parquet")
+    if od.empty:
+        return []
+    sub = od[od["pu_location_id"] != od["do_location_id"]]
+    if borough and borough in BOROUGHS:
+        sub = sub[sub["pu_borough"] == borough]
+    top = sub.nlargest(n, "trip_count")
+    cols = ["pu_location_id", "pu_zone", "pu_borough", "do_location_id", "do_zone", "trip_count",
+            "avg_speed_kmh", "avg_duration_min"]
+    return records(top[[c for c in cols if c in top.columns]])
+
+
+def crash_grid() -> List[Dict[str, Any]]:
+    c = parquet("p04_geohash_crash_clusters.parquet")
+    cols = ["grid_lat", "grid_lon", "borough", "total_crashes", "total_injured", "total_killed"]
+    return records(c[[x for x in cols if x in c.columns]]) if not c.empty else []
+
+
+# ---------------------------------------------------------------------------
+# Chỉ số đầu trang và bảng quy mô dữ liệu
+# ---------------------------------------------------------------------------
+def overview() -> Dict[str, Any]:
+    u = unified()
+    wm = report_json("p04_watermark_late_data_stats.json")
+    bench = report_json("p04_lambda_serving_benchmark.json")
+    p01 = report_json("p01_benchmark_results.json")
+    kpi: Dict[str, Any] = {"available": not u.empty}
+    if not u.empty:
+        congested = u[u["is_congested"]]
+        kpi.update({
+            "zones_total": int(len(u)),
+            "zones_congested": int(len(congested)),
+            "zones_with_stream": int((u["realtime_trip_count"] > 0).sum()),
+            "median_deficit_pct": _num(congested["max_speed_deficit_pct"].median(), 1) if not congested.empty else None,
+        })
+    kpi.update({
+        "events_valid": wm.get("valid_filtered_events"),
+        "events_raw": wm.get("total_raw_events"),
+        "late_accepted": wm.get("accepted_late_events"),
+        "late_evicted": wm.get("evicted_too_late_events"),
+        "serving_latency_ms": bench.get("latency_cached_serving_query_ms"),
+        "serving_live": str(bench.get("serving_mode", "")).startswith("LIVE"),
+    })
+    storage = p01.get("storage", {})
+    execution = p01.get("execution", {})
+    scale = {
+        "raw_records": 84_519_786,
+        "cleaned_trips": 39_040_000,
+        "csv_total_mb": storage.get("csv_total_mb"),
+        "parquet_total_mb": storage.get("parquet_total_mb"),
+        "compression_savings_pct": storage.get("compression_savings_pct"),
+        "scan_speedup": execution.get("full_scan", {}).get("scan_speedup"),
+        "pushdown_speedup": execution.get("projection_and_pushdown", {}).get("query_speedup"),
+        "hdfs_logical_blocks": storage.get("total_lake_logical_blocks"),
+        "hdfs_physical_blocks": storage.get("total_lake_physical_blocks_rep2"),
+        "crashes_reassigned": 456_990,
+    }
+    return {"kpi": kpi, "scale": scale}
+
+
+# ---------------------------------------------------------------------------
+# Ngưỡng và lịch sử
+# ---------------------------------------------------------------------------
+def iqr_matrix() -> pd.DataFrame:
+    return parquet("p03_congestion_iqr_matrix.parquet")
+
+
+def threshold_zones() -> Dict[str, List[Dict[str, Any]]]:
+    iqr = iqr_matrix()
+    if iqr.empty:
+        return {}
+    z = iqr[["borough", "location_id", "zone_name"]].drop_duplicates().sort_values(["borough", "zone_name"])
+    return {b: records(g[["location_id", "zone_name"]]) for b, g in z.groupby("borough")}
+
+
+def thresholds(location_id: int) -> List[Dict[str, Any]]:
+    iqr = iqr_matrix()
+    if iqr.empty:
+        return []
+    z = iqr[iqr["location_id"] == location_id].sort_values("hour_of_day")
+    cols = ["hour_of_day", "p10_speed_kmh", "q1_speed_kmh", "median_speed_kmh", "q3_speed_kmh", "p90_speed_kmh",
+            "congestion_threshold_kmh", "tukey_lower_bound_kmh", "sample_count", "is_imputed"]
+    return records(z[[c for c in cols if c in z.columns]])
+
+
+def sri_heatmap() -> List[Dict[str, Any]]:
+    h = parquet("p03_hourly_borough_profile.parquet")
+    if h.empty or "speed_reduction_index_pct" not in h.columns:
+        return []
+    h = h[h["borough"].isin(BOROUGHS)]
+    return records(h[["borough", "hour_of_day", "mean_speed_kmh", "speed_reduction_index_pct", "total_trips"]])
+
+
+def daily_trend() -> Dict[str, Any]:
+    """
+    Tách xu hướng (trung vị trượt 15 ngày) và mùa vụ tuần (độ lệch trung vị theo thứ), đánh dấu ngày có
+    phần dư vượt 3 lần độ lệch chuẩn ước lượng bền (1,4826·MAD).
+    """
+    ts = parquet("p03_timeseries_moving_average.parquet")
+    if ts.empty or "daily_speed_kmh" not in ts.columns:
+        return {"days": [], "weekdays": []}
+    d = ts.copy()
+    d["date"] = pd.to_datetime(d["date_str"])
+    d = d.sort_values("date")
+    d["dow"] = d["date"].dt.dayofweek
+    d["trend"] = d["daily_speed_kmh"].rolling(15, center=True, min_periods=5).median()
+    season = (d["daily_speed_kmh"] - d["trend"]).groupby(d["dow"]).median()
+    d["expected"] = d["trend"] + d["dow"].map(season)
+    d["resid"] = d["daily_speed_kmh"] - d["expected"]
+    mad = (d["resid"] - d["resid"].median()).abs().median()
+    sigma = 1.4826 * mad if mad > 0 else d["resid"].std()
+    d["z"] = d["resid"] / sigma
+    d["anomaly"] = d["z"].abs() > 3
+    d["weekday"] = d["dow"].map(lambda i: WEEKDAYS_VI[i])
+    wk = d.groupby("dow")["daily_speed_kmh"].mean()
+    days = d[["date_str", "weekday", "daily_speed_kmh", "ma_28_speed_kmh", "expected", "z", "anomaly", "total_trips"]]
+    days = days.assign(daily_speed_kmh=days["daily_speed_kmh"].round(3), ma_28_speed_kmh=days["ma_28_speed_kmh"].round(3),
+                       expected=days["expected"].round(3), z=days["z"].round(2))
+    return {"days": records(days),
+            "weekdays": [{"weekday": WEEKDAYS_VI[i], "speed_kmh": _num(wk.get(i), 3)} for i in range(7)]}
+
+
+def weather() -> Dict[str, Any]:
+    corr = report_json("p03_weather_traffic_crash_correlation.json")
+    h1 = corr.get("hypothesis_h1_weather_impact", {})
+    vi = {"Clear / Normal": "Trời quang", "Light/Moderate Rain": "Mưa nhỏ, vừa", "Heavy Rain (>5mm/h)": "Mưa to (> 5 mm/h)"}
+    prof = [dict(p, label=vi[p["weather_condition"]]) for p in h1.get("manhattan_weather_profile", [])
+            if p.get("weather_condition") in vi]
+    prof.sort(key=lambda p: list(vi).index(p["weather_condition"]))
+    h2 = corr.get("hypothesis_h2_iqr_congestion_risk", {})
+    c = corr.get("hypothesis_h3_statistical_correlations", {}).get("precipitation_vs_speed", {})
+    return {
+        "profile": prof,
+        "heavy_rain_speed_drop_pct": h1.get("manhattan_heavy_rain_speed_degradation_pct"),
+        "pearson_r": c.get("pearson_r"),
+        "spearman_rho": c.get("spearman_rho"),
+        "clear_congestion_pct": h2.get("clear_slice_congestion_pct"),
+        "heavy_rain_congestion_pct": h2.get("heavy_rain_slice_congestion_pct"),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Luồng thời gian thực (bản lưu dùng làm trạng thái ban đầu và nguồn phát lại)
+# ---------------------------------------------------------------------------
+ALERT_FIELDS = ["window_start", "window_end", "location_id", "zone_name", "borough", "active_trip_count",
+                "current_speed_kmh", "historical_median_kmh", "congestion_threshold_kmh", "speed_deficit_pct",
+                "is_congested", "is_evaluated", "severity"]
+
+
+def normalize_alert_rows(df: pd.DataFrame) -> List[Dict[str, Any]]:
+    if df.empty:
+        return []
+    out = df[[c for c in ALERT_FIELDS if c in df.columns]].copy()
+    if "is_evaluated" not in out.columns:
+        out["is_evaluated"] = True
+    for c in ["current_speed_kmh", "historical_median_kmh", "congestion_threshold_kmh", "speed_deficit_pct"]:
+        if c in out.columns:
+            out[c] = out[c].astype(float).round(2)
+    return records(out)
+
+
+def watermark() -> Dict[str, Any]:
+    return report_json("p04_watermark_late_data_stats.json")
+
+
+# ---------------------------------------------------------------------------
+# Hệ thống
+# ---------------------------------------------------------------------------
+REPORT_FILES = [
+    ("p04_unified_zone_serving_view.parquet", "Bản đồ, chỉ số chính"),
+    ("p04_realtime_congestion_alerts.parquet", "Luồng thời gian thực (bản lưu)"),
+    ("p04_watermark_late_data_stats.json", "Watermark"),
+    ("p04_geohash_crash_clusters.parquet", "Lớp tai nạn"),
+    ("p04_lambda_serving_benchmark.json", "Độ trễ phục vụ"),
+    ("p04_streaming_telemetry.json", "Đo thông lượng luồng"),
+    ("p03_congestion_iqr_matrix.parquet", "Ngưỡng IQR"),
+    ("p03_hourly_borough_profile.parquet", "Hồ sơ 24 giờ"),
+    ("p03_timeseries_moving_average.parquet", "Xu hướng 366 ngày"),
+    ("p03_od_corridor_matrix.parquet", "Ma trận O-D"),
+    ("p03_weather_traffic_crash_correlation.json", "Thời tiết"),
+    ("p06_speed_forecast_metrics.json", "SparkML: dự báo vận tốc"),
+    ("p06_zone_clusters.json", "SparkML: phân cụm khu vực"),
+]
+
+
+def report_files() -> List[Dict[str, Any]]:
+    rows = []
+    for name, use in REPORT_FILES:
+        m = _mtime(REPORTS_DIR / name)
+        rows.append({"file": name, "used_for": use,
+                     "updated_at": datetime.fromtimestamp(m).isoformat(timespec="minutes") if m >= 0 else None})
+    return rows
+
+
+def streaming_telemetry() -> Dict[str, Any]:
+    return report_json("p04_streaming_telemetry.json")
+
+
+def serving_benchmark() -> Dict[str, Any]:
+    return report_json("p04_lambda_serving_benchmark.json")
+
+
+# ---------------------------------------------------------------------------
+# SparkML (phân hệ 6)
+# ---------------------------------------------------------------------------
+def ml_summary() -> Dict[str, Any]:
+    return {
+        "forecast": report_json("p06_speed_forecast_metrics.json"),
+        "clusters": report_json("p06_zone_clusters.json"),
+    }
+
+
+def ml_forecast(location_id: int, dow: int) -> List[Dict[str, Any]]:
+    """Vận tốc dự báo 24 giờ của một khu vực vào một thứ trong tuần, kèm trung vị lịch sử để đối chiếu."""
+    f = parquet("p06_speed_forecast_grid.parquet")
+    if f.empty:
+        return []
+    z = f[(f["location_id"] == location_id) & (f["day_of_week"] == dow)].sort_values("hour_of_day")
+    return records(z.drop(columns=["location_id", "day_of_week"]))

@@ -1,0 +1,150 @@
+/* Bảng màu đường phố New York: nhựa đường, bê tông, lề đường, biển chỉ đường, taxi */
+:root {
+  --asphalt: #1e2b33;
+  --concrete: #f3f5f6;
+  --paper: #ffffff;
+  --curb: #dde3e6;
+  --muted: #5e6e78;
+  --taxi: #f6b90f;
+  --sign: #0f5c45;
+  --flow: #7c98ab;
+  --amber: #e08a1e;
+  --crimson: #b3123e;
+
+  --font-body: 'Barlow', 'Segoe UI', system-ui, sans-serif;
+  --font-head: 'Barlow Semi Condensed', 'Barlow', sans-serif;
+
+  /* Thang chữ 1.25 */
+  --t-sm: 0.875rem;
+  --t-base: 1rem;
+  --t-md: 1.125rem;
+  --t-lg: 1.4rem;
+  --t-xl: 1.75rem;
+  --t-2xl: 2.35rem;
+
+  color: var(--asphalt);
+  background: var(--concrete);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, h3 { font-family: var(--font-head); font-weight: 600; line-height: 1.15; margin: 0; }
+h2 { font-size: var(--t-xl); }
+h3 { font-size: var(--t-lg); }
+p { margin: 0; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2.5px solid var(--sign); outline-offset: 2px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+code { font-size: 0.92em; background: var(--curb); padding: 0 0.25em; border-radius: 2px; }
+
+.page { max-width: 1400px; margin: 0 auto; padding: 0 1.5rem 4rem; }
+
+/* ---------- Đầu trang ---------- */
+.checker {
+  height: 12px;
+  background:
+    conic-gradient(var(--asphalt) 25%, var(--taxi) 0 50%, var(--asphalt) 0 75%, var(--taxi) 0) 0 0 / 12px 12px;
+}
+.masthead { display: flex; gap: 2rem; align-items: flex-end; justify-content: space-between; padding: 1.4rem 0 0.4rem; flex-wrap: wrap; }
+.masthead h1 { font-size: var(--t-2xl); font-weight: 700; }
+.masthead .sub { color: var(--muted); font-size: var(--t-md); max-width: 72ch; margin-top: 0.35rem; }
+
+/* Đèn báo nguồn luồng SSE */
+.signal { display: flex; align-items: center; gap: 0.55rem; font-size: var(--t-sm); color: var(--muted); white-space: nowrap; }
+.signal .lamp { width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--curb); box-shadow: inset 0 0 0 1px rgba(30, 43, 51, 0.25); }
+.signal.kafka .lamp { background: var(--taxi); animation: pulse 1.6s ease-in-out infinite; }
+.signal.replay .lamp { background: var(--flow); }
+.signal.offline .lamp { background: var(--crimson); }
+.signal strong { color: var(--asphalt); font-weight: 600; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 5px rgba(246, 185, 15, 0.25); } }
+@media (prefers-reduced-motion: reduce) { .signal.kafka .lamp { animation: none; } }
+
+/* ---------- Hàng chỉ số ---------- */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 2px solid var(--asphalt); border-bottom: 1px solid var(--curb); margin: 1rem 0 0.4rem; }
+.kpi { padding: 0.75rem 1rem 0.8rem 0; }
+.kpi + .kpi { padding-left: 1rem; border-left: 1px solid var(--curb); }
+.kpi-label { font-size: var(--t-sm); color: var(--muted); }
+.kpi-value { font-family: var(--font-head); font-size: 2.1rem; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.kpi-value small { font-size: var(--t-base); color: var(--muted); font-weight: 500; }
+.kpi-note { font-size: var(--t-sm); color: var(--muted); }
+.kpi.critical .kpi-value { color: var(--crimson); }
+@media (max-width: 900px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi + .kpi { border-left: none; padding-left: 0; }
+}
+
+/* ---------- Thanh tab ---------- */
+.tabs { display: flex; gap: 1.6rem; border-bottom: 1px solid var(--curb); margin: 1.2rem 0 1.4rem; overflow-x: auto; }
+.tabs button { background: none; border: 0; padding: 0.6rem 0; font-weight: 600; font-size: 1.02rem; color: var(--muted); border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; }
+.tabs button[aria-selected='true'] { color: var(--asphalt); border-bottom-color: var(--sign); }
+.tabs button:hover { color: var(--asphalt); }
+
+/* ---------- Bố cục ---------- */
+.section { margin-top: 2.2rem; padding-top: 1.6rem; border-top: 1px solid var(--curb); }
+.section:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.cols { display: grid; gap: 2rem; }
+.cols-map { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
+.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cols-wide { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+@media (max-width: 1000px) { .cols-map, .cols-2, .cols-wide { grid-template-columns: 1fr; } }
+.caption { color: var(--muted); font-size: var(--t-sm); margin: 0.3rem 0 0.8rem; max-width: 80ch; }
+.note { color: var(--muted); font-size: var(--t-sm); border-left: 3px solid var(--curb); padding: 0.1rem 0 0.1rem 0.7rem; margin: 0.6rem 0 0.8rem; max-width: 90ch; }
+.lead { font-weight: 600; margin: 0.4rem 0; }
+
+/* ---------- Điều khiển ---------- */
+.controls { display: flex; flex-wrap: wrap; gap: 1rem 1.6rem; align-items: flex-end; margin-bottom: 1rem; }
+.field { display: flex; flex-direction: column; gap: 0.25rem; font-size: var(--t-sm); color: var(--muted); }
+.field select { min-width: 12rem; padding: 0.4rem 0.5rem; border: 1px solid var(--curb); background: var(--paper); border-radius: 3px; color: var(--asphalt); }
+.field input[type='range'] { accent-color: var(--sign); width: 100%; }
+.field.grow { flex: 1 1 18rem; }
+.toggle { display: inline-flex; gap: 0.45rem; align-items: center; font-size: var(--t-sm); cursor: pointer; padding-bottom: 0.45rem; }
+.toggle input { accent-color: var(--sign); width: 1rem; height: 1rem; }
+.btn { background: var(--sign); color: #fff; border: 0; border-radius: 3px; padding: 0.5rem 0.95rem; font-weight: 600; cursor: pointer; }
+.btn:disabled { opacity: 0.55; cursor: progress; }
+.btn.ghost { background: transparent; color: var(--sign); box-shadow: inset 0 0 0 1.5px var(--sign); }
+
+/* ---------- Bản đồ ---------- */
+.map { position: relative; height: 560px; border: 1px solid var(--curb); background: #e9edef; }
+.map-tip { background: var(--asphalt); color: #fff; font-size: 13px; padding: 0.5rem 0.65rem; line-height: 1.4; max-width: 300px; }
+.map-tip b { font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.35rem 1.1rem; font-size: var(--t-sm); color: var(--muted); margin: 0.5rem 0; }
+.swatch { display: inline-block; width: 0.85rem; height: 0.85rem; border-radius: 2px; vertical-align: -0.12rem; margin-right: 0.35rem; }
+
+/* ---------- Bảng ---------- */
+.table-wrap { max-height: 380px; overflow: auto; border-top: 1px solid var(--asphalt); }
+th { text-align: left; font-weight: 600; font-size: var(--t-sm); color: var(--muted); padding: 0.45rem 0.6rem 0.45rem 0; position: sticky; top: 0; background: var(--concrete); border-bottom: 1px solid var(--curb); }
+td { padding: 0.4rem 0.6rem 0.4rem 0; border-bottom: 1px solid var(--curb); font-size: 0.95rem; vertical-align: top; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+td.dev { text-align: right; font-weight: 600; padding-right: 0.5rem; padding-left: 0.5rem; }
+tr.fresh td:not(.dev) { animation: fresh 2.2s ease-out; }
+@keyframes fresh { from { background: rgba(246, 185, 15, 0.35); } }
+@media (prefers-reduced-motion: reduce) { tr.fresh td:not(.dev) { animation: none; } }
+.pill { display: inline-block; font-size: 0.8rem; font-weight: 600; padding: 0.05rem 0.45rem; border-radius: 2px; }
+.pill.CRITICAL { background: var(--crimson); color: #fff; }
+.pill.WARNING { background: var(--amber); color: #fff; }
+.up { color: var(--sign); font-weight: 600; }
+.down { color: var(--muted); }
+
+/* ---------- Thanh phân bố (CSS) ---------- */
+.hbars { display: grid; grid-template-columns: max-content 1fr max-content; gap: 0.3rem 0.6rem; align-items: center; font-size: var(--t-sm); }
+.hbars .bar { height: 0.95rem; border-radius: 0 2px 2px 0; min-width: 1px; }
+.hbars .v { font-variant-numeric: tabular-nums; color: var(--muted); }
+.stack { display: flex; height: 34px; width: 100%; }
+.stack > div { height: 100%; }
+
+/* ---------- Bản đồ nhiệt quận x giờ ---------- */
+.heat { display: grid; grid-template-columns: 7.5rem repeat(24, minmax(0, 1fr)); gap: 1px; font-size: 0.78rem; }
+.heat .cell { height: 1.9rem; }
+.heat .rowlab { font-size: var(--t-sm); align-self: center; color: var(--asphalt); }
+.heat .collab { text-align: center; color: var(--muted); }
+
+.empty { padding: 2rem 0; color: var(--muted); }
+.error { color: var(--crimson); }
+.recharts-wrapper { font-family: var(--font-body); }
+.recharts-text { fill: var(--muted); font-size: 12px; }
+.recharts-tooltip-wrapper .recharts-default-tooltip { font-size: 13px; }
+footer { margin-top: 3rem; color: var(--muted); font-size: var(--t-sm); border-top: 1px solid var(--curb); padding-top: 1rem; }

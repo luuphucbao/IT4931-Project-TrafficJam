@@ -22,10 +22,11 @@ Trụ cột 4 là mắt xích hội tụ hoàn thiện cuối cùng của toàn 
 3. **Thực thi Broadcast Join với Ngưỡng động IQR & Ghi Elasticsearch Sink:**
    - Kết nối luồng tức thời với ma trận `6,312` ngưỡng IQR theo khóa `(PULocationID, pickup_hour)`.
    - Phân loại mức độ ùn tắc (`CRITICAL`, `WARNING`, `NORMAL`) và ghi lũy đẳng (Idempotent Bulk Upsert) sang Elasticsearch index `traffic_realtime_alerts`.
-4. **Phát triển Tầng Phục Vụ Lambda & Streamlit Dashboard:**
+4. **Phát triển Tầng Phục Vụ Lambda & Web Dashboard (FastAPI + React + SSE):**
    - Hợp nhất Batch Views ($t \le T_0$) và Real-time Views ($t > T_0$) theo cơ chế *Zero-Duplication Temporal Cut-off*.
    - Động cơ Server-side Geohash Grid rút gọn `1,915,979` điểm GPS tai nạn NYPD hợp lệ thành `974` ô lưới đại diện, đạt độ trễ phục vụ cache `$11.05\text{ ms}$` (**$< 0.1\text{ giây}$** / SLA $< 100\text{ ms}$).
-   - Hoàn thiện 4 Tab chức năng trên giao diện Streamlit (`app.py`), điều phối kịch bản Demo trực tiếp cho nhóm.
+   - Mỗi micro-batch ghi cảnh báo vào Kafka topic `traffic-congestion-alerts` (`_publish_alerts_to_kafka` trong `spark_streaming_pipeline.py`).
+   - Backend FastAPI (`backend/app/`) đọc topic bằng consumer group `traffic-dashboard-sse`, đẩy xuống trình duyệt qua Server-Sent Events (nối lại không mất sự kiện nhờ `Last-Event-ID`); giao diện React (`frontend/`) gồm 4 tab, điều phối kịch bản Demo trực tiếp cho nhóm.
 
 ---
 
@@ -35,7 +36,7 @@ Kịch bản Demo trực tiếp kéo dài **4 đến 5 phút** trước Hội đ
 
 ```text
 [BƯỚC 1: TV 1 - BẢO] ──► [BƯỚC 2: TV 2 - ANH & TV 3 - HIẾU] ──► [BƯỚC 3: TV 4 - MINH] ──► [BƯỚC 4: TV 4 - MINH]
- Kích hoạt Luồng Kafka     Show Dữ liệu sạch & Ma trận IQR       Xử lý Watermark & Alert     Trình diễn Streamlit UI
+ Kích hoạt Luồng Kafka     Show Dữ liệu sạch & Ma trận IQR       Xử lý Watermark & Alert     Trình diễn Web Dashboard
 ```
 
 ### Bước 1: Kích hoạt Luồng Sự Kiện Kafka (Lưu Phúc Bảo - 60 giây)
@@ -66,30 +67,31 @@ Kịch bản Demo trực tiếp kéo dài **4 đến 5 phút** trước Hội đ
   ```
 - **Thuyết minh:** *"Spark Structured Streaming của em áp dụng Event-Time Watermarking 10 phút. Hệ thống đã cứu sống 575 gói tin trễ mạng $\le 10$ phút (đạt tỷ lệ 77.91%) vào State Store, loại bỏ chính xác 163 gói tin trễ quá hạn để chống tràn RAM. Đồng thời, Broadcast Join với ma trận IQR đã phát hiện 590 cửa sổ cảnh báo kẹt xe (589 CRITICAL, 1 WARNING), bắt trọn các điểm nóng Garment District / Upper East Side South với vận tốc sụt giảm trên 77%."*
 
-### Bước 4: Trình Diễn Bảng Điều Khiển Streamlit Dashboard Tương Tác (Bùi Anh Minh - 90 giây)
-- **Mục tiêu:** Trực quan hóa toàn diện thành quả của cả 4 trụ cột trên giao diện Web thời gian thực.
+### Bước 4: Trình Diễn Web Dashboard Tương Tác (Bùi Anh Minh - 90 giây)
+- **Mục tiêu:** Trực quan hóa thành quả của cả 4 trụ cột trên giao diện Web cập nhật theo luồng.
 - **Thực thi lệnh:**
   ```bash
-  streamlit run src/04_streaming_dashboard/app.py
+  cd frontend && npm run build && cd ..
+  uvicorn backend.app.main:app --port 8000      # mở http://localhost:8000
   ```
 - **Thuyết minh thao tác trên giao diện:**
-  1. **Top Banner KPI:** Chỉ tay vào 6 thẻ chỉ số: Quy mô dữ liệu 84.52M dòng (4.86 GiB), tỷ lệ nén HDFS $6.41\times$, luồng sự kiện Kafka, 67/263 điểm nóng kẹt xe, và độ trễ phục vụ $11.05\text{ ms}$ ($< 100\text{ ms}$ SLA).
-  2. **Tab 1 (Hạ tầng 3V):** Giải thích sơ đồ kiến trúc Lambda 3 tầng và biểu đồ chuỗi thời gian 366 ngày với đường Moving Average 7 ngày (`MA_7`) và 28 ngày (`MA_28`).
-  3. **Tab 2 (Bản đồ nhiệt 2D):** Bật lớp bản đồ nhiệt 2D, chỉ cho hội đồng thấy các vùng Đỏ rực ($< 15\text{ km/h}$ hoặc vượt ngưỡng IQR) tại Garment District và Upper East Side South ($3.71 \div 4.65\text{ km/h}$), kết hợp lớp phủ Geohash Grid tai nạn NYPD ($974$ cụm) phục vụ cache $11.05\text{ ms}$.
-  4. **Tab 3 (Giám sát IQR):** Chọn thử Vùng 100 (Garment District) lúc cao điểm để đối chiếu dải phân vị ($11.09\text{ km/h}$ trung vị / $5.24\text{ km/h}$ ngưỡng CRITICAL) và biểu đồ chỉ số SRI Manhattan giảm đỉnh $53.70\%$ ($53.21\%$ cao điểm tối).
-  5. **Tab 4 (Luồng trực tiếp):** Trình diễn dòng cảnh báo thời gian thực tự động cập nhật từ Elasticsearch.
+  1. **Chỉ số đầu trang:** khu vực có cảnh báo trên 263, mức vận tốc hụt, số sự kiện luồng hợp lệ (gói trễ được giữ / bị loại), độ trễ phục vụ $< 100\text{ ms}$. Góc phải cho biết nguồn cảnh báo: "Trực tiếp từ Kafka" hoặc "Phát lại bản lưu".
+  2. **Bản đồ điểm nghẽn:** 263 khu vực tô theo mức chậm hơn trung vị lịch sử cùng khung giờ, viền đậm là khu vực dưới ngưỡng IQR; bật "Bám theo luồng" để bản đồ đổi theo từng cửa sổ 5 phút nhận qua SSE; bật lớp mật độ tai nạn NYPD (974 ô Geohash).
+  3. **Ngưỡng và lịch sử:** chọn Garment District lúc cao điểm để đối chiếu dải phân vị và ngưỡng IQR; bản đồ nhiệt SRI theo quận và giờ.
+  4. **Luồng thời gian thực:** bấm "Phát sự kiện vào Kafka", chỉ vào thanh Watermark và bảng cảnh báo mới nhất (dòng mới tô sáng).
+  5. **Hệ thống:** các tầng Lambda, quy mô dữ liệu, trạng thái từng container.
 
 ---
 
 ## 3. BỘ CÂU HỎI VẤN ĐÁP TRỌNG TÂM CỦA TS. VŨ TUYẾT TRINH DÀNH CHO TRỤ CỘT 4
 
 ### Câu hỏi 1:
-> *"Cơ chế Geohash Grid Aggregation trong Elasticsearch đã hỗ trợ tối ưu việc vẽ bản đồ nhiệt trên Streamlit như thế nào?"*
+> *"Cơ chế Geohash Grid Aggregation trong Elasticsearch đã hỗ trợ tối ưu việc vẽ bản đồ nhiệt trên dashboard như thế nào?"*
 
 **Câu trả lời chuẩn khoa học:**
 *"Thưa Cô, nếu giao diện Web phải tải toàn bộ $1,915,979$ điểm tọa độ GPS hợp lệ (từ $2,161,034$ vụ va chạm NYPD) về trình duyệt, dung lượng dữ liệu JSON sẽ lên tới hàng trăm MB, gây nghẽn đường truyền mạng và làm tràn bộ nhớ RAM trình duyệt máy khách.  
 Thay vào đó, nhóm em tận dụng cơ chế **Geohash Grid Aggregation** chạy trực tiếp tại tầng Server: toàn bộ gần 1.92 triệu tọa độ GPS hợp lệ được gom cụm không gian theo các ô lưới Geohash (diện tích $\sim 1.1\text{ km} \times 1.1\text{ km}$) và tính sẵn số vụ tai nạn cùng số người thương vong cho từng ô.  
-Tầng phục vụ chỉ cần chuyển đúng **974 ô lưới đại diện** về Streamlit Dashboard. Nhờ đó, băng thông truyền tải giảm trên $99.9\%$ và tầng cache phục vụ đạt độ trễ **$11.05\text{ ms}$ (nhanh hơn $9.4\times$ so với quét GPS thô $103.68\text{ ms}$, vượt chuẩn SLA $< 100\text{ ms}$)**."*
+Tầng phục vụ chỉ cần chuyển đúng **974 ô lưới đại diện** về dashboard. Nhờ đó, băng thông truyền tải giảm trên $99.9\%$ và tầng cache phục vụ đạt độ trễ **$11.05\text{ ms}$ (nhanh hơn $9.4\times$ so với quét GPS thô $103.68\text{ ms}$, vượt chuẩn SLA $< 100\text{ ms}$)**."*
 
 ### Câu hỏi 2:
 > *"Cơ chế Watermarking trong Spark Streaming giải quyết bài toán dữ liệu đến trễ (Late Data) như thế nào và tại sao cần nó?"*
@@ -109,7 +111,7 @@ $$T_{\text{watermark}}(t) = \max(\text{EventTime}) - 10\text{ phút}$$
 *"Thưa Cô, đây là thách thức cốt lõi của tầng phục vụ (Serving Layer) trong kiến trúc Lambda. Nhóm em áp dụng nguyên lý **Zero-Duplication Temporal Cut-off Merger**:  
 1. **Thiết lập mốc cắt thời gian chuẩn $T_0$ (`batch_cutoff_timestamp`):** Mọi dữ liệu có thời gian sự kiện $t \le T_0$ đều đã được Batch Layer xử lý trọn vẹn và lưu trong các bảng Batch Views (HDFS/PostgreSQL).
 2. **Speed Layer chỉ lưu delta:** Luồng Spark Streaming chỉ tính toán và ghi các cảnh báo mới phát sinh với $t > T_0$ vào Real-time Index trên Elasticsearch (`traffic_realtime_alerts`).
-3. **Phép hợp có điều kiện tại Serving Layer:** Khi Streamlit Dashboard truy vấn trạng thái 263 khu vực, tầng phục vụ thực hiện phép hợp:
+3. **Phép hợp có điều kiện tại Serving Layer:** Khi dashboard truy vấn trạng thái 263 khu vực, tầng phục vụ thực hiện phép hợp:
    $$\mathcal{V}_{\text{unified}} = \mathcal{V}_{\text{batch}}(t \le T_0) \bowtie \mathcal{V}_{\text{realtime}}(t > T_0)$$
    Dữ liệu lịch sử cung cấp đường trung vị và ngưỡng IQR chuẩn mực ($Q_1, Q_2, Q_3$), trong khi dữ liệu thời gian thực ghi đè vận tốc tức thời và số lượng cảnh báo kẹt xe mới nhất. Do hai khoảng thời gian được phân tách rạch ròi qua mốc $T_0$, hệ thống cam kết **tuyệt đối không bị đếm trùng lặp bất kỳ chuyến xe nào**."*
 

@@ -85,8 +85,8 @@ Toàn bộ cảnh báo ùn tắc được ghi trực tiếp sang chỉ mục \te
 Tài liệu được bổ sung sẵn tọa độ tâm thực tế dạng \texttt{geo\_point: \{"lat": centroid\_lat, "lon": centroid\_lon\}} giúp tầng phục vụ truy vấn không gian tức thì.
 
 % ==============================================================================
-\chapter{Thiết Kế Tầng Phục Vụ Kiến Trúc Lambda \& Bảng Điều Khiển Bản Đồ Nhiệt Streamlit}
-\label{chap:p04_streamlit_dashboard}
+\chapter{Thiết Kế Tầng Phục Vụ Kiến Trúc Lambda \& Bảng Điều Khiển Web Thời Gian Thực}
+\label{chap:p04_web_dashboard}
 
 \section{Kiến Trúc Tầng Phục Vụ (Serving Layer Merger)}
 Tầng phục vụ (Serving Layer) đóng vai trò hợp nhất bức tranh dữ liệu tổng thể để cung cấp điểm truy vấn đồng nhất cho người dùng cuối.
@@ -112,15 +112,18 @@ Kết quả rút gọn dữ liệu từ $1,915,979$ tọa độ GPS NYPD hợp l
     \label{fig:p04_serving_benchmark}
 \end{figure}
 
-\section{Quy Chuẩn Thiết Kế Giao Diện Bảng Điều Khiển Streamlit Dashboard}
-Tuân thủ nghiêm ngặt quy chuẩn công nghiệp tại Mục 5 của Kế hoạch BTL, ứng dụng Web Dashboard (\texttt{app.py}) được xây dựng bằng \textbf{Streamlit} với bố cục trực quan:
+\section{Đường Đi Của Cảnh Báo Tới Trình Duyệt: Kafka, FastAPI và Server-Sent Events}
+Mỗi micro-batch của Spark Structured Streaming, sau khi so vận tốc cửa sổ với ngưỡng IQR, ghi các cảnh báo vào Kafka topic \texttt{traffic-congestion-alerts} (khóa là mã khu vực, \texttt{acks=all}). Backend FastAPI đọc topic này bằng consumer group riêng \texttt{traffic-dashboard-sse}, gom cảnh báo theo cửa sổ 5 phút và đẩy xuống trình duyệt bằng \textbf{Server-Sent Events}. Mỗi sự kiện mang một số thứ tự tăng dần; backend giữ bộ đệm vòng 500 sự kiện, nên khi kết nối bị ngắt, trình duyệt tự nối lại với tiêu đề \texttt{Last-Event-ID} và nhận bù đúng phần bị lỡ. Nếu phần lỡ đã ra khỏi bộ đệm hoặc máy chủ vừa khởi động lại, backend gửi sự kiện \texttt{reset} để trình duyệt dựng lại trạng thái. Khi Kafka không chạy, backend phát lại các cửa sổ đã lưu và thử kết nối lại mỗi 30 giây.
+
+\section{Giao Diện Bảng Điều Khiển (React, deck.gl, Recharts)}
+Giao diện viết bằng React và TypeScript, gồm 4 chỉ số đầu trang và 4 tab:
 \begin{itemize}
-    \item \textbf{Thanh Banner KPI Đầu Trang (Visual Hierarchy):} Trưng bày 6 chỉ số trọng yếu: Quy mô dữ liệu (84.52M dòng / 4.86 GiB), Hệ số nén HDFS ($6.41\times$), Thông lượng sự kiện Kafka, Số điểm nóng kẹt xe cảnh báo ($67/263$ vùng CRITICAL), Độ trễ phục vụ ($11.05\text{ ms}$ cache / SLA $< 100\text{ ms}$), và Tác động suy giảm vận tốc do mưa lớn ($-5.92\%$).
-    \item \textbf{Tab 1 -- Bức tranh Hạ tầng 3V \& Kiến trúc Lambda:} Trực quan hóa luồng dữ liệu 3 tầng, bảng trạng thái $15$ dịch vụ cụm Docker ($14$ container nền + \texttt{kafka-init}), phân bổ $53$ khối logic ($106$ vật lý) HDFS trên DataNode và biểu đồ xu hướng chuỗi thời gian $366$ ngày với đường Moving Average 7 ngày (\texttt{MA\_7}) và 28 ngày (\texttt{MA\_28}).
-    \item \textbf{Tab 2 -- Bản Đồ Nhiệt 2D Đa Tầng Tinh Gọn:} Bản đồ 2D phẳng (pitch=0) kết hợp giữa lớp phân vùng 263 đa giác TLC (tô màu Đỏ $< 15\text{ km/h}$ hoặc vượt ngưỡng IQR, Vàng $15 \div 25\text{ km/h}$, Xanh $\ge 25\text{ km/h}$) và lớp lưới Geohash Grid tai nạn NYPD ($974$ cụm).
-    \item \textbf{Tab 3 -- Giám Sát Điểm Nóng Ùn Tắc IQR \& Tương Quan Đa Nguồn:} Tra cứu tức thì dải phân vị $P_{10}, Q_1, Q_2, Q_3, P_{90}$ cho bất kỳ ô nào trong $6,312$ phân nhóm; đối sánh chỉ số suy giảm vận tốc SRI (Manhattan giảm đỉnh $53.21\%$) và kiểm định tác động của mưa lớn lên tần suất tai nạn ($+21.2\%$).
-    \item \textbf{Tab 4 -- Giám Sát Luồng Sự Kiện Thời Gian Thực (Live Stream):} Bảng điều khiển mô phỏng phát luồng, theo dõi tiến trình Event-Time Watermarking và bảng cập nhật tự động các cảnh báo kẹt xe tức thời từ Elasticsearch.
+    \item \textbf{Bản đồ điểm nghẽn:} bản đồ 2D phẳng (deck.gl trên nền MapLibre) gồm 263 đa giác TLC, tô màu theo mức chậm hơn trung vị lịch sử cùng khung giờ (6 mức), viền đậm cho khu vực thấp hơn ngưỡng IQR của chính nó; lớp lưới Geohash tai nạn NYPD ($974$ ô); bảng khu vực kẹt và 10 tuyến O-D đông nhất. Bản đồ có thể bám theo cửa sổ mới nhất nhận qua SSE.
+    \item \textbf{Luồng thời gian thực:} phát sự kiện vào Kafka, tỷ lệ sự kiện đúng giờ / trễ được Watermark giữ / trễ bị loại, dòng thời gian số khu vực theo mức lệch và bảng cảnh báo mới nhất.
+    \item \textbf{Ngưỡng và lịch sử:} dải phân vị $P_{10}, Q_1, Q_2, Q_3, P_{90}$ theo 24 giờ cho bất kỳ khu vực nào trong $6,312$ phân nhóm, bản đồ nhiệt chỉ số SRI, xu hướng $366$ ngày với các ngày bất thường, tác động của mưa lớn.
+    \item \textbf{Hệ thống:} các tầng của kiến trúc Lambda, quy mô dữ liệu, trạng thái từng container.
 \end{itemize}
+Các tệp JSON lớn ít thay đổi (ranh giới 263 khu vực) được serialize và nén một lần cho mỗi phiên bản tệp, kèm ETag: ranh giới 263 khu vực còn $60\text{ KB}$ sau nén và được trả về trong $3.7\text{ ms}$.
 
 \begin{figure}[htbp]
     \centering
@@ -134,4 +137,4 @@ Phân hệ Trụ cột 4 đã hoàn thành xuất sắc toàn bộ các mục ti
 1. Vận hành ổn định pipeline Spark Structured Streaming với cơ chế Event-Time Watermarking 10 phút, cứu sống thành công $575$ gói tin trễ mạng 4G ($77.91\%$) và dọn dẹp bộ nhớ RAM ngăn ngừa triệt để lỗi OOM.
 2. Thực thi Broadcast Join với ma trận 6,312 ngưỡng động IQR, nhận diện chính xác $590$ cửa sổ ùn tắc đêm Giao thừa quanh Garment District / Upper East Side South và đồng bộ lũy đẳng sang Elasticsearch Sink.
 3. Thiết lập tầng phục vụ Lambda Serving Layer với độ trễ phản hồi cache cục bộ $11.05\text{ ms}$ (đạt SLA $< 100\text{ ms}$), kết hợp công nghệ Geohash Grid Aggregation rút gọn $1,915,979$ điểm GPS NYPD hợp lệ thành $974$ ô lưới trên bản đồ nhiệt 2D.
-4. Đóng gói hoàn chỉnh ứng dụng Web Dashboard đa trang chuyên nghiệp bằng Streamlit, sẵn sàng điều phối kịch bản Demo trực tiếp bảo vệ trước hội đồng.
+4. Đưa cảnh báo từ Spark qua Kafka tới trình duyệt bằng Server-Sent Events (nối lại không mất sự kiện), và xây dựng Web Dashboard FastAPI + React 4 tab phục vụ Demo trực tiếp trước hội đồng.

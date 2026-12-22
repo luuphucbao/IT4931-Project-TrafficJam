@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 ==============================================================================
-UNIT TEST SUITE FOR PILLAR 4 (SPARK STREAMING & STREAMLIT DASHBOARD)
+UNIT TEST SUITE FOR PILLAR 4 (SPARK STREAMING & FASTAPI/REACT DASHBOARD)
 ==============================================================================
 Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh - HUST)
 Trụ cột 4: Bùi Anh Minh (MSSV: 202400059 - Thành viên kỹ thuật)
@@ -11,7 +11,7 @@ Bộ kiểm thử tự động 06 bài test thẩm định toàn bộ sản ph�
   1. test_01_streaming_watermark_and_sliding_window_metrics
   2. test_02_realtime_iqr_alert_detection_and_es_sink
   3. test_03_lambda_serving_merger_and_sub100ms_latency
-  4. test_04_streamlit_dashboard_4tabs_headless_verification
+  4. test_04_fastapi_backend_and_sse_suite
   5. test_05_pillar4_publication_charts_artifacts
   6. test_06_demo_runbook_and_latex_chapters_5_6
 ==============================================================================
@@ -118,14 +118,15 @@ class TestPillar4Handoff(unittest.TestCase):
         self.assertTrue(bench["sla_met_sub_100ms"])
         self.assertLess(bench["latency_cached_serving_query_ms"], 100.0)
 
-    def test_04_streamlit_dashboard_4tabs_headless_verification(self):
-        """Test 4: Kiểm chứng toàn bộ 4 Tab của Streamlit Dashboard ở chế độ headless."""
-        app_path = self.script_dir / "app.py"
-        self.assertTrue(app_path.exists(), f"Thiếu tệp {app_path}")
-        
-        cmd = [sys.executable, str(app_path), "--verify-headless"]
+    def test_04_fastapi_backend_and_sse_suite(self):
+        """Test 4: Chạy bộ kiểm thử backend (hàm dữ liệu của REST API, nối lại SSE bằng Last-Event-ID)."""
+        tests_dir = self.project_root / "backend" / "tests"
+        self.assertTrue((tests_dir / "test_backend.py").exists(), f"Thiếu {tests_dir / 'test_backend.py'}")
+        self.assertTrue((self.project_root / "frontend" / "package.json").exists(), "Thiếu frontend React")
+
+        cmd = [sys.executable, "-m", "unittest", "discover", "-s", "backend/tests", "-t", "."]
         res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=str(self.project_root))
-        self.assertEqual(res.returncode, 0, f"Lỗi chạy app.py --verify-headless:\n{res.stderr}\n{res.stdout}")
+        self.assertEqual(res.returncode, 0, f"Bộ kiểm thử backend lỗi:\n{res.stderr}\n{res.stdout}")
 
     def test_05_pillar4_publication_charts_artifacts(self):
         """Test 5: Kiểm chứng sự tồn tại và tính hợp lệ của đủ 8 tệp biểu đồ học thuật (4 PDF + 4 PNG)."""

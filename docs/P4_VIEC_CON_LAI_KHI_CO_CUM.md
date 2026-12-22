@@ -1,10 +1,31 @@
 # Phần 4: việc còn lại, cần chạy trên cụm Docker
 
-Lý do chưa làm: máy phát triển có 7,9 GB RAM, chỉ còn khoảng 1,2 GB trống. Cụm cần tối thiểu profile
-`streaming` (~5 GB) cộng HDFS (~2,5 GB) để có Kafka, Spark, Elasticsearch và checkpoint trên HDFS.
+## Trạng thái ngày 22/12/2026
 
-Code đã sẵn sàng (commit `feat(p04-streaming): lọc cảnh báo nhiễu, checkpoint trên HDFS và đo độ trễ/thông lượng`).
-Những gì dưới đây chỉ là chạy, đo và ghi số liệu.
+Đã chạy trên cụm (HDFS 2 DataNode, Kafka, Spark 2 worker; chưa bật Elasticsearch vì Docker chỉ có 7,4 GB RAM).
+Số đo nằm ở mục 3.1.1 và 3.1.2 của `docs/P4_LUA_CHON_CONG_NGHE_VA_HIEU_NANG.md`.
+
+| Việc | Trạng thái |
+|---|---|
+| 1. Cấu hình container | Xong: `reports/` đã mount; image `it4931/spark:3.5.0` (`docker/spark/Dockerfile`) có sẵn requests, pandas, pyarrow |
+| 2. Bật cụm, tạo thư mục checkpoint | Xong (HDFS + Kafka). Index ES chưa tạo |
+| 3. Đo thông lượng | Xong: 100 / 500 / 1.000 / 2.000 sự kiện/s, sink ghi Kafka, tắt sink ES |
+| 4. Kiểm chứng checkpoint | Xong: chạy lại tiếp tục từ offset cũ, khôi phục state |
+| 5. Đối chiếu cụm với replay | Chưa làm |
+| 6. Dashboard trực tiếp | Xong: backend tự chuyển sang "Trực tiếp từ Kafka", cửa sổ mới đẩy qua SSE |
+| 7. Chạy lại với ES | Chưa làm: cần máy cấp ≥ 9 GB RAM cho Docker để bật thêm Elasticsearch |
+
+Lệnh đã dùng để đo (chạy từ thư mục gốc, Git Bash cần `MSYS_NO_PATHCONV=1`):
+```bash
+bash scripts/submit_spark_batch.sh src/04_streaming_dashboard/spark_streaming_pipeline.py --mode cluster \
+  --kafka-bootstrap kafka:9092 --es-host none --trigger-seconds 10 --max-offsets-per-trigger 20000 \
+  --telemetry-file p04_streaming_cluster_load.json
+python src/01_ingestion_hdfs/kafka_trip_producer.py --rate 500 --limit 75000 --loop   # lần lượt 100, 500, 1000, 2000
+python src/04_streaming_dashboard/summarize_streaming_load.py --telemetry reports/p04_streaming_cluster_load.json \
+  --ladder reports/p04_streaming_cluster_load_ladder.txt --out reports/p04_streaming_cluster_load_summary.json
+```
+
+Phần dưới là kế hoạch ban đầu, giữ lại để tham khảo.
 
 ---
 
@@ -13,7 +34,7 @@ Những gì dưới đây chỉ là chạy, đo và ghi số liệu.
 - [ ] **Mount `reports/` vào spark-master và 2 worker** trong `docker/docker-compose.yml`:
   `- ../reports:/opt/reports`. Hiện chỉ mount `../src` và `../data`, nên job không đọc được
   `p03_congestion_iqr_matrix.parquet` và không ghi được `p04_streaming_telemetry.json`.
-- [ ] **Thư viện `requests` trong image `bitnami/spark:3.5.0`**: kiểm tra bằng
+- [ ] **Thư viện `requests` trong image `bitnamilegacy/spark:3.5.0`**: kiểm tra bằng
   `docker exec spark-master python -c "import requests"`. Nếu thiếu, sink Elasticsearch bị bỏ qua
   (`es_status = "skipped"` trong telemetry). Cách sửa: `pip install requests pandas pyarrow` trong container,
   hoặc thêm vào Dockerfile riêng.
@@ -73,12 +94,12 @@ Ghi lại từ `reports/p04_streaming_telemetry.json` (mỗi mức tốc độ m
 
 ## Việc 6. Dashboard ở chế độ trực tiếp
 
-- [ ] Mở dashboard, chọn "Trực tiếp từ cụm" ở thanh bên: tab Luồng thời gian thực phải ghi
-  "Nguồn cảnh báo: Elasticsearch (trực tiếp)". Bật "Tự làm mới cảnh báo mỗi 5 giây" trong khi producer đang chạy.
+- [x] Mở dashboard (`uvicorn backend.app.main:app --port 8000`): góc phải đầu trang ghi "Trực tiếp từ Kafka",
+  cửa sổ mới tự hiện qua SSE, không cần làm mới trang.
 - [ ] Bấm "Phát 200 sự kiện vào Kafka" và xem số cảnh báo thay đổi.
 - [ ] Tab Hệ thống: các container phải ở trạng thái "Đang chạy".
 
 ## Việc 7. Sau khi có số đo
 
 - [ ] Chạy lại `lambda_serving_layer.py` khi ES đang chạy để `p04_lambda_serving_benchmark.json` có `serving_mode` LIVE.
-- [ ] Commit `reports/*.json` mới và tài liệu đã điền số; push nhánh `feature/p4-dashboard`, mở PR vào `main`.
+- [ ] Commit `reports/*.json` mới và tài liệu đã điền số; push nhánh `feature/fastapi-react-sse`, mở PR vào `main`.

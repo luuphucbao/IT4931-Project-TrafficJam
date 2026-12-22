@@ -4,7 +4,7 @@
 > **Giảng viên hướng dẫn:** TS. Vũ Tuyết Trinh  
 > **Đơn vị:** Trường Công nghệ Thông tin và Truyền thông (SOICT) — Đại học Bách khoa Hà Nội  
 > **Đề tài:** Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực  
-> **Kiến trúc:** Lambda Architecture (Hadoop HDFS, Apache Kafka, Apache Spark, Elasticsearch 8.12, PostgreSQL 15 & Streamlit Web)  
+> **Kiến trúc:** Lambda Architecture (Hadoop HDFS, Apache Kafka, Apache Spark, Elasticsearch 8.12, PostgreSQL 15, Spark ML, FastAPI + React)  
 > **Tổng thời lượng thuyết trình & Demo:** **12 — 15 Phút** (Trung bình 3 phút/thành viên + 2 phút mở đầu/kết luận + Q&A)  
 > **Nhóm thực hiện (4 thành viên):**  
 > 1. **Lưu Phúc Bảo** *(Nhóm trưởng)* — MSSV: `202416131` (Trụ cột 1: Hạ tầng Cụm Docker, Hồ dữ liệu HDFS, Kafka Ingestion)  
@@ -33,7 +33,7 @@
 
 Để buổi Demo không xảy ra bất kỳ sự cố ngoài ý muốn nào (Lag mạng, đơ máy, lỗi cổng, sập container), nhóm trưởng và người điều khiển màn hình (Minh) cần kiểm tra kỹ checklist sau trước khi bước vào phòng bảo vệ:
 
-- [ ] **Môi trường máy tính:** Dùng laptop của **Bùi Anh Minh** (đã test mượt Web Streamlit và kết nối Docker). Cắm sạc pin, mang chuột rời và đầu chuyển HDMI.
+- [ ] **Môi trường máy tính:** Dùng laptop của **Bùi Anh Minh** (đã test mượt Web Dashboard và kết nối Docker). Cắm sạc pin, mang chuột rời và đầu chuyển HDMI.
 - [ ] **Chạy lệnh tự kiểm thử trước khi lên bục (Pre-flight Validation):**
   ```powershell
   cd D:\Hust\Junior_year\First_semester\IT4931\IT4931-Project-TrafficJam
@@ -41,20 +41,23 @@
   # 1. Kiểm tra toàn bộ 24/24 Test Cases tự động (Đảm bảo tất cả đều OK):
   python -m unittest discover -s src -p "test_*.py"
   
-  # 2. Kiểm tra tính sẵn sàng của Web Dashboard ở chế độ Headless:
-  python src/04_streaming_dashboard/app.py --verify-headless
+  # 2. Kiểm thử backend Web Dashboard (REST API + nối lại luồng SSE):
+  python -m unittest discover -s backend/tests -t .
   ```
-  *(Khi thấy dòng `[+] TẤT CẢ 6 HẠNG MỤC DỮ LIỆU CỦA 4 TAB DASHBOARD ĐỀU HỢP LỆ 100%!`, nhóm hoàn toàn tự tin 100% về mã nguồn).*
+  *(Khi cả hai lệnh đều in `OK`, mã nguồn sẵn sàng.)*
 - [ ] **Mở sẵn 5 Tab trình duyệt theo thứ tự từ trái sang phải:**
-  1. **Tab 1 (Trung tâm Demo):** Streamlit Web Dashboard $\to$ `http://localhost:8501`
+  1. **Tab 1 (Trung tâm Demo):** Web Dashboard $\to$ `http://localhost:8000`
   2. **Tab 2 (Chứng minh HDFS):** Hadoop NameNode UI $\to$ `http://localhost:9870`
   3. **Tab 3 (Chứng minh Spark):** Spark Master UI $\to$ `http://localhost:8080`
   4. **Tab 4 (Chứng minh Kafka):** Kafka UI Dashboard $\to$ `http://localhost:8085`
   5. **Tab 5 (Chứng minh Elasticsearch):** Elasticsearch Cluster Health $\to$ `http://localhost:9200/_cluster/health?pretty`
 - [ ] **Khởi động sẵn Web Dashboard trên Terminal:**
   ```powershell
-  streamlit run src/04_streaming_dashboard/app.py
+  cd frontend; npm run build; cd ..
+  uvicorn backend.app.main:app --port 8000
   ```
+  Góc phải đầu trang phải hiện **"Trực tiếp từ Kafka"** nếu demo luồng thật (Kafka + Spark Streaming đang chạy);
+  nếu hiện **"Phát lại bản lưu"** thì dashboard đang phát lại 64 cửa sổ đã lưu, vẫn demo được đầy đủ.
 
 ---
 
@@ -62,12 +65,12 @@
 
 | Mốc thời gian | Người trình bày | Nội dung trọng tâm | Màn hình trình chiếu (Minh điều khiển chuột) |
 | :---: | :---: | :--- | :--- |
-| **00:00 — 01:30**<br>*(1.5 phút)* | **Lưu Phúc Bảo** *(Lead)* | Mở đầu, tuyên ngôn kiến trúc Big Data, giới thiệu quy mô đề tài & 4 trụ cột. | **Slide tiêu đề** $\to$ Chuyển sang Web Dashboard (`localhost:8501`), chỉ vào **Thanh Banner KPI**. |
-| **01:30 — 04:30**<br>*(3.0 phút)* | **Lưu Phúc Bảo** *(TV 1)* | **Trụ cột 1:** Hồ dữ liệu HDFS, băm khối 128MB, chịu lỗi sập Node, Benchmark I/O, Kafka Producer. | **Web Tab 1:** Bảng 15 dịch vụ Docker (14 container nền + `kafka-init`), KPI lưu trữ HDFS $\to$ Chuyển nhanh sang **NameNode UI** (`localhost:9870`). |
-| **04:30 — 07:30**<br>*(3.0 phút)* | **Nguyễn Hùng Anh** *(TV 2)* | **Trụ cột 2:** NoSQL MongoDB, Spark ETL làm sạch 41.17M chuyến xe, Spatial Join STRtree cứu 456K vụ tai nạn NYPD, Geohash Grid. | **Web Tab 1:** Phễu ETL $\to$ **Web Tab 2:** Lưới Geohash Grid tai nạn NYPD và 263 tâm vùng TLC. |
-| **07:30 — 10:30**<br>*(3.0 phút)* | **Đặng Trung Hiếu** *(TV 3)* | **Trụ cột 3:** Động cơ Spark Batch, Chuỗi thời gian 366 ngày, Ma trận 6,312 ngưỡng IQR không thiên vị, Tương quan Đa nguồn mưa lớn. | **Web Tab 3:** Bộ lọc tra cứu động phân vị $Q_1, Q_3, \text{IQR}$, đồ thị SRI Manhattan $\to$ Biểu đồ MA ở **Tab 1**. |
-| **10:30 — 13:30**<br>*(3.0 phút)* | **Bùi Anh Minh** *(TV 4)* | **Trụ cột 4:** Spark Structured Streaming, Watermarking 10m cứu tin trễ, Sliding Window 5m, Web Dashboard 2D phẳng siêu tốc. | **Web Tab 4:** Bấm nút phát luồng giả lập, chỉ vào biểu đồ Watermarking, danh sách cảnh báo tức thời $\to$ **Tab 2**. |
-| **13:30 — 15:00**<br>*(1.5 phút)* | **Cả nhóm** | Khẳng định tính hoàn thiện thực nghiệm, cảm ơn Cô và Hội đồng, sẵn sàng trả lời vấn đáp. | Trả màn hình về **Thanh Banner KPI** và sẵn sàng mở terminal/code theo yêu cầu của Cô. |
+| **00:00 — 01:30**<br>*(1.5 phút)* | **Lưu Phúc Bảo** *(Lead)* | Mở đầu, tuyên ngôn kiến trúc Big Data, giới thiệu quy mô đề tài & 4 trụ cột. | **Slide tiêu đề** $\to$ Chuyển sang Web Dashboard (`localhost:8000`), chỉ vào **4 chỉ số đầu trang**. |
+| **01:30 — 04:30**<br>*(3.0 phút)* | **Lưu Phúc Bảo** *(TV 1)* | **Trụ cột 1:** Hồ dữ liệu HDFS, băm khối 128MB, chịu lỗi sập Node, Benchmark I/O, Kafka Producer. | **Tab Hệ thống:** bảng trạng thái container, quy mô lưu trữ HDFS $\to$ Chuyển nhanh sang **NameNode UI** (`localhost:9870`). |
+| **04:30 — 07:30**<br>*(3.0 phút)* | **Nguyễn Hùng Anh** *(TV 2)* | **Trụ cột 2:** NoSQL MongoDB, Spark ETL làm sạch 41.17M chuyến xe, Spatial Join STRtree cứu 456K vụ tai nạn NYPD, Geohash Grid. | **Tab Hệ thống:** quy mô dữ liệu sau làm sạch $\to$ **Tab Bản đồ điểm nghẽn:** lớp mật độ tai nạn NYPD trên 263 khu vực TLC. |
+| **07:30 — 10:30**<br>*(3.0 phút)* | **Đặng Trung Hiếu** *(TV 3)* | **Trụ cột 3:** Động cơ Spark Batch, Chuỗi thời gian 366 ngày, Ma trận 6,312 ngưỡng IQR không thiên vị, Tương quan Đa nguồn mưa lớn. | **Tab Ngưỡng và lịch sử:** tra phân vị $Q_1, Q_3, \text{IQR}$, bản đồ nhiệt SRI, xu hướng 366 ngày $\to$ **Tab Dự báo bằng SparkML**. |
+| **10:30 — 13:30**<br>*(3.0 phút)* | **Bùi Anh Minh** *(TV 4)* | **Trụ cột 4:** Spark Structured Streaming, Watermarking 10m cứu tin trễ, Sliding Window 5m, Web Dashboard 2D phẳng siêu tốc. | **Tab Luồng thời gian thực:** bấm phát sự kiện vào Kafka, chỉ vào thanh Watermark, dòng cảnh báo SSE $\to$ **Tab Bản đồ điểm nghẽn** (bật "Bám theo luồng"). |
+| **13:30 — 15:00**<br>*(1.5 phút)* | **Cả nhóm** | Khẳng định tính hoàn thiện thực nghiệm, cảm ơn Cô và Hội đồng, sẵn sàng trả lời vấn đáp. | Trả màn hình về **chỉ số đầu trang** và sẵn sàng mở terminal/code theo yêu cầu của Cô. |
 
 ---
 
@@ -76,7 +79,7 @@
 ### 3.1. Mở đầu: Tuyên ngôn Định vị Đề tài (1.5 phút — Lưu Phúc Bảo)
 
 * **Người nói:** **Lưu Phúc Bảo** (Đứng thẳng, giọng nói tự tin, đĩnh đạc).
-* **Người hỗ trợ màn hình (Minh):** Chiếu màn hình Web Streamlit Dashboard `http://localhost:8501`, để con trỏ chuột ở khu vực **Banner KPI đầu trang**.
+* **Người hỗ trợ màn hình (Minh):** Chiếu Web Dashboard `http://localhost:8000`, để con trỏ chuột ở khu vực **chỉ số đầu trang**.
 
 > **Lời thoại của Bảo:**
 > 
@@ -102,8 +105,8 @@
 
 * **Người nói:** **Lưu Phúc Bảo**.
 * **Thao tác màn hình (Minh):** 
-  1. Nhấp chọn **Tab 1: Bức Tranh Hạ Tầng 3V & Kiến Trúc Lambda**.
-  2. Cuộn nhẹ xuống phần **Bảng Trạng Thái 15 Dịch Vụ Cụm Phân Tán (14 container nền + kafka-init)**.
+  1. Nhấp chọn tab **Hệ thống**.
+  2. Chỉ vào bảng **Dịch vụ của cụm** (trạng thái từng container, kiểm tra trực tiếp).
   3. Chuyển sang Tab trình duyệt **Hadoop NameNode UI** (`http://localhost:9870`).
 
 > **Lời thoại của Bảo:**
@@ -130,9 +133,9 @@
 
 * **Người nói:** **Nguyễn Hùng Anh**.
 * **Thao tác màn hình (Minh):**
-  1. Quay lại Web Dashboard, cuộn xuống phần **Quy trình ETL Làm Sạch Dữ Liệu Taxi** ở Tab 1.
-  2. Sau đó chuyển sang **Tab 2: Bản Đồ Nhiệt 2D Đa Tầng Tinh Gọn**.
-  3. Bật/Tắt checkbox *"Hiển thị lớp Lưới Geohash Tai Nạn NYPD"*.
+  1. Quay lại Web Dashboard, tab **Hệ thống**, chỉ vào bảng **Quy mô dữ liệu** (chuyến taxi sau làm sạch).
+  2. Sau đó chuyển sang tab **Bản đồ điểm nghẽn**.
+  3. Bật/Tắt ô *"Phủ mật độ tai nạn NYPD"*.
 
 > **Lời thoại của Hùng Anh:**
 > 
@@ -140,14 +143,14 @@
 > 
 > *Về mặt kiến trúc NoSQL, nhóm em chọn **MongoDB** làm cơ sở dữ liệu phi quan hệ chính. Lý do là MongoDB hỗ trợ native chuẩn dữ liệu không gian GeoJSON (`Point`, `Polygon`), cung cấp chỉ mục `2dsphere` cực mạnh, và thỏa mãn tính nhất quán vững chắc (CP theo định lý CAP) cho hồ sơ siêu dữ liệu 263 khu vực giao thông TLC.*
 > 
-> *(Minh chỉ vào khung Phễu ETL ở Tab 1)*
+> *(Minh chỉ vào bảng Quy mô dữ liệu ở tab Hệ thống)*
 > 
 > *Đối với dữ liệu lớn Taxi ($41.17$ triệu bản ghi), em đã xây dựng **Pipeline Spark Batch ETL** với bộ lọc chặt chẽ 5 bước:*
 > - *Loại bỏ các bản ghi lỗi GPS, chuyến đi có quãng đường âm hoặc bằng 0, thời gian trả khách trước thời gian đón khách.*
 > - *Đặc biệt, em chuẩn hóa toàn bộ vận tốc sang đơn vị $\text{km/h}$ và lọc bỏ các bản ghi nhiễu phi vật lý ($v \notin [0.5, 150.0]\text{ km/h}$, $\Delta t \notin [60, 18000]\text{s}$, $\text{total\_amount} \le 0$).*
 > - *Kết quả: Phễu ETL giữ lại chính xác **$39,038,857$ chuyến đi hợp lệ**, đạt tỷ lệ giữ lại dữ liệu sạch là **$94.82\%$**.*
 > 
-> *(Minh chuyển sang Tab 2 và bật/tắt lớp Geohash Grid NYPD)*
+> *(Minh chuyển sang tab Bản đồ điểm nghẽn và bật/tắt lớp mật độ tai nạn NYPD)*
 > 
 > *Điểm nhấn kỹ thuật phức tạp nhất trong phần việc của em là bài toán **Khôi phục Không gian (Spatial Recovery) cho 2.16 triệu vụ tai nạn NYPD**:*
 > - *Trong tập dữ liệu lịch sử NYPD, có tới **$668,540$ vụ va chạm** bị khuyết tên Quận (`BOROUGH = NULL`), trong đó đa số vẫn lưu tọa độ GPS hợp lệ ($1,915,979$ điểm trên toàn tập).*
@@ -162,9 +165,10 @@
 
 * **Người nói:** **Đặng Trung Hiếu**.
 * **Thao tác màn hình (Minh):**
-  1. Nhấp chọn **Tab 3: Giám Sát Điểm Nóng Ùn Tắc IQR & Tương Quan Đa Nguồn**.
-  2. Thao tác trên ô chọn tương tác: Chọn Quận `Manhattan`, Khung giờ `18h`, chọn Zone `100 - Garment District`.
-  3. Cuộn xuống phần **Chỉ số Suy giảm Vận tốc SRI** và biểu đồ **Tương quan Đa nguồn (Variety)**.
+  1. Nhấp chọn tab **Ngưỡng và lịch sử**.
+  2. Chọn Quận `Manhattan`, khu vực `Garment District`, kéo thanh khung giờ tới `18`.
+  3. Cuộn xuống **bản đồ nhiệt SRI** và phần **tác động của mưa**.
+  4. Chuyển sang tab **Dự báo bằng SparkML**: bảng so sánh 3 mô hình, dự báo 24 giờ của cùng khu vực, phân cụm KMeans.
 
 > **Lời thoại của Hiếu:**
 > 
@@ -172,7 +176,7 @@
 > 
 > *Tuân thủ chỉ đạo của Cô về việc **không sử dụng Machine Learning hộp đen**, nhóm em tiếp cận bài toán phát hiện ùn tắc bằng **Thống kê Vững (Robust Non-parametric Statistics)** thông qua Khoảng Tứ phân vị (Interquartile Range - IQR).*
 > 
-> *(Minh thao tác chọn thử Zone 100 Garment District lúc 18h trên Tab 3)*
+> *(Minh chọn thử Garment District lúc 18h trên tab Ngưỡng và lịch sử)*
 > 
 > *Thưa Cô, tại sao IQR lại vượt trội so với Trung bình cộng ($\mu$) và Độ lệch chuẩn ($\sigma$)?*
 > - *Vận tốc giao thông đô thị có phân phối lệch phải (skewed) và chứa rất nhiều giá trị ngoại lai dị biệt. Nếu dùng độ lệch chuẩn, các giá trị ngoại lai sẽ kéo lệch ngưỡng.*
@@ -193,10 +197,10 @@
 
 * **Người nói:** **Bùi Anh Minh**.
 * **Thao tác màn hình (Minh tự nói tự điều khiển chuột):**
-  1. Nhấp chọn **Tab 4: Giám Sát Luồng Thời Gian Thực & Watermarking 10 Phút**.
-  2. Bấm nút **"Kích hoạt / Tải luồng mô phỏng đêm Giao thừa"**.
-  3. Chỉ vào thẻ Thống kê Watermarking (On-time, Accepted, Evicted) và danh sách cảnh báo tức thời.
-  4. Chuyển sang **Tab 2** để biểu diễn tương tác bản đồ nhiệt 2D.
+  1. Nhấp chọn tab **Luồng thời gian thực**.
+  2. Bấm nút **"Phát sự kiện vào Kafka"** (khi cụm Kafka đang chạy).
+  3. Chỉ vào thanh Watermark (đúng giờ, trễ được tính, trễ bị loại) và bảng cảnh báo mới nhất nhận qua SSE.
+  4. Chuyển sang tab **Bản đồ điểm nghẽn**, bật "Bám theo luồng" để bản đồ đổi màu theo từng cửa sổ mới.
 
 > **Lời thoại của Minh:**
 > 
@@ -204,7 +208,7 @@
 > 
 > *Trong môi trường giao thông thời gian thực, sự cố nghẽn mạng 4G/GPS khiến dữ liệu chuyến đi thường xuyên bị gửi trễ (Late-arriving data). Nếu không kiểm soát, bộ nhớ RAM của các Spark Executor sẽ nhanh chóng bị tràn bộ nhớ (Out-Of-Memory) vì phải lưu trữ vô hạn trạng thái cũ.*
 > 
-> *(Minh bấm nút mô phỏng trên Tab 4 và chỉ vào biểu đồ Watermark)*
+> *(Minh bấm nút phát sự kiện trên tab Luồng thời gian thực và chỉ vào thanh Watermark)*
 > 
 > *Để giải quyết triệt để thách thức này, em đã thiết kế pipeline **Spark Structured Streaming** áp dụng cơ chế **Event-Time Watermarking với ngưỡng trễ 10 phút** và **Cửa sổ trượt 5 phút (Sliding Window):**
 > - *Kết quả đo kiểm thực nghiệm trên $10,000$ sự kiện đêm Giao thừa cho thấy:*
@@ -212,14 +216,14 @@
 >   - *Đối với dữ liệu trễ: Cơ chế Watermark $10$ phút đã **cứu sống thành công $77.91\%$** ($575$ gói tin trễ $\le 10$ phút) để đưa vào cửa sổ tính toán tổng hợp.*
 >   - *Đồng thời, hệ thống dứt khoát giải phóng và loại bỏ **$163$ gói tin trễ quá hạn** ($> 10$ phút) ra khỏi State Store, giải phóng tài nguyên RAM ngay lập tức.*
 > 
-> *(Minh cuộn xuống bảng cảnh báo tức thời từ Elasticsearch)*
+> *(Minh chỉ vào bảng cảnh báo mới nhất: Spark ghi vào Kafka, backend FastAPI đẩy xuống trình duyệt bằng Server-Sent Events)*
 > 
 > *Tại mỗi cửa sổ 5 phút, Spark Streaming thực hiện phép nối **Broadcast Join** vận tốc trung bình tức thời với ma trận 6,312 ngưỡng IQR do bạn Hiếu cung cấp. Khi vận tốc tại Garment District ($3.71\text{ km/h}$) hay Upper East Side South ($4.65\text{ km/h}$) tụt xuống dưới ngưỡng CRITICAL, hệ thống phát cảnh báo `CRITICAL` ($589$ cửa sổ CRITICAL và $1$ WARNING trong tổng $4,569$ cửa sổ) sang Elasticsearch Index `traffic_realtime_alerts`.*
 > 
-> *(Minh chuyển nhanh sang Tab 2: Bản Đồ Nhiệt 2D)*
+> *(Minh chuyển nhanh sang tab Bản đồ điểm nghẽn)*
 > 
-> *Cuối cùng, về mặt hiển thị: Tuân thủ đúng lời dặn của Cô là **'làm bản đồ trực quan, rõ ràng, tốc độ phản hồi nhanh, không sa đà vào hiệu ứng 3D rườm rà'**, em đã xây dựng Dashboard bằng **PyDeck 2D phẳng tuyệt đối** (`pitch=0`, `bearing=0`):*
-> - *Hiển thị tức thời 263 khu vực TLC phân tầng màu sắc rõ rệt: Đỏ ($<15\text{ km/h}$ hoặc vượt ngưỡng IQR), Vàng ($15 \div 25\text{ km/h}$) và Xanh ($\ge 25\text{ km/h}$).*
+> *Cuối cùng, về mặt hiển thị: Tuân thủ đúng lời dặn của Cô là **'làm bản đồ trực quan, rõ ràng, tốc độ phản hồi nhanh, không sa đà vào hiệu ứng 3D rườm rà'**, em đã xây dựng Dashboard bằng **React và deck.gl, bản đồ 2D phẳng** (`pitch=0`), dữ liệu cảnh báo đến qua **Server-Sent Events** nên không cần tải lại trang:*
+> - *263 khu vực TLC tô màu theo mức chậm hơn trung vị lịch sử cùng khung giờ (6 mức), viền đậm là khu vực đang thấp hơn ngưỡng IQR của chính nó.*
 > - *Tích hợp bảng tra cứu Top 10 Hành lang O-D đông đúc nhất thành phố.*
 > - *Tốc độ phản hồi tầng cache đạt **$11.05\text{ ms}$** ($< 100\text{ ms}$ SLA), sẵn sàng chuyển giao phục vụ trung tâm điều hành giao thông đô thị thông minh.*
 > 
@@ -263,6 +267,13 @@ Dưới đây là 5 câu hỏi "kinh điển" mà các giảng viên bộ môn B
   > 2. * **Hiện tượng Trôi Khái Niệm (Concept Drift):** Giao thông đô thị biến động liên tục theo thời tiết, công trường xây dựng, lễ hội. Mô hình Machine Learning tĩnh sẽ nhanh chóng bị suy thoái (degrade) và phải định kỳ re-train rất tốn kém tài nguyên GPU. Trong khi đó, ma trận IQR của nhóm em được tính toán cập nhật tự động theo lô hàng tuần từ Data Lake.*
   > 3. * **Hiệu năng Phân tán O(N):** Nhóm em áp dụng giải thuật Greenwald-Khanna `percentile_approx` trong Spark SQL, tính toán phân vị trên $41.17$ triệu bản ghi chỉ mất **duy nhất 1 lượt quét** với độ phức tạp $O(N)$, không bị nghẽn Shuffle bộ nhớ như việc huấn luyện mạng nơ-ron.*
   > 4. * **Thống kê Vững (Robustness):** IQR hoàn toàn miễn nhiễm với các giá trị ngoại lai (outliers) như xe chạy quá tốc độ hay lỗi đồng hồ đo, điều mà các thuật toán dựa trên hàm lỗi Mean Squared Error của ML rất dễ bị sai lệch."*
+  >
+  > *Nói thêm (nếu Cô hỏi tiếp về tab Dự báo bằng SparkML):* "Spark ML trong dự án không thay IQR để quyết định kẹt xe.
+  > Nhóm em dùng nó để trả lời một câu hỏi khác: vận tốc *bình thường* của một khu vực vào một giờ, một thứ, một kiểu thời tiết cụ thể là bao nhiêu.
+  > Mô hình Gradient-Boosted Trees huấn luyện phân tán trên cụm Spark (Pipeline StringIndexer → OneHotEncoder → VectorAssembler → GBTRegressor,
+  > chọn siêu tham số bằng TrainValidationSplit), kiểm tra trung thực trên tháng 10–12 mà mô hình chưa thấy: sai số giảm khoảng 10% so với chỉ dùng
+  > trung vị lịch sử, và đặc trưng quan trọng nhất vẫn là chính trung vị lịch sử đó. Nghĩa là IQR đã nắm phần lớn quy luật, ML chỉ tinh chỉnh thêm
+  > theo thời tiết và ngày trong tuần. KMeans thì gom 263 khu vực thành 3 nhóm theo nhịp vận tốc, để khu vực mới chưa đủ lịch sử có thể mượn ngưỡng của nhóm."
 
 ---
 

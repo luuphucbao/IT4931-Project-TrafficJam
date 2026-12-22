@@ -55,13 +55,13 @@ Mọi con số dưới đây lấy từ `reports/` hoặc từ phép đo ghi rõ
 | **Elasticsearch** (real-time view) | Đánh chỉ mục gần thời gian thực (mặc định làm mới mỗi 1 giây), tìm kiếm và gom nhóm theo vị trí địa lý. Ghi bằng `alert_id` xác định nên ghi lại không tạo bản trùng. | PostgreSQL cho cả cảnh báo: được ở quy mô nhỏ, nhưng tìm kiếm toàn văn và gom nhóm địa lý kém linh hoạt hơn. |
 | **MongoDB** | Lưu GeoJSON nguyên dạng, chỉ mục `2dsphere`, truy vấn `$geoIntersects` (điểm thuộc khu vực nào). | PostGIS: làm được cả việc của MongoDB và PostgreSQL trong một hệ. **Đây là điểm yếu dễ bị hỏi**: nếu làm lại, gộp MongoDB vào PostGIS sẽ bớt một hệ thống. |
 
-### 2.5 Trực quan: Streamlit
+### 2.5 Trực quan: FastAPI + React, cảnh báo đẩy bằng Server-Sent Events
 
 | | |
 |---|---|
-| **Lý do chọn** | Cả nhóm viết Python; Streamlit có cache dữ liệu, fragment chạy lại từng phần, tích hợp Altair (biểu đồ khai báo) và pydeck (bản đồ WebGL vẽ được 263 đa giác). |
-| **Đã cân nhắc** | Dash: kiểm soát tốt hơn cho sản phẩm thật nhưng nhiều code hơn. Grafana: mạnh cho giám sát chuỗi thời gian, yếu cho bản đồ đa giác và phần giải thích phân tích. Panel: linh hoạt bố cục nhưng cộng đồng nhỏ hơn. |
-| **Đánh đổi** | Mỗi tương tác chạy lại script Python ở server; đã giảm bằng `st.fragment` (mục 3.5). |
+| **Lý do chọn** | Cảnh báo phải tới trình duyệt ngay khi Spark ghi ra, không đợi người dùng bấm hay trang tự tải lại. Backend FastAPI đọc Kafka topic `traffic-congestion-alerts` bằng consumer group riêng `traffic-dashboard-sse` và đẩy xuống bằng SSE. SSE chạy trên HTTP thường, trình duyệt tự nối lại và gửi `Last-Event-ID`, backend giữ bộ đệm vòng 500 sự kiện nên phát bù đúng phần bị lỡ. Giao diện React vẽ bản đồ bằng deck.gl (WebGL) và biểu đồ bằng Recharts, chỉ cập nhật phần dữ liệu đổi. |
+| **Đã cân nhắc** | Streamlit (bản trước): viết nhanh bằng Python nhưng mỗi tương tác chạy lại script ở server và không có cơ chế đẩy, chỉ thăm dò định kỳ. WebSocket: hai chiều, nhưng dashboard chỉ cần một chiều server tới client và phải tự viết phần nối lại. Grafana: mạnh cho chuỗi thời gian, yếu cho bản đồ đa giác và phần giải thích. |
+| **Đánh đổi** | Thêm một dự án Node (`frontend/`) cần build; nhóm phải biết thêm TypeScript. Khi Kafka không chạy, backend tự chuyển sang phát lại cửa sổ đã lưu nên vẫn demo được. |
 
 ---
 
@@ -105,14 +105,22 @@ Thứ tự ưu tiên: **(A)** ảnh hưởng độ đúng của cảnh báo, **(
 
 ### 3.5 Dashboard (đã làm, có số đo)
 
-Đo bằng `streamlit.testing.AppTest` trên máy phát triển, trung vị của 5 lần chạy sau khi đã có cache:
+Đo trên máy phát triển bằng `curl` tới `127.0.0.1:8000`, trung vị của 5 lần sau lần gọi đầu, phản hồi nén gzip:
+
+| Endpoint | Kích thước | Thời gian |
+|---|---|---|
+| `/api/map/geojson` (263 đa giác, giản lược Douglas-Peucker ~20 m, làm tròn 5 chữ số) | 243 KB, nén còn **60 KB** (bản gốc 14,2 MB) | **3,7 ms** |
+| `/api/map/snapshot` (trạng thái 263 khu vực trong một cửa sổ) | 4,3 KB | 23 ms |
+| `/api/overview` (chỉ số đầu trang) | 0,5 KB | 5,1 ms |
+| `/api/history/thresholds/{id}` (24 giờ ngưỡng IQR của một khu vực) | 0,9 KB | 7,3 ms |
+| `/api/ml/summary` (kết quả GBT và KMeans) | 30 KB | **3,7 ms** |
 
 | Thay đổi | Trước | Sau |
 |---|---|---|
-| Giản lược đa giác (Douglas-Peucker ~20 m, làm tròn 5 chữ số) | JSON bản đồ **14,2 MB** mỗi lần vẽ | **1,48 MB** (giảm 9,6 lần) |
-| `st.fragment` cho khối bản đồ | Đổi bộ lọc chạy lại cả trang: **614 ms** | Chỉ chạy lại khối bản đồ: **129 ms** |
-| `st.fragment` cho khối tra cứu ngưỡng | **614 ms** | **227 ms** |
-| `st.cache_data` thêm cho bước phát hiện ngày bất thường (dữ liệu đã được cache từ trước) | Tính lại mỗi lần chạy | Tính một lần |
+| Geojson và kết quả ML: serialize và nén một lần cho mỗi phiên bản tệp, kèm ETag (gọi lại khi không đổi nhận 304) | 122 ms và 56 ms mỗi lần gọi | 3,7 ms; 304 không gửi lại thân |
+| Đọc report: giữ trong bộ nhớ theo mtime của tệp, pipeline ghi lại tệp thì tự đọc lại | Đọc Parquet mỗi lần | Đọc một lần |
+| Bản đồ và tab Spark ML tách thành chunk JS riêng (nạp khi mở tab) | Gói chính 2,7 MB | Gói chính 717 KB (208 KB nén) |
+| Cảnh báo mới: SSE đẩy theo cửa sổ thay cho tải lại trang | Streamlit chạy lại cả trang: 614 ms | Chỉ cập nhật dữ liệu của cửa sổ mới |
 
 ---
 

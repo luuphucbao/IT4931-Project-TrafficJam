@@ -30,13 +30,15 @@ Dự án xây dựng một kiến trúc Lambda/Kappa kết hợp trên nền t�
                                                    [ TRỤ CỘT 4: STREAMING & DASHBOARD ]
                                                     ├── Spark Structured Streaming (Watermark 10m)
                                                     ├── Đối chiếu Ngưỡng Động IQR phát hiện kẹt xe
-                                                    └── Bảng điều khiển Streamlit & PyDeck GIS Map
+                                                    ├── Kafka topic traffic-congestion-alerts
+                                                    ├── Spark ML: dự báo vận tốc (GBT) & phân cụm khu vực (KMeans)
+                                                    └── FastAPI (REST + SSE) → React, deck.gl, Recharts
 ```
 
 * **Trụ cột 1 (Lưu Phúc Bảo - Lead | MSSV: 202416131):** Thiết kế hạ tầng Docker phân tán, Thu thập đa nguồn, Hồ dữ liệu HDFS (chống *Small Files Problem*: 53 blocks logic / 106 blocks vật lý) & Kafka Producer phát luồng giả lập trễ mạng 4G.
 * **Trụ cột 2 (Nguyễn Hùng Anh | MSSV: 202416113):** Thiết kế cơ sở dữ liệu NoSQL MongoDB, ETL pipeline đồng bộ Elasticsearch với tọa độ tâm đa giác `(centroid_lat, centroid_lon)` và truy vấn không gian - thời gian đa chiều.
 * **Trụ cột 3 (Đặng Trung Hiếu | MSSV: 202416201):** Động cơ xử lý lô Apache Spark, phân tích quy luật giờ cao điểm, kiểm định tương quan thời tiết (Pearson/Spearman) và thuật toán thống kê phân vị IQR ($Q_1 - 0.5 \times \text{IQR}$) phát hiện điểm nóng kẹt xe kết xuất sang PostgreSQL.
-* **Trụ cột 4 (Bùi Anh Minh | MSSV: 202400059):** Xử lý luồng thời gian thực Spark Structured Streaming với cơ chế Watermarking 10 phút, Broadcast Join với bảng ngưỡng động IQR và trực quan hóa bản đồ GIS PyDeck trên Streamlit.
+* **Trụ cột 4 (Bùi Anh Minh | MSSV: 202400059):** Xử lý luồng thời gian thực Spark Structured Streaming với cơ chế Watermarking 10 phút, Broadcast Join với bảng ngưỡng động IQR, đẩy cảnh báo sang Kafka `traffic-congestion-alerts`; backend FastAPI phát cảnh báo xuống trình duyệt bằng Server-Sent Events, giao diện React vẽ bản đồ deck.gl.
 
 ---
 
@@ -102,6 +104,8 @@ python src/01_ingestion_hdfs/verify_local_dataset.py --fast-csv-check
 | **Elasticsearch REST** | `9200` | `http://localhost:9200` | Tìm kiếm, lập chỉ mục và phân tích không gian |
 | **MongoDB Database** | `27017` | `mongodb://localhost:27017` | CSDL tài liệu bán cấu trúc hồ sơ chuyến đi |
 | **PostgreSQL Database** | `5432` | `localhost:5432` | CSDL quan hệ lưu bảng tổng hợp chỉ số KPI & `zone_baseline_iqr` |
+| **Dashboard (FastAPI)** | `8000` | `http://localhost:8000` | REST `/api/*`, luồng SSE `/api/stream/alerts`, phục vụ bản build React |
+| **Dashboard (Vite dev)** | `5173` | `http://localhost:5173` | Chỉ khi phát triển giao diện; proxy `/api` sang cổng 8000 |
 
 ---
 
@@ -167,3 +171,55 @@ python src/01_ingestion_hdfs/cluster_health_and_fault_test.py --simulate
 python src/01_ingestion_hdfs/test_pillar1_handoff.py
 ```
 > Chi tiết đặc tả URI và Schema bàn giao xem tại: [src/01_ingestion_hdfs/HANDOFF_CONTRACT.md](src/01_ingestion_hdfs/HANDOFF_CONTRACT.md).
+
+---
+
+## 🖥️ Bảng Điều Khiển Web (FastAPI + React + Server-Sent Events)
+
+```text
+Spark Structured Streaming ──> Kafka traffic-congestion-alerts ──> FastAPI (consumer group traffic-dashboard-sse)
+                                                                        │  bộ đệm vòng 500 sự kiện, id tăng dần
+                                                                        ▼
+                                              Trình duyệt: EventSource /api/stream/alerts (tự nối lại bằng Last-Event-ID)
+```
+
+Khi cụm Kafka không chạy, backend tự chuyển sang phát lại các cửa sổ đã lưu trong
+`reports/p04_realtime_congestion_alerts.parquet` và cứ 30 giây kiểm tra lại Kafka.
+
+```bash
+# 1. Backend (từ thư mục gốc dự án, đã pip install -r requirements.txt)
+uvicorn backend.app.main:app --port 8000
+
+# 2a. Phát triển giao diện (hot reload, mở http://localhost:5173)
+cd frontend && npm install && npm run dev
+
+# 2b. Hoặc build một lần rồi mở http://localhost:8000 (FastAPI phục vụ luôn frontend/dist)
+cd frontend && npm install && npm run build
+```
+
+Biến môi trường chính (xem `backend/app/config.py`): `KAFKA_BOOTSTRAP` (mặc định `localhost:29092`),
+`ALERT_SOURCE` (`auto` | `kafka` | `replay`), `REPLAY_SECONDS_PER_WINDOW` (mặc định 2).
+
+```bash
+# Kiểm thử backend: hàm dữ liệu của REST API và ngữ nghĩa nối lại SSE
+python -m unittest discover -s backend/tests -t . -v
+```
+
+---
+
+## 🤖 Học Máy Phân Tán Với Spark ML
+
+Hai job chạy trên cụm Spark (cần `data/03_cleaned/taxi` và các report của Trụ cột 2–3):
+
+```bash
+# Dự báo vận tốc trung vị theo (khu vực, giờ): Pipeline StringIndexer → OneHotEncoder → VectorAssembler → GBTRegressor,
+# chọn siêu tham số bằng TrainValidationSplit, chia theo thời gian (huấn luyện tháng 1–9, kiểm tra tháng 10–12)
+bash scripts/submit_spark_batch.sh src/06_spark_ml/spark_ml_speed_forecast.py
+
+# Phân cụm 263 khu vực theo nhịp vận tốc 24 giờ: StandardScaler → PCA → KMeans, chọn k bằng silhouette
+bash scripts/submit_spark_batch.sh src/06_spark_ml/spark_ml_zone_clustering.py
+```
+
+Kết quả: `reports/p06_speed_forecast_metrics.json`, `reports/p06_zone_clusters.json`,
+`reports/p06_speed_forecast_grid.parquet` (lưới dự báo cho dashboard, không commit) và mô hình
+`data/04_models/speed_gbt_pipeline` (không commit). Tab "Dự báo bằng SparkML" trên dashboard đọc các tệp này.

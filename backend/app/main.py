@@ -2,7 +2,7 @@
 """
 Backend FastAPI của dashboard giám sát giao thông (thay cho Streamlit).
 
-  REST  /api/...            dữ liệu batch view, real-time view đã lưu, SparkML, trạng thái cụm
+  REST  /api/...            dữ liệu batch view, real-time view đã lưu, trạng thái cụm
   SSE   /api/stream/alerts  cảnh báo theo cửa sổ 5 phút, đẩy ngay khi Spark ghi vào Kafka
   Tĩnh  /                   bản build của frontend React (frontend/dist), nếu có
 
@@ -229,20 +229,6 @@ async def system():
     return {"services": services, "report_files": data.report_files(),
             "serving_benchmark": data.serving_benchmark(), "telemetry": data.streaming_telemetry(),
             "alert_source": alert_stream.hub.status}
-
-
-# ---------------------------------------------------------------------------
-# SparkML
-# ---------------------------------------------------------------------------
-@app.get("/api/ml/summary")
-def ml_summary(request: Request):
-    m = data.ml_summary()
-    return packed_json(request, "ml_summary", m, m["forecast"], m["clusters"])
-
-
-@app.get("/api/ml/forecast/{location_id}")
-def ml_forecast(location_id: int, dow: int = Query(4, ge=0, le=6)):
-    return data.ml_forecast(location_id, dow)
 
 
 # ---------------------------------------------------------------------------

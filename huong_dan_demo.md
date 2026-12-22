@@ -4,7 +4,7 @@
 > **Giảng viên hướng dẫn:** TS. Vũ Tuyết Trinh  
 > **Đơn vị:** Trường Công nghệ Thông tin và Truyền thông (SOICT) — Đại học Bách khoa Hà Nội  
 > **Đề tài:** Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực  
-> **Kiến trúc:** Lambda Architecture (Hadoop HDFS, Apache Kafka, Apache Spark, Elasticsearch 8.12, PostgreSQL 15, Spark ML, FastAPI + React)  
+> **Kiến trúc:** Lambda Architecture (Hadoop HDFS, Apache Kafka, Apache Spark, Elasticsearch 8.12, PostgreSQL 15, FastAPI + React)  
 > **Tổng thời lượng thuyết trình & Demo:** **12 — 15 Phút** (Trung bình 3 phút/thành viên + 2 phút mở đầu/kết luận + Q&A)  
 > **Nhóm thực hiện (4 thành viên):**  
 > 1. **Lưu Phúc Bảo** *(Nhóm trưởng)* — MSSV: `202416131` (Trụ cột 1: Hạ tầng Cụm Docker, Hồ dữ liệu HDFS, Kafka Ingestion)  
@@ -68,7 +68,7 @@
 | **00:00 — 01:30**<br>*(1.5 phút)* | **Lưu Phúc Bảo** *(Lead)* | Mở đầu, tuyên ngôn kiến trúc Big Data, giới thiệu quy mô đề tài & 4 trụ cột. | **Slide tiêu đề** $\to$ Chuyển sang Web Dashboard (`localhost:8000`), chỉ vào **4 chỉ số đầu trang**. |
 | **01:30 — 04:30**<br>*(3.0 phút)* | **Lưu Phúc Bảo** *(TV 1)* | **Trụ cột 1:** Hồ dữ liệu HDFS, băm khối 128MB, chịu lỗi sập Node, Benchmark I/O, Kafka Producer. | **Tab Hệ thống:** bảng trạng thái container, quy mô lưu trữ HDFS $\to$ Chuyển nhanh sang **NameNode UI** (`localhost:9870`). |
 | **04:30 — 07:30**<br>*(3.0 phút)* | **Nguyễn Hùng Anh** *(TV 2)* | **Trụ cột 2:** NoSQL MongoDB, Spark ETL làm sạch 41.17M chuyến xe, Spatial Join STRtree cứu 456K vụ tai nạn NYPD, Geohash Grid. | **Tab Hệ thống:** quy mô dữ liệu sau làm sạch $\to$ **Tab Bản đồ điểm nghẽn:** lớp mật độ tai nạn NYPD trên 263 khu vực TLC. |
-| **07:30 — 10:30**<br>*(3.0 phút)* | **Đặng Trung Hiếu** *(TV 3)* | **Trụ cột 3:** Động cơ Spark Batch, Chuỗi thời gian 366 ngày, Ma trận 6,312 ngưỡng IQR không thiên vị, Tương quan Đa nguồn mưa lớn. | **Tab Ngưỡng và lịch sử:** tra phân vị $Q_1, Q_3, \text{IQR}$, bản đồ nhiệt SRI, xu hướng 366 ngày $\to$ **Tab Dự báo bằng SparkML**. |
+| **07:30 — 10:30**<br>*(3.0 phút)* | **Đặng Trung Hiếu** *(TV 3)* | **Trụ cột 3:** Động cơ Spark Batch, Chuỗi thời gian 366 ngày, Ma trận 6,312 ngưỡng IQR không thiên vị, Tương quan Đa nguồn mưa lớn. | **Tab Ngưỡng và lịch sử:** tra phân vị $Q_1, Q_3, \text{IQR}$, bản đồ nhiệt SRI, xu hướng 366 ngày, tác động của mưa. |
 | **10:30 — 13:30**<br>*(3.0 phút)* | **Bùi Anh Minh** *(TV 4)* | **Trụ cột 4:** Spark Structured Streaming, Watermarking 10m cứu tin trễ, Sliding Window 5m, Web Dashboard 2D phẳng siêu tốc. | **Tab Luồng thời gian thực:** bấm phát sự kiện vào Kafka, chỉ vào thanh Watermark, dòng cảnh báo SSE $\to$ **Tab Bản đồ điểm nghẽn** (bật "Bám theo luồng"). |
 | **13:30 — 15:00**<br>*(1.5 phút)* | **Cả nhóm** | Khẳng định tính hoàn thiện thực nghiệm, cảm ơn Cô và Hội đồng, sẵn sàng trả lời vấn đáp. | Trả màn hình về **chỉ số đầu trang** và sẵn sàng mở terminal/code theo yêu cầu của Cô. |
 
@@ -168,7 +168,6 @@
   1. Nhấp chọn tab **Ngưỡng và lịch sử**.
   2. Chọn Quận `Manhattan`, khu vực `Garment District`, kéo thanh khung giờ tới `18`.
   3. Cuộn xuống **bản đồ nhiệt SRI** và phần **tác động của mưa**.
-  4. Chuyển sang tab **Dự báo bằng SparkML**: bảng so sánh 3 mô hình, dự báo 24 giờ của cùng khu vực, phân cụm KMeans.
 
 > **Lời thoại của Hiếu:**
 > 
@@ -267,13 +266,6 @@ Dưới đây là 5 câu hỏi "kinh điển" mà các giảng viên bộ môn B
   > 2. * **Hiện tượng Trôi Khái Niệm (Concept Drift):** Giao thông đô thị biến động liên tục theo thời tiết, công trường xây dựng, lễ hội. Mô hình Machine Learning tĩnh sẽ nhanh chóng bị suy thoái (degrade) và phải định kỳ re-train rất tốn kém tài nguyên GPU. Trong khi đó, ma trận IQR của nhóm em được tính toán cập nhật tự động theo lô hàng tuần từ Data Lake.*
   > 3. * **Hiệu năng Phân tán O(N):** Nhóm em áp dụng giải thuật Greenwald-Khanna `percentile_approx` trong Spark SQL, tính toán phân vị trên $41.17$ triệu bản ghi chỉ mất **duy nhất 1 lượt quét** với độ phức tạp $O(N)$, không bị nghẽn Shuffle bộ nhớ như việc huấn luyện mạng nơ-ron.*
   > 4. * **Thống kê Vững (Robustness):** IQR hoàn toàn miễn nhiễm với các giá trị ngoại lai (outliers) như xe chạy quá tốc độ hay lỗi đồng hồ đo, điều mà các thuật toán dựa trên hàm lỗi Mean Squared Error của ML rất dễ bị sai lệch."*
-  >
-  > *Nói thêm (nếu Cô hỏi tiếp về tab Dự báo bằng SparkML):* "Spark ML trong dự án không thay IQR để quyết định kẹt xe.
-  > Nhóm em dùng nó để trả lời một câu hỏi khác: vận tốc *bình thường* của một khu vực vào một giờ, một thứ, một kiểu thời tiết cụ thể là bao nhiêu.
-  > Mô hình Gradient-Boosted Trees huấn luyện phân tán trên cụm Spark (Pipeline StringIndexer → OneHotEncoder → VectorAssembler → GBTRegressor,
-  > chọn siêu tham số bằng TrainValidationSplit), kiểm tra trung thực trên tháng 10–12 mà mô hình chưa thấy: sai số giảm khoảng 10% so với chỉ dùng
-  > trung vị lịch sử, và đặc trưng quan trọng nhất vẫn là chính trung vị lịch sử đó. Nghĩa là IQR đã nắm phần lớn quy luật, ML chỉ tinh chỉnh thêm
-  > theo thời tiết và ngày trong tuần. KMeans thì gom 263 khu vực thành 3 nhóm theo nhịp vận tốc, để khu vực mới chưa đủ lịch sử có thể mượn ngưỡng của nhóm."
 
 ---
 

@@ -2,7 +2,7 @@
 
 > **Học phần:** IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (GVHD: TS. Vũ Tuyết Trinh - HUST)  
 > **Đề tài:** Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực  
-> **Kiến trúc:** Lambda Architecture (Hadoop HDFS, Apache Kafka, Apache Spark, Elasticsearch 8.12, PostgreSQL 15, Spark ML, FastAPI + React)  
+> **Kiến trúc:** Lambda Architecture (Hadoop HDFS, Apache Kafka, Apache Spark, Elasticsearch 8.12, PostgreSQL 15, FastAPI + React)  
 > **Nhóm thực hiện:** 4 thành viên (Lưu Phúc Bảo, Nguyễn Hùng Anh, Đặng Trung Hiếu, Bùi Anh Minh)  
 > **Kho lưu trữ:** `IT4931-Project-TrafficJam` (Nhánh chính: `main`)
 
@@ -112,15 +112,15 @@ Góc phải đầu trang cho biết nguồn cảnh báo đang dùng:
 
 ---
 
-## 4. CẨM NANG SỬ DỤNG 5 TAB TRÊN GIAO DIỆN WEB
+## 4. CẨM NANG SỬ DỤNG 4 TAB TRÊN GIAO DIỆN WEB
 
 ```text
-┌──────────────────────────────────────────────────────────────────────────────────────────┐
-│  Chỉ số đầu trang: khu vực có cảnh báo · vận tốc hụt · sự kiện luồng hợp lệ · độ trễ phục vụ │
-├──────────────┬────────────────┬─────────────────┬──────────────────┬────────────────────┤
-│ Bản đồ điểm  │ Luồng thời     │ Ngưỡng và       │ Dự báo bằng      │ Hệ thống           │
-│ nghẽn  #map  │ gian thực #live│ lịch sử #history│ SparkML  #ml     │ #system            │
-└──────────────┴────────────────┴─────────────────┴──────────────────┴────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ Chỉ số đầu trang: khu vực có cảnh báo · vận tốc hụt · sự kiện hợp lệ · độ trễ    │
+├───────────────────┬───────────────────┬────────────────────┬────────────────────┤
+│ Bản đồ điểm nghẽn │ Luồng thời gian   │ Ngưỡng và lịch sử  │ Hệ thống           │
+│ #map              │ thực  #live       │ #history           │ #system            │
+└───────────────────┴───────────────────┴────────────────────┴────────────────────┘
 ```
 
 ### 4.1. Chỉ số đầu trang
@@ -144,12 +144,7 @@ Góc phải đầu trang cho biết nguồn cảnh báo đang dùng:
 - Tra ngưỡng IQR của một khu vực theo 24 giờ (dải P10–P90, Q1–Q3, trung vị, đường ngưỡng `max(5; Q1 − 0,5·IQR)`).
 - Bản đồ nhiệt SRI theo quận và giờ; xu hướng vận tốc 366 ngày với các ngày bất thường (lệch quá 3σ bền); tác động của mưa lên vận tốc và tai nạn.
 
-### 4.5. Tab "Dự báo bằng SparkML"
-- So sánh 3 mô hình dự báo vận tốc (trung vị lịch sử, hồi quy tuyến tính, Gradient-Boosted Trees) trên dữ liệu tháng 10–12 mà mô hình chưa thấy; sai số theo giờ, độ quan trọng đặc trưng, biểu đồ thực tế–dự báo.
-- Dự báo 24 giờ cho một khu vực và một thứ trong tuần, lúc trời quang và lúc mưa to.
-- Phân cụm KMeans 263 khu vực theo nhịp vận tốc trong ngày, chiếu PCA 2 chiều.
-
-### 4.6. Tab "Hệ thống"
+### 4.5. Tab "Hệ thống"
 - Bảng các tầng của kiến trúc Lambda, quy mô dữ liệu, trạng thái từng container (kiểm tra song song, giữ kết quả 10 giây), các tệp kết quả đang dùng và số đo thông lượng luồng.
 
 ---
@@ -167,7 +162,7 @@ và component React trong `frontend/src/tabs/`. Sửa số liệu thì sửa ph�
 | :--- | :--- | :--- | :--- |
 | **Lưu Phúc Bảo** *(Lead)* | Trụ cột 1: HDFS & Kafka | Tab **Hệ thống** (kiến trúc, quy mô, container) | `frontend/src/tabs/SystemTab.tsx`, `backend/app/cluster.py` |
 | **Nguyễn Hùng Anh** | Trụ cột 2: NoSQL & Spark ETL | Lớp tai nạn NYPD trên **Bản đồ**, thời tiết ở tab **Ngưỡng và lịch sử** | `frontend/src/components/ZoneMap.tsx`, `backend/app/data.py` (`crash_grid`, `weather`) |
-| **Đặng Trung Hiếu** | Trụ cột 3: Spark Batch & IQR | Tab **Ngưỡng và lịch sử**, tab **Dự báo bằng SparkML** | `frontend/src/tabs/HistoryTab.tsx`, `frontend/src/tabs/MlTab.tsx`, `src/06_spark_ml/` |
+| **Đặng Trung Hiếu** | Trụ cột 3: Spark Batch & IQR | Tab **Ngưỡng và lịch sử**, biểu đồ tuyến O-D ở tab **Bản đồ** | `frontend/src/tabs/HistoryTab.tsx`, `backend/app/data.py` (`thresholds`, `sri_heatmap`, `daily_trend`, `od_top`) |
 | **Bùi Anh Minh** | Trụ cột 4: Streaming & Serving | Chỉ số đầu trang, tab **Bản đồ điểm nghẽn**, tab **Luồng thời gian thực**, luồng SSE | `frontend/src/App.tsx`, `frontend/src/tabs/MapTab.tsx`, `frontend/src/tabs/LiveTab.tsx`, `frontend/src/useAlertStream.ts`, `backend/app/alert_stream.py` |
 
 ---
@@ -267,17 +262,15 @@ python src/03_spark_batch_analytics/plot_pillar3_charts.py --dpi 300
 *Sản phẩm đầu ra sinh ra:* `reports/p03_congestion_iqr_matrix.parquet` (6,312 dòng), `reports/p03_hourly_borough_profile.parquet`, `reports/p03_timeseries_moving_average.parquet`, `reports/p03_od_corridor_matrix.parquet`, và các biểu đồ `p03_*.pdf`.
 
 #### 2. Phân hệ Web phụ trách & Phần cần chỉnh sửa (Đặng Trung Hiếu cần làm gì trên Web?):
-- **Tab Web phụ trách:** **Ngưỡng và lịch sử**, **Dự báo bằng SparkML**, và biểu đồ 10 tuyến O-D ở tab Bản đồ.
+- **Tab Web phụ trách:** **Ngưỡng và lịch sử** và biểu đồ 10 tuyến O-D ở tab Bản đồ.
 - **Tệp mã nguồn cần mở:**
   - `frontend/src/tabs/HistoryTab.tsx` $\to$ tra ngưỡng IQR, bản đồ nhiệt SRI, xu hướng 366 ngày, thời tiết.
-  - `frontend/src/tabs/MlTab.tsx` và `src/06_spark_ml/` $\to$ kết quả và mã nguồn Spark ML.
-  - `backend/app/data.py` $\to$ `thresholds()`, `sri_heatmap()`, `daily_trend()`, `od_top()`, `ml_summary()`.
+  - `backend/app/data.py` $\to$ `thresholds()`, `sri_heatmap()`, `daily_trend()`, `od_top()`.
 - **Nội dung cần rà soát & chỉnh sửa:**
   1. *Tra ngưỡng IQR:* cách hiển thị $P_{10}, Q_1, Q_2, Q_3, \text{IQR}$ và ngưỡng $T_{\text{congestion}} = \max(5;\ Q_1 - 0.5\times\text{IQR})$.
   2. *Chỉ số suy giảm vận tốc SRI:* đồ thị theo quận và giờ (Manhattan chậm nhất lúc 15h).
   3. *Tương quan đa nguồn:* mưa lớn $> 5\text{ mm/h}$ làm giảm $5.92\%$ vận tốc và tăng $21.2\%$ số vụ va chạm.
-  4. *Spark ML:* GBT dự báo vận tốc tốt hơn trung vị lịch sử khoảng $10\%$ trên tháng 10–12; KMeans chia 263 khu vực thành 3 nhóm (silhouette 0,59).
-  5. *Trình diễn trong buổi bảo vệ:* Hiếu chọn thử 1 vùng (ví dụ Midtown Center lúc 18h) để giải thích ngưỡng IQR, rồi cho thấy mô hình Spark ML dự báo "mức bình thường" cùng khu vực đó.
+  4. *Trình diễn trong buổi bảo vệ:* Hiếu chọn thử 1 vùng (ví dụ Midtown Center lúc 18h) để giải thích ngưỡng IQR và chỉ số SRI.
 
 ---
 
@@ -390,7 +383,7 @@ nối lại trong bộ đệm, đã cập nhật đủ, lỡ quá bộ đệm, m
 Khi đứng trước Hội đồng của **TS. Vũ Tuyết Trinh**, nhóm cần tuân thủ 3 nguyên tắc vàng:
 
 1. **Khẳng định tính chất chuyên môn ngay từ đầu:**
-   > *"Kính thưa Cô và Hội đồng, nhóm em tuân thủ nghiêm ngặt định hướng của Cô: Tập trung đào sâu vào bản chất kiến trúc lưu trữ và xử lý phân tán dữ liệu lớn (HDFS, Kafka, Spark, Elasticsearch, Lambda Serving), phát hiện kẹt xe bằng ngưỡng thống kê IQR minh bạch; Spark ML chỉ dùng ở nơi nó thực sự giúp: dự báo vận tốc 'bình thường' và phân cụm khu vực, đánh giá trung thực trên dữ liệu tháng 10–12 mô hình chưa thấy."*
+   > *"Kính thưa Cô và Hội đồng, nhóm em tuân thủ nghiêm ngặt định hướng của Cô: Tập trung đào sâu vào bản chất kiến trúc lưu trữ và xử lý phân tán dữ liệu lớn (HDFS, Kafka, Spark, Elasticsearch, Lambda Serving), giải quyết bài toán bằng thống kê phân tán và IQR, hoàn toàn không sa đà vào Machine Learning hay Deep Learning hình thức."*
 
 2. **Khi từng thành viên trình bày (3 phút/người):**
    - **Nói thẳng vào số liệu định lượng và bản chất công nghệ:**

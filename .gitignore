@@ -38,8 +38,6 @@ data/**/*.json
 data/**/*.geojson
 data/**/*.tar.gz
 data/**/*.zip
-# Spark ML PipelineModel, sinh lại bằng src/06_spark_ml/spark_ml_speed_forecast.py
-data/04_models/
 *.parquet
 *.csv.gz
 

@@ -113,13 +113,12 @@ Thứ tự ưu tiên: **(A)** ảnh hưởng độ đúng của cảnh báo, **(
 | `/api/map/snapshot` (trạng thái 263 khu vực trong một cửa sổ) | 4,3 KB | 23 ms |
 | `/api/overview` (chỉ số đầu trang) | 0,5 KB | 5,1 ms |
 | `/api/history/thresholds/{id}` (24 giờ ngưỡng IQR của một khu vực) | 0,9 KB | 7,3 ms |
-| `/api/ml/summary` (kết quả GBT và KMeans) | 30 KB | **3,7 ms** |
 
 | Thay đổi | Trước | Sau |
 |---|---|---|
-| Geojson và kết quả ML: serialize và nén một lần cho mỗi phiên bản tệp, kèm ETag (gọi lại khi không đổi nhận 304) | 122 ms và 56 ms mỗi lần gọi | 3,7 ms; 304 không gửi lại thân |
+| Geojson: serialize và nén một lần cho mỗi phiên bản tệp, kèm ETag (gọi lại khi không đổi nhận 304) | 122 ms mỗi lần gọi | 3,7 ms; 304 không gửi lại thân |
 | Đọc report: giữ trong bộ nhớ theo mtime của tệp, pipeline ghi lại tệp thì tự đọc lại | Đọc Parquet mỗi lần | Đọc một lần |
-| Bản đồ và tab Spark ML tách thành chunk JS riêng (nạp khi mở tab) | Gói chính 2,7 MB | Gói chính 717 KB (208 KB nén) |
+| Bản đồ (deck.gl, MapLibre) tách thành chunk JS riêng (nạp khi mở tab) | Gói chính 2,7 MB | Gói chính 717 KB (208 KB nén) |
 | Cảnh báo mới: SSE đẩy theo cửa sổ thay cho tải lại trang | Streamlit chạy lại cả trang: 614 ms | Chỉ cập nhật dữ liệu của cửa sổ mới |
 
 ---

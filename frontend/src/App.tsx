@@ -5,9 +5,8 @@ import LiveTab from './tabs/LiveTab'
 import HistoryTab from './tabs/HistoryTab'
 import SystemTab from './tabs/SystemTab'
 
-// Bản đồ (deck.gl + maplibre) và SparkML nặng nhất: tách chunk, chỉ tải khi mở tab
+// Bản đồ (deck.gl + maplibre) nặng nhất: tách chunk, chỉ tải khi mở tab
 const MapTab = lazy(() => import('./tabs/MapTab'))
-const MlTab = lazy(() => import('./tabs/MlTab'))
 
 type Overview = {
   kpi: {
@@ -30,7 +29,6 @@ const TABS = [
   { id: 'map', label: 'Bản đồ điểm nghẽn' },
   { id: 'live', label: 'Luồng thời gian thực' },
   { id: 'history', label: 'Ngưỡng và lịch sử' },
-  { id: 'ml', label: 'Dự báo bằng SparkML' },
   { id: 'system', label: 'Hệ thống' },
 ] as const
 type TabId = (typeof TABS)[number]['id']
@@ -125,7 +123,6 @@ export default function App() {
             {tab === 'map' && <Suspense fallback={<p className="empty">Đang tải bản đồ…</p>}><MapTab meta={meta.data} stream={stream} /></Suspense>}
             {tab === 'live' && <LiveTab meta={meta.data} stream={stream} />}
             {tab === 'history' && <HistoryTab meta={meta.data} />}
-            {tab === 'ml' && <Suspense fallback={<p className="empty">Đang tải…</p>}><MlTab meta={meta.data} /></Suspense>}
             {tab === 'system' && <SystemTab scale={overview.data?.scale ?? {}} />}
           </main>
         )}

@@ -26,7 +26,7 @@ Trụ cột 4 là mắt xích hội tụ hoàn thiện cuối cùng của toàn 
    - Hợp nhất Batch Views ($t \le T_0$) và Real-time Views ($t > T_0$) theo cơ chế *Zero-Duplication Temporal Cut-off*.
    - Động cơ Server-side Geohash Grid rút gọn `1,915,979` điểm GPS tai nạn NYPD hợp lệ thành `974` ô lưới đại diện, đạt độ trễ phục vụ cache `$11.05\text{ ms}$` (**$< 0.1\text{ giây}$** / SLA $< 100\text{ ms}$).
    - Mỗi micro-batch ghi cảnh báo vào Kafka topic `traffic-congestion-alerts` (`_publish_alerts_to_kafka` trong `spark_streaming_pipeline.py`).
-   - Backend FastAPI (`backend/app/`) đọc topic bằng consumer group `traffic-dashboard-sse`, đẩy xuống trình duyệt qua Server-Sent Events (nối lại không mất sự kiện nhờ `Last-Event-ID`); giao diện React (`frontend/`) gồm 5 tab, điều phối kịch bản Demo trực tiếp cho nhóm.
+   - Backend FastAPI (`backend/app/`) đọc topic bằng consumer group `traffic-dashboard-sse`, đẩy xuống trình duyệt qua Server-Sent Events (nối lại không mất sự kiện nhờ `Last-Event-ID`); giao diện React (`frontend/`) gồm 4 tab, điều phối kịch bản Demo trực tiếp cho nhóm.
 
 ---
 
@@ -79,7 +79,7 @@ Kịch bản Demo trực tiếp kéo dài **4 đến 5 phút** trước Hội đ
   2. **Bản đồ điểm nghẽn:** 263 khu vực tô theo mức chậm hơn trung vị lịch sử cùng khung giờ, viền đậm là khu vực dưới ngưỡng IQR; bật "Bám theo luồng" để bản đồ đổi theo từng cửa sổ 5 phút nhận qua SSE; bật lớp mật độ tai nạn NYPD (974 ô Geohash).
   3. **Ngưỡng và lịch sử:** chọn Garment District lúc cao điểm để đối chiếu dải phân vị và ngưỡng IQR; bản đồ nhiệt SRI theo quận và giờ.
   4. **Luồng thời gian thực:** bấm "Phát sự kiện vào Kafka", chỉ vào thanh Watermark và bảng cảnh báo mới nhất (dòng mới tô sáng).
-  5. **Dự báo bằng SparkML / Hệ thống:** kết quả GBT và KMeans huấn luyện trên cụm; trạng thái từng container.
+  5. **Hệ thống:** các tầng Lambda, quy mô dữ liệu, trạng thái từng container.
 
 ---
 

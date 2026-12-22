@@ -14,7 +14,6 @@ type System = {
 const LAYERS: [string, string, string][] = [
   ['Thu thập', 'Bulk load, Kafka traffic-trip-events', 'Nạp lịch sử 2024 một lần; sự kiện mới đi qua Kafka (3 partition, key = khu vực)'],
   ['Batch layer', 'HDFS, Spark ETL, Spark Analytics, MongoDB', 'Làm sạch 41,17 triệu chuyến còn 39,04 triệu; tính 6.312 ngưỡng IQR, ma trận O-D'],
-  ['Học máy', 'Spark ML (GBT, KMeans)', 'Dự báo vận tốc theo khu vực, giờ, thời tiết; phân cụm khu vực theo nhịp 24 giờ'],
   ['Speed layer', 'Spark Structured Streaming', 'Watermark 10 phút, cửa sổ 5 phút trượt 1 phút, so vận tốc với ngưỡng, checkpoint trên HDFS'],
   ['Serving layer', 'PostgreSQL, Elasticsearch, Kafka traffic-congestion-alerts', 'Batch view, real-time view và luồng cảnh báo cho dashboard'],
   ['Phục vụ', 'FastAPI (REST + Server-Sent Events)', 'Consumer group traffic-dashboard-sse đọc cảnh báo, đẩy xuống trình duyệt; bộ đệm cho phép kết nối lại không mất sự kiện'],

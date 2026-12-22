@@ -12,9 +12,8 @@ npm run build   # ra dist/, FastAPI phục vụ thư mục này ở http://local
 
 | Tệp | Nội dung |
 | --- | --- |
-| `src/App.tsx` | Khung trang, chỉ số đầu trang, 5 tab (định tuyến bằng `#map`, `#live`, …) |
+| `src/App.tsx` | Khung trang, chỉ số đầu trang, 4 tab (định tuyến bằng `#map`, `#live`, …) |
 | `src/tabs/MapTab.tsx` | Bản đồ điểm nghẽn theo cửa sổ 5 phút, bảng khu vực kẹt, tuyến O-D |
 | `src/tabs/LiveTab.tsx` | Phát sự kiện vào Kafka, watermark, dòng thời gian cảnh báo SSE |
 | `src/tabs/HistoryTab.tsx` | Ngưỡng IQR theo giờ, SRI, xu hướng ngày, thời tiết |
-| `src/tabs/MlTab.tsx` | Kết quả Spark ML (GBT, KMeans) |
 | `src/tabs/SystemTab.tsx` | Kiến trúc, quy mô dữ liệu, trạng thái container |

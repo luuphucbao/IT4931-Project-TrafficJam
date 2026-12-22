@@ -31,7 +31,6 @@ Dự án xây dựng một kiến trúc Lambda/Kappa kết hợp trên nền t�
                                                     ├── Spark Structured Streaming (Watermark 10m)
                                                     ├── Đối chiếu Ngưỡng Động IQR phát hiện kẹt xe
                                                     ├── Kafka topic traffic-congestion-alerts
-                                                    ├── Spark ML: dự báo vận tốc (GBT) & phân cụm khu vực (KMeans)
                                                     └── FastAPI (REST + SSE) → React, deck.gl, Recharts
 ```
 
@@ -205,21 +204,3 @@ Biến môi trường chính (xem `backend/app/config.py`): `KAFKA_BOOTSTRAP` (m
 python -m unittest discover -s backend/tests -t . -v
 ```
 
----
-
-## 🤖 Học Máy Phân Tán Với Spark ML
-
-Hai job chạy trên cụm Spark (cần `data/03_cleaned/taxi` và các report của Trụ cột 2–3):
-
-```bash
-# Dự báo vận tốc trung vị theo (khu vực, giờ): Pipeline StringIndexer → OneHotEncoder → VectorAssembler → GBTRegressor,
-# chọn siêu tham số bằng TrainValidationSplit, chia theo thời gian (huấn luyện tháng 1–9, kiểm tra tháng 10–12)
-bash scripts/submit_spark_batch.sh src/06_spark_ml/spark_ml_speed_forecast.py
-
-# Phân cụm 263 khu vực theo nhịp vận tốc 24 giờ: StandardScaler → PCA → KMeans, chọn k bằng silhouette
-bash scripts/submit_spark_batch.sh src/06_spark_ml/spark_ml_zone_clustering.py
-```
-
-Kết quả: `reports/p06_speed_forecast_metrics.json`, `reports/p06_zone_clusters.json`,
-`reports/p06_speed_forecast_grid.parquet` (lưới dự báo cho dashboard, không commit) và mô hình
-`data/04_models/speed_gbt_pipeline` (không commit). Tab "Dự báo bằng SparkML" trên dashboard đọc các tệp này.

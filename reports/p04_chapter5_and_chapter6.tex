@@ -116,15 +116,14 @@ Kết quả rút gọn dữ liệu từ $1,915,979$ tọa độ GPS NYPD hợp l
 Mỗi micro-batch của Spark Structured Streaming, sau khi so vận tốc cửa sổ với ngưỡng IQR, ghi các cảnh báo vào Kafka topic \texttt{traffic-congestion-alerts} (khóa là mã khu vực, \texttt{acks=all}). Backend FastAPI đọc topic này bằng consumer group riêng \texttt{traffic-dashboard-sse}, gom cảnh báo theo cửa sổ 5 phút và đẩy xuống trình duyệt bằng \textbf{Server-Sent Events}. Mỗi sự kiện mang một số thứ tự tăng dần; backend giữ bộ đệm vòng 500 sự kiện, nên khi kết nối bị ngắt, trình duyệt tự nối lại với tiêu đề \texttt{Last-Event-ID} và nhận bù đúng phần bị lỡ. Nếu phần lỡ đã ra khỏi bộ đệm hoặc máy chủ vừa khởi động lại, backend gửi sự kiện \texttt{reset} để trình duyệt dựng lại trạng thái. Khi Kafka không chạy, backend phát lại các cửa sổ đã lưu và thử kết nối lại mỗi 30 giây.
 
 \section{Giao Diện Bảng Điều Khiển (React, deck.gl, Recharts)}
-Giao diện viết bằng React và TypeScript, gồm 4 chỉ số đầu trang và 5 tab:
+Giao diện viết bằng React và TypeScript, gồm 4 chỉ số đầu trang và 4 tab:
 \begin{itemize}
     \item \textbf{Bản đồ điểm nghẽn:} bản đồ 2D phẳng (deck.gl trên nền MapLibre) gồm 263 đa giác TLC, tô màu theo mức chậm hơn trung vị lịch sử cùng khung giờ (6 mức), viền đậm cho khu vực thấp hơn ngưỡng IQR của chính nó; lớp lưới Geohash tai nạn NYPD ($974$ ô); bảng khu vực kẹt và 10 tuyến O-D đông nhất. Bản đồ có thể bám theo cửa sổ mới nhất nhận qua SSE.
     \item \textbf{Luồng thời gian thực:} phát sự kiện vào Kafka, tỷ lệ sự kiện đúng giờ / trễ được Watermark giữ / trễ bị loại, dòng thời gian số khu vực theo mức lệch và bảng cảnh báo mới nhất.
     \item \textbf{Ngưỡng và lịch sử:} dải phân vị $P_{10}, Q_1, Q_2, Q_3, P_{90}$ theo 24 giờ cho bất kỳ khu vực nào trong $6,312$ phân nhóm, bản đồ nhiệt chỉ số SRI, xu hướng $366$ ngày với các ngày bất thường, tác động của mưa lớn.
-    \item \textbf{Dự báo bằng SparkML:} so sánh mô hình Gradient-Boosted Trees, hồi quy tuyến tính và trung vị lịch sử trên tháng 10--12; phân cụm KMeans 263 khu vực.
     \item \textbf{Hệ thống:} các tầng của kiến trúc Lambda, quy mô dữ liệu, trạng thái từng container.
 \end{itemize}
-Các tệp JSON lớn ít thay đổi (ranh giới khu vực, kết quả học máy) được serialize và nén một lần cho mỗi phiên bản tệp, kèm ETag: ranh giới 263 khu vực còn $60\text{ KB}$ sau nén và được trả về trong $3.7\text{ ms}$.
+Các tệp JSON lớn ít thay đổi (ranh giới 263 khu vực) được serialize và nén một lần cho mỗi phiên bản tệp, kèm ETag: ranh giới 263 khu vực còn $60\text{ KB}$ sau nén và được trả về trong $3.7\text{ ms}$.
 
 \begin{figure}[htbp]
     \centering
@@ -138,4 +137,4 @@ Phân hệ Trụ cột 4 đã hoàn thành xuất sắc toàn bộ các mục ti
 1. Vận hành ổn định pipeline Spark Structured Streaming với cơ chế Event-Time Watermarking 10 phút, cứu sống thành công $575$ gói tin trễ mạng 4G ($77.91\%$) và dọn dẹp bộ nhớ RAM ngăn ngừa triệt để lỗi OOM.
 2. Thực thi Broadcast Join với ma trận 6,312 ngưỡng động IQR, nhận diện chính xác $590$ cửa sổ ùn tắc đêm Giao thừa quanh Garment District / Upper East Side South và đồng bộ lũy đẳng sang Elasticsearch Sink.
 3. Thiết lập tầng phục vụ Lambda Serving Layer với độ trễ phản hồi cache cục bộ $11.05\text{ ms}$ (đạt SLA $< 100\text{ ms}$), kết hợp công nghệ Geohash Grid Aggregation rút gọn $1,915,979$ điểm GPS NYPD hợp lệ thành $974$ ô lưới trên bản đồ nhiệt 2D.
-4. Đưa cảnh báo từ Spark qua Kafka tới trình duyệt bằng Server-Sent Events (nối lại không mất sự kiện), và xây dựng Web Dashboard FastAPI + React 5 tab phục vụ Demo trực tiếp trước hội đồng.
+4. Đưa cảnh báo từ Spark qua Kafka tới trình duyệt bằng Server-Sent Events (nối lại không mất sự kiện), và xây dựng Web Dashboard FastAPI + React 4 tab phục vụ Demo trực tiếp trước hội đồng.

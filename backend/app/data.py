@@ -403,8 +403,6 @@ REPORT_FILES = [
     ("p03_timeseries_moving_average.parquet", "Xu hướng 366 ngày"),
     ("p03_od_corridor_matrix.parquet", "Ma trận O-D"),
     ("p03_weather_traffic_crash_correlation.json", "Thời tiết"),
-    ("p06_speed_forecast_metrics.json", "SparkML: dự báo vận tốc"),
-    ("p06_zone_clusters.json", "SparkML: phân cụm khu vực"),
 ]
 
 
@@ -423,22 +421,3 @@ def streaming_telemetry() -> Dict[str, Any]:
 
 def serving_benchmark() -> Dict[str, Any]:
     return report_json("p04_lambda_serving_benchmark.json")
-
-
-# ---------------------------------------------------------------------------
-# SparkML (phân hệ 6)
-# ---------------------------------------------------------------------------
-def ml_summary() -> Dict[str, Any]:
-    return {
-        "forecast": report_json("p06_speed_forecast_metrics.json"),
-        "clusters": report_json("p06_zone_clusters.json"),
-    }
-
-
-def ml_forecast(location_id: int, dow: int) -> List[Dict[str, Any]]:
-    """Vận tốc dự báo 24 giờ của một khu vực vào một thứ trong tuần, kèm trung vị lịch sử để đối chiếu."""
-    f = parquet("p06_speed_forecast_grid.parquet")
-    if f.empty:
-        return []
-    z = f[(f["location_id"] == location_id) & (f["day_of_week"] == dow)].sort_values("hour_of_day")
-    return records(z.drop(columns=["location_id", "day_of_week"]))

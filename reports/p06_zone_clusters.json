@@ -1,0 +1,2829 @@
+{
+  "generated_at": "2026-12-22T15:55:32",
+  "pipeline": [
+    "VectorAssembler(24 giờ + log số chuyến)",
+    "StandardScaler(mean, std)",
+    "KMeans",
+    "PCA(k=2)"
+  ],
+  "zones": 263,
+  "k_selection": [
+    {
+      "k": 3,
+      "silhouette": 0.5947,
+      "wssse": 1695.2
+    },
+    {
+      "k": 4,
+      "silhouette": 0.5349,
+      "wssse": 1362.61
+    },
+    {
+      "k": 5,
+      "silhouette": 0.409,
+      "wssse": 1257.89
+    },
+    {
+      "k": 6,
+      "silhouette": 0.407,
+      "wssse": 1178.53
+    },
+    {
+      "k": 7,
+      "silhouette": 0.3755,
+      "wssse": 1094.16
+    },
+    {
+      "k": 8,
+      "silhouette": 0.3803,
+      "wssse": 976.25
+    }
+  ],
+  "best_k": 3,
+  "pca_explained_variance": [
+    0.8164,
+    0.0579
+  ],
+  "clusters": [
+    {
+      "cluster": 0,
+      "size": 135,
+      "profile_kmh": [
+        20.7,
+        21.53,
+        22.48,
+        24.34,
+        25.93,
+        25.75,
+        21.62,
+        17.04,
+        14.91,
+        14.87,
+        14.66,
+        14.4,
+        14.31,
+        14.32,
+        13.84,
+        13.58,
+        13.83,
+        14.07,
+        14.96,
+        16.22,
+        17.64,
+        18.5,
+        19.56,
+        20.1
+      ],
+      "mean_speed_kmh": 17.88,
+      "slowest_hour": 15,
+      "day_night_drop_pct": 47.6,
+      "boroughs": {
+        "Manhattan": 62,
+        "Brooklyn": 54,
+        "Bronx": 10,
+        "Queens": 9
+      },
+      "top_zones": [
+        "Upper East Side South",
+        "Midtown Center",
+        "Upper East Side North",
+        "Midtown East",
+        "Times Sq/Theatre District",
+        "Penn Station/Madison Sq West"
+      ],
+      "label": "Chậm, nhiều nhất ở Manhattan"
+    },
+    {
+      "cluster": 1,
+      "size": 80,
+      "profile_kmh": [
+        31.34,
+        31.82,
+        32.3,
+        34.02,
+        33.19,
+        30.49,
+        24.16,
+        20.02,
+        18.98,
+        19.74,
+        19.92,
+        19.77,
+        19.98,
+        19.68,
+        19.17,
+        18.61,
+        19.15,
+        19.74,
+        21.81,
+        24.63,
+        27.35,
+        28.67,
+        30.04,
+        30.53
+      ],
+      "mean_speed_kmh": 24.8,
+      "slowest_hour": 15,
+      "day_night_drop_pct": 45.3,
+      "boroughs": {
+        "Bronx": 33,
+        "Queens": 33,
+        "Manhattan": 7,
+        "Brooklyn": 7
+      },
+      "top_zones": [
+        "Battery Park City",
+        "Financial District North",
+        "Financial District South",
+        "Washington Heights South",
+        "Downtown Brooklyn/MetroTech",
+        "Brooklyn Heights"
+      ],
+      "label": "Trung bình, nhiều nhất ở Bronx"
+    },
+    {
+      "cluster": 2,
+      "size": 48,
+      "profile_kmh": [
+        44.85,
+        44.5,
+        46.02,
+        45.93,
+        46.34,
+        43.85,
+        33.91,
+        26.13,
+        25.26,
+        31.13,
+        30.82,
+        30.11,
+        29.69,
+        27.96,
+        29.16,
+        28.04,
+        28.0,
+        28.36,
+        32.46,
+        35.18,
+        37.45,
+        39.74,
+        41.65,
+        42.79
+      ],
+      "mean_speed_kmh": 35.39,
+      "slowest_hour": 8,
+      "day_night_drop_pct": 45.5,
+      "boroughs": {
+        "Queens": 27,
+        "Staten Island": 20,
+        "EWR": 1
+      },
+      "top_zones": [
+        "JFK Airport",
+        "LaGuardia Airport",
+        "East Elmhurst",
+        "Flushing Meadows-Corona Park",
+        "Baisley Park",
+        "Springfield Gardens South"
+      ],
+      "label": "Nhanh, nhiều nhất ở Queens"
+    }
+  ],
+  "assignments": [
+    {
+      "location_id": 1,
+      "zone_name": "Newark Airport",
+      "borough": "EWR",
+      "cluster": 2,
+      "pc1": -12.272,
+      "pc2": 4.18,
+      "mean_speed_kmh": 40.43,
+      "trips_2024": 238
+    },
+    {
+      "location_id": 2,
+      "zone_name": "Jamaica Bay",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -8.442,
+      "pc2": -0.163,
+      "mean_speed_kmh": 35.98,
+      "trips_2024": 56
+    },
+    {
+      "location_id": 3,
+      "zone_name": "Allerton/Pelham Gardens",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": 0.142,
+      "pc2": -0.96,
+      "mean_speed_kmh": 22.89,
+      "trips_2024": 1498
+    },
+    {
+      "location_id": 4,
+      "zone_name": "Alphabet City",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.737,
+      "pc2": 0.744,
+      "mean_speed_kmh": 15.66,
+      "trips_2024": 65821
+    },
+    {
+      "location_id": 5,
+      "zone_name": "Arden Heights",
+      "borough": "Staten Island",
+      "cluster": 2,
+      "pc1": -8.859,
+      "pc2": 0.559,
+      "mean_speed_kmh": 35.96,
+      "trips_2024": 2
+    },
+    {
+      "location_id": 6,
+      "zone_name": "Arrochar/Fort Wadsworth",
+      "borough": "Staten Island",
+      "cluster": 2,
+      "pc1": -8.689,
+      "pc2": 0.886,
+      "mean_speed_kmh": 35.96,
+      "trips_2024": 154
+    },
+    {
+      "location_id": 7,
+      "zone_name": "Astoria",
+      "borough": "Queens",
+      "cluster": 0,
+      "pc1": 2.555,
+      "pc2": 0.22,
+      "mean_speed_kmh": 19.18,
+      "trips_2024": 24887
+    },
+    {
+      "location_id": 8,
+      "zone_name": "Astoria Park",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -8.391,
+      "pc2": -0.064,
+      "mean_speed_kmh": 35.98,
+      "trips_2024": 186
+    },
+    {
+      "location_id": 9,
+      "zone_name": "Auburndale",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -5.746,
+      "pc2": -2.059,
+      "mean_speed_kmh": 32.63,
+      "trips_2024": 681
+    },
+    {
+      "location_id": 10,
+      "zone_name": "Baisley Park",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -6.308,
+      "pc2": -1.715,
+      "mean_speed_kmh": 33.3,
+      "trips_2024": 13123
+    },
+    {
+      "location_id": 11,
+      "zone_name": "Bath Beach",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 2.401,
+      "pc2": 0.387,
+      "mean_speed_kmh": 19.24,
+      "trips_2024": 1107
+    },
+    {
+      "location_id": 12,
+      "zone_name": "Battery Park",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 1.482,
+      "pc2": 0.7,
+      "mean_speed_kmh": 20.41,
+      "trips_2024": 16108
+    },
+    {
+      "location_id": 13,
+      "zone_name": "Battery Park City",
+      "borough": "Manhattan",
+      "cluster": 1,
+      "pc1": -0.063,
+      "pc2": 2.273,
+      "mean_speed_kmh": 23.39,
+      "trips_2024": 242070
+    },
+    {
+      "location_id": 14,
+      "zone_name": "Bay Ridge",
+      "borough": "Brooklyn",
+      "cluster": 1,
+      "pc1": -0.632,
+      "pc2": -0.971,
+      "mean_speed_kmh": 24.93,
+      "trips_2024": 5526
+    },
+    {
+      "location_id": 15,
+      "zone_name": "Bay Terrace/Fort Totten",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -7.673,
+      "pc2": -0.852,
+      "mean_speed_kmh": 35.26,
+      "trips_2024": 617
+    },
+    {
+      "location_id": 16,
+      "zone_name": "Bayside",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -5.251,
+      "pc2": -1.008,
+      "mean_speed_kmh": 32.03,
+      "trips_2024": 955
+    },
+    {
+      "location_id": 17,
+      "zone_name": "Bedford",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 4.177,
+      "pc2": -0.084,
+      "mean_speed_kmh": 16.81,
+      "trips_2024": 12114
+    },
+    {
+      "location_id": 18,
+      "zone_name": "Bedford Park",
+      "borough": "Bronx",
+      "cluster": 0,
+      "pc1": 1.408,
+      "pc2": 0.138,
+      "mean_speed_kmh": 20.8,
+      "trips_2024": 2497
+    },
+    {
+      "location_id": 19,
+      "zone_name": "Bellerose",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -7.733,
+      "pc2": -0.882,
+      "mean_speed_kmh": 35.41,
+      "trips_2024": 1391
+    },
+    {
+      "location_id": 20,
+      "zone_name": "Belmont",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": 1.15,
+      "pc2": -0.935,
+      "mean_speed_kmh": 21.45,
+      "trips_2024": 1661
+    },
+    {
+      "location_id": 21,
+      "zone_name": "Bensonhurst East",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.314,
+      "pc2": -0.651,
+      "mean_speed_kmh": 18.07,
+      "trips_2024": 2000
+    },
+    {
+      "location_id": 22,
+      "zone_name": "Bensonhurst West",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.12,
+      "pc2": -1.15,
+      "mean_speed_kmh": 18.45,
+      "trips_2024": 2899
+    },
+    {
+      "location_id": 23,
+      "zone_name": "Bloomfield/Emerson Hill",
+      "borough": "Staten Island",
+      "cluster": 2,
+      "pc1": -8.698,
+      "pc2": 0.87,
+      "mean_speed_kmh": 35.96,
+      "trips_2024": 126
+    },
+    {
+      "location_id": 24,
+      "zone_name": "Bloomingdale",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 2.897,
+      "pc2": 1.245,
+      "mean_speed_kmh": 18.53,
+      "trips_2024": 100661
+    },
+    {
+      "location_id": 25,
+      "zone_name": "Boerum Hill",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.102,
+      "pc2": 0.842,
+      "mean_speed_kmh": 18.41,
+      "trips_2024": 21302
+    },
+    {
+      "location_id": 26,
+      "zone_name": "Borough Park",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 4.817,
+      "pc2": -0.84,
+      "mean_speed_kmh": 16.01,
+      "trips_2024": 3955
+    },
+    {
+      "location_id": 27,
+      "zone_name": "Breezy Point/Fort Tilden/Riis Beach",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -8.269,
+      "pc2": -0.05,
+      "mean_speed_kmh": 35.84,
+      "trips_2024": 157
+    },
+    {
+      "location_id": 28,
+      "zone_name": "Briarwood/Jamaica Hills",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -6.294,
+      "pc2": -2.024,
+      "mean_speed_kmh": 33.71,
+      "trips_2024": 4980
+    },
+    {
+      "location_id": 29,
+      "zone_name": "Brighton Beach",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 1.396,
+      "pc2": -0.531,
+      "mean_speed_kmh": 20.9,
+      "trips_2024": 2693
+    },
+    {
+      "location_id": 30,
+      "zone_name": "Broad Channel",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -8.428,
+      "pc2": -0.136,
+      "mean_speed_kmh": 35.98,
+      "trips_2024": 78
+    },
+    {
+      "location_id": 31,
+      "zone_name": "Bronx Park",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": 0.213,
+      "pc2": -0.746,
+      "mean_speed_kmh": 22.72,
+      "trips_2024": 307
+    },
+    {
+      "location_id": 32,
+      "zone_name": "Bronxdale",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": 0.321,
+      "pc2": -0.902,
+      "mean_speed_kmh": 22.62,
+      "trips_2024": 1755
+    },
+    {
+      "location_id": 33,
+      "zone_name": "Brooklyn Heights",
+      "borough": "Brooklyn",
+      "cluster": 1,
+      "pc1": 0.678,
+      "pc2": 1.614,
+      "mean_speed_kmh": 22.31,
+      "trips_2024": 27332
+    },
+    {
+      "location_id": 34,
+      "zone_name": "Brooklyn Navy Yard",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 1.588,
+      "pc2": 0.506,
+      "mean_speed_kmh": 20.46,
+      "trips_2024": 2301
+    },
+    {
+      "location_id": 35,
+      "zone_name": "Brownsville",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 4.755,
+      "pc2": -1.263,
+      "mean_speed_kmh": 16.02,
+      "trips_2024": 10742
+    },
+    {
+      "location_id": 36,
+      "zone_name": "Bushwick North",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.692,
+      "pc2": -0.012,
+      "mean_speed_kmh": 17.4,
+      "trips_2024": 7951
+    },
+    {
+      "location_id": 37,
+      "zone_name": "Bushwick South",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 4.222,
+      "pc2": -0.237,
+      "mean_speed_kmh": 16.72,
+      "trips_2024": 12420
+    },
+    {
+      "location_id": 38,
+      "zone_name": "Cambria Heights",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -4.373,
+      "pc2": -2.788,
+      "mean_speed_kmh": 30.62,
+      "trips_2024": 1945
+    },
+    {
+      "location_id": 39,
+      "zone_name": "Canarsie",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.48,
+      "pc2": -0.94,
+      "mean_speed_kmh": 17.88,
+      "trips_2024": 14244
+    },
+    {
+      "location_id": 40,
+      "zone_name": "Carroll Gardens",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 2.211,
+      "pc2": 1.083,
+      "mean_speed_kmh": 19.6,
+      "trips_2024": 7036
+    },
+    {
+      "location_id": 41,
+      "zone_name": "Central Harlem",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 3.379,
+      "pc2": 0.78,
+      "mean_speed_kmh": 17.87,
+      "trips_2024": 109203
+    },
+    {
+      "location_id": 42,
+      "zone_name": "Central Harlem North",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 3.214,
+      "pc2": 0.831,
+      "mean_speed_kmh": 18.03,
+      "trips_2024": 53256
+    },
+    {
+      "location_id": 43,
+      "zone_name": "Central Park",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 3.915,
+      "pc2": 1.215,
+      "mean_speed_kmh": 17.46,
+      "trips_2024": 628336
+    },
+    {
+      "location_id": 44,
+      "zone_name": "Charleston/Tottenville",
+      "borough": "Staten Island",
+      "cluster": 2,
+      "pc1": -8.823,
+      "pc2": 0.629,
+      "mean_speed_kmh": 35.96,
+      "trips_2024": 6
+    },
+    {
+      "location_id": 45,
+      "zone_name": "Chinatown",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.323,
+      "pc2": 0.8,
+      "mean_speed_kmh": 16.53,
+      "trips_2024": 60583
+    },
+    {
+      "location_id": 46,
+      "zone_name": "City Island",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": 0.314,
+      "pc2": -0.769,
+      "mean_speed_kmh": 22.59,
+      "trips_2024": 291
+    },
+    {
+      "location_id": 47,
+      "zone_name": "Claremont/Bathgate",
+      "borough": "Bronx",
+      "cluster": 0,
+      "pc1": 2.12,
+      "pc2": -0.319,
+      "mean_speed_kmh": 19.88,
+      "trips_2024": 2616
+    },
+    {
+      "location_id": 48,
+      "zone_name": "Clinton East",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.716,
+      "pc2": 0.131,
+      "mean_speed_kmh": 16.24,
+      "trips_2024": 990128
+    },
+    {
+      "location_id": 49,
+      "zone_name": "Clinton Hill",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.6,
+      "pc2": 0.276,
+      "mean_speed_kmh": 17.58,
+      "trips_2024": 12051
+    },
+    {
+      "location_id": 50,
+      "zone_name": "Clinton West",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 3.601,
+      "pc2": 0.639,
+      "mean_speed_kmh": 17.66,
+      "trips_2024": 237677
+    },
+    {
+      "location_id": 51,
+      "zone_name": "Co-Op City",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": -1.184,
+      "pc2": -0.925,
+      "mean_speed_kmh": 25.22,
+      "trips_2024": 5242
+    },
+    {
+      "location_id": 52,
+      "zone_name": "Cobble Hill",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 2.301,
+      "pc2": 1.469,
+      "mean_speed_kmh": 19.6,
+      "trips_2024": 8680
+    },
+    {
+      "location_id": 53,
+      "zone_name": "College Point",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -5.201,
+      "pc2": -0.229,
+      "mean_speed_kmh": 31.56,
+      "trips_2024": 1092
+    },
+    {
+      "location_id": 54,
+      "zone_name": "Columbia Street",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 1.238,
+      "pc2": 0.545,
+      "mean_speed_kmh": 20.85,
+      "trips_2024": 1554
+    },
+    {
+      "location_id": 55,
+      "zone_name": "Coney Island",
+      "borough": "Brooklyn",
+      "cluster": 1,
+      "pc1": 0.223,
+      "pc2": -1.478,
+      "mean_speed_kmh": 22.97,
+      "trips_2024": 5473
+    },
+    {
+      "location_id": 56,
+      "zone_name": "Corona",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -2.249,
+      "pc2": -1.51,
+      "mean_speed_kmh": 27.34,
+      "trips_2024": 4291
+    },
+    {
+      "location_id": 57,
+      "zone_name": "Corona",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -8.23,
+      "pc2": 0.082,
+      "mean_speed_kmh": 35.7,
+      "trips_2024": 248
+    },
+    {
+      "location_id": 58,
+      "zone_name": "Country Club",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": 0.441,
+      "pc2": -0.858,
+      "mean_speed_kmh": 22.4,
+      "trips_2024": 142
+    },
+    {
+      "location_id": 59,
+      "zone_name": "Crotona Park",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": 0.42,
+      "pc2": -0.898,
+      "mean_speed_kmh": 22.4,
+      "trips_2024": 87
+    },
+    {
+      "location_id": 60,
+      "zone_name": "Crotona Park East",
+      "borough": "Bronx",
+      "cluster": 0,
+      "pc1": 1.509,
+      "pc2": -0.303,
+      "mean_speed_kmh": 20.91,
+      "trips_2024": 1953
+    },
+    {
+      "location_id": 61,
+      "zone_name": "Crown Heights North",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 4.294,
+      "pc2": -0.431,
+      "mean_speed_kmh": 16.73,
+      "trips_2024": 24231
+    },
+    {
+      "location_id": 62,
+      "zone_name": "Crown Heights South",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 4.508,
+      "pc2": -0.938,
+      "mean_speed_kmh": 16.35,
+      "trips_2024": 7964
+    },
+    {
+      "location_id": 63,
+      "zone_name": "Cypress Hills",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 2.829,
+      "pc2": -0.507,
+      "mean_speed_kmh": 18.71,
+      "trips_2024": 3690
+    },
+    {
+      "location_id": 64,
+      "zone_name": "Douglaston",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -8.83,
+      "pc2": 0.026,
+      "mean_speed_kmh": 36.87,
+      "trips_2024": 597
+    },
+    {
+      "location_id": 65,
+      "zone_name": "Downtown Brooklyn/MetroTech",
+      "borough": "Brooklyn",
+      "cluster": 1,
+      "pc1": 0.501,
+      "pc2": 2.507,
+      "mean_speed_kmh": 22.16,
+      "trips_2024": 29624
+    },
+    {
+      "location_id": 66,
+      "zone_name": "DUMBO/Vinegar Hill",
+      "borough": "Brooklyn",
+      "cluster": 1,
+      "pc1": 0.029,
+      "pc2": 1.519,
+      "mean_speed_kmh": 23.11,
+      "trips_2024": 19155
+    },
+    {
+      "location_id": 67,
+      "zone_name": "Dyker Heights",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 1.726,
+      "pc2": -1.478,
+      "mean_speed_kmh": 20.41,
+      "trips_2024": 1500
+    },
+    {
+      "location_id": 68,
+      "zone_name": "East Chelsea",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 5.559,
+      "pc2": 0.291,
+      "mean_speed_kmh": 14.97,
+      "trips_2024": 1065889
+    },
+    {
+      "location_id": 69,
+      "zone_name": "East Concourse/Concourse Village",
+      "borough": "Bronx",
+      "cluster": 0,
+      "pc1": 2.768,
+      "pc2": -0.646,
+      "mean_speed_kmh": 18.99,
+      "trips_2024": 5999
+    },
+    {
+      "location_id": 70,
+      "zone_name": "East Elmhurst",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -7.315,
+      "pc2": 0.009,
+      "mean_speed_kmh": 34.93,
+      "trips_2024": 149412
+    },
+    {
+      "location_id": 71,
+      "zone_name": "East Flatbush/Farragut",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 4.595,
+      "pc2": -1.026,
+      "mean_speed_kmh": 16.38,
+      "trips_2024": 8636
+    },
+    {
+      "location_id": 72,
+      "zone_name": "East Flatbush/Remsen Village",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 4.626,
+      "pc2": -0.894,
+      "mean_speed_kmh": 16.08,
+      "trips_2024": 10204
+    },
+    {
+      "location_id": 73,
+      "zone_name": "East Flushing",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -6.029,
+      "pc2": -3.369,
+      "mean_speed_kmh": 32.92,
+      "trips_2024": 474
+    },
+    {
+      "location_id": 74,
+      "zone_name": "East Harlem North",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 2.236,
+      "pc2": 0.512,
+      "mean_speed_kmh": 19.83,
+      "trips_2024": 97898
+    },
+    {
+      "location_id": 75,
+      "zone_name": "East Harlem South",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 2.343,
+      "pc2": 0.922,
+      "mean_speed_kmh": 19.75,
+      "trips_2024": 247019
+    },
+    {
+      "location_id": 76,
+      "zone_name": "East New York",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.811,
+      "pc2": -0.881,
+      "mean_speed_kmh": 17.43,
+      "trips_2024": 18047
+    },
+    {
+      "location_id": 77,
+      "zone_name": "East New York/Pennsylvania Avenue",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.84,
+      "pc2": -0.895,
+      "mean_speed_kmh": 17.36,
+      "trips_2024": 4283
+    },
+    {
+      "location_id": 78,
+      "zone_name": "East Tremont",
+      "borough": "Bronx",
+      "cluster": 0,
+      "pc1": 1.716,
+      "pc2": -0.094,
+      "mean_speed_kmh": 20.59,
+      "trips_2024": 3124
+    },
+    {
+      "location_id": 79,
+      "zone_name": "East Village",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.665,
+      "pc2": 1.27,
+      "mean_speed_kmh": 16.04,
+      "trips_2024": 907540
+    },
+    {
+      "location_id": 80,
+      "zone_name": "East Williamsburg",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 2.866,
+      "pc2": 0.249,
+      "mean_speed_kmh": 18.89,
+      "trips_2024": 17999
+    },
+    {
+      "location_id": 81,
+      "zone_name": "Eastchester",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": -0.862,
+      "pc2": -1.074,
+      "mean_speed_kmh": 24.64,
+      "trips_2024": 1984
+    },
+    {
+      "location_id": 82,
+      "zone_name": "Elmhurst",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": 1.112,
+      "pc2": 0.12,
+      "mean_speed_kmh": 21.37,
+      "trips_2024": 8936
+    },
+    {
+      "location_id": 83,
+      "zone_name": "Elmhurst/Maspeth",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -0.344,
+      "pc2": 1.009,
+      "mean_speed_kmh": 22.95,
+      "trips_2024": 3343
+    },
+    {
+      "location_id": 84,
+      "zone_name": "Eltingville/Annadale/Prince's Bay",
+      "borough": "Staten Island",
+      "cluster": 2,
+      "pc1": -8.803,
+      "pc2": 0.666,
+      "mean_speed_kmh": 35.96,
+      "trips_2024": 10
+    },
+    {
+      "location_id": 85,
+      "zone_name": "Erasmus",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 4.224,
+      "pc2": -1.09,
+      "mean_speed_kmh": 16.82,
+      "trips_2024": 5337
+    },
+    {
+      "location_id": 86,
+      "zone_name": "Far Rockaway",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -2.943,
+      "pc2": -1.813,
+      "mean_speed_kmh": 28.33,
+      "trips_2024": 3594
+    },
+    {
+      "location_id": 87,
+      "zone_name": "Financial District North",
+      "borough": "Manhattan",
+      "cluster": 1,
+      "pc1": 0.732,
+      "pc2": 2.236,
+      "mean_speed_kmh": 22.06,
+      "trips_2024": 221196
+    },
+    {
+      "location_id": 88,
+      "zone_name": "Financial District South",
+      "borough": "Manhattan",
+      "cluster": 1,
+      "pc1": -0.174,
+      "pc2": 2.17,
+      "mean_speed_kmh": 23.44,
+      "trips_2024": 118259
+    },
+    {
+      "location_id": 89,
+      "zone_name": "Flatbush/Ditmas Park",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 4.282,
+      "pc2": -0.656,
+      "mean_speed_kmh": 16.71,
+      "trips_2024": 13106
+    },
+    {
+      "location_id": 90,
+      "zone_name": "Flatiron",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.998,
+      "pc2": 1.04,
+      "mean_speed_kmh": 15.74,
+      "trips_2024": 626764
+    },
+    {
+      "location_id": 91,
+      "zone_name": "Flatlands",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 4.111,
+      "pc2": -1.164,
+      "mean_speed_kmh": 16.92,
+      "trips_2024": 9194
+    },
+    {
+      "location_id": 92,
+      "zone_name": "Flushing",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -1.95,
+      "pc2": -1.72,
+      "mean_speed_kmh": 26.7,
+      "trips_2024": 3746
+    },
+    {
+      "location_id": 93,
+      "zone_name": "Flushing Meadows-Corona Park",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -12.501,
+      "pc2": 7.378,
+      "mean_speed_kmh": 41.73,
+      "trips_2024": 17703
+    },
+    {
+      "location_id": 94,
+      "zone_name": "Fordham South",
+      "borough": "Bronx",
+      "cluster": 0,
+      "pc1": 1.724,
+      "pc2": -0.706,
+      "mean_speed_kmh": 20.7,
+      "trips_2024": 1287
+    },
+    {
+      "location_id": 95,
+      "zone_name": "Forest Hills",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -0.067,
+      "pc2": -0.718,
+      "mean_speed_kmh": 23.6,
+      "trips_2024": 9188
+    },
+    {
+      "location_id": 96,
+      "zone_name": "Forest Park/Highland Park",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -8.38,
+      "pc2": -0.043,
+      "mean_speed_kmh": 35.98,
+      "trips_2024": 241
+    },
+    {
+      "location_id": 97,
+      "zone_name": "Fort Greene",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.331,
+      "pc2": 0.454,
+      "mean_speed_kmh": 18.12,
+      "trips_2024": 23474
+    },
+    {
+      "location_id": 98,
+      "zone_name": "Fresh Meadows",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -4.508,
+      "pc2": -2.868,
+      "mean_speed_kmh": 30.89,
+      "trips_2024": 1011
+    },
+    {
+      "location_id": 99,
+      "zone_name": "Freshkills Park",
+      "borough": "Staten Island",
+      "cluster": 2,
+      "pc1": -8.859,
+      "pc2": 0.559,
+      "mean_speed_kmh": 35.96,
+      "trips_2024": 2
+    },
+    {
+      "location_id": 100,
+      "zone_name": "Garment District",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 6.172,
+      "pc2": -0.162,
+      "mean_speed_kmh": 14.1,
+      "trips_2024": 597943
+    },
+    {
+      "location_id": 101,
+      "zone_name": "Glen Oaks",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -8.243,
+      "pc2": -0.476,
+      "mean_speed_kmh": 36.03,
+      "trips_2024": 848
+    },
+    {
+      "location_id": 102,
+      "zone_name": "Glendale",
+      "borough": "Queens",
+      "cluster": 0,
+      "pc1": 1.512,
+      "pc2": -0.737,
+      "mean_speed_kmh": 20.78,
+      "trips_2024": 1861
+    },
+    {
+      "location_id": 103,
+      "zone_name": "Governor's Island/Ellis Island/Liberty Island",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.128,
+      "pc2": -0.301,
+      "mean_speed_kmh": 16.12,
+      "trips_2024": 0
+    },
+    {
+      "location_id": 104,
+      "zone_name": "Governor's Island/Ellis Island/Liberty Island",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.128,
+      "pc2": -0.301,
+      "mean_speed_kmh": 16.12,
+      "trips_2024": 0
+    },
+    {
+      "location_id": 105,
+      "zone_name": "Governor's Island/Ellis Island/Liberty Island",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.197,
+      "pc2": -0.168,
+      "mean_speed_kmh": 16.12,
+      "trips_2024": 4
+    },
+    {
+      "location_id": 106,
+      "zone_name": "Gowanus",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.232,
+      "pc2": 0.029,
+      "mean_speed_kmh": 18.23,
+      "trips_2024": 3229
+    },
+    {
+      "location_id": 107,
+      "zone_name": "Gramercy",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.754,
+      "pc2": 1.024,
+      "mean_speed_kmh": 16.12,
+      "trips_2024": 790486
+    },
+    {
+      "location_id": 108,
+      "zone_name": "Gravesend",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 2.297,
+      "pc2": -0.394,
+      "mean_speed_kmh": 19.5,
+      "trips_2024": 2097
+    },
+    {
+      "location_id": 109,
+      "zone_name": "Great Kills",
+      "borough": "Staten Island",
+      "cluster": 2,
+      "pc1": -8.766,
+      "pc2": 0.738,
+      "mean_speed_kmh": 35.96,
+      "trips_2024": 25
+    },
+    {
+      "location_id": 110,
+      "zone_name": "Great Kills Park",
+      "borough": "Staten Island",
+      "cluster": 2,
+      "pc1": -8.877,
+      "pc2": 0.525,
+      "mean_speed_kmh": 35.96,
+      "trips_2024": 1
+    },
+    {
+      "location_id": 111,
+      "zone_name": "Green-Wood Cemetery",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.272,
+      "pc2": -0.769,
+      "mean_speed_kmh": 17.82,
+      "trips_2024": 60
+    },
+    {
+      "location_id": 112,
+      "zone_name": "Greenpoint",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 2.493,
+      "pc2": 0.492,
+      "mean_speed_kmh": 19.21,
+      "trips_2024": 14856
+    },
+    {
+      "location_id": 113,
+      "zone_name": "Greenwich Village North",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 5.302,
+      "pc2": 0.937,
+      "mean_speed_kmh": 15.17,
+      "trips_2024": 560540
+    },
+    {
+      "location_id": 114,
+      "zone_name": "Greenwich Village South",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.997,
+      "pc2": 1.159,
+      "mean_speed_kmh": 15.54,
+      "trips_2024": 573227
+    },
+    {
+      "location_id": 115,
+      "zone_name": "Grymes Hill/Clifton",
+      "borough": "Staten Island",
+      "cluster": 2,
+      "pc1": -8.718,
+      "pc2": 0.83,
+      "mean_speed_kmh": 35.96,
+      "trips_2024": 78
+    },
+    {
+      "location_id": 116,
+      "zone_name": "Hamilton Heights",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 1.764,
+      "pc2": 1.956,
+      "mean_speed_kmh": 19.96,
+      "trips_2024": 35236
+    },
+    {
+      "location_id": 117,
+      "zone_name": "Hammels/Arverne",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -2.233,
+      "pc2": -1.68,
+      "mean_speed_kmh": 27.07,
+      "trips_2024": 3602
+    },
+    {
+      "location_id": 118,
+      "zone_name": "Heartland Village/Todt Hill",
+      "borough": "Staten Island",
+      "cluster": 2,
+      "pc1": -8.722,
+      "pc2": 0.823,
+      "mean_speed_kmh": 35.96,
+      "trips_2024": 71
+    },
+    {
+      "location_id": 119,
+      "zone_name": "Highbridge",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": 0.438,
+      "pc2": -0.559,
+      "mean_speed_kmh": 22.72,
+      "trips_2024": 3409
+    },
+    {
+      "location_id": 120,
+      "zone_name": "Highbridge Park",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.359,
+      "pc2": 0.144,
+      "mean_speed_kmh": 16.12,
+      "trips_2024": 212
+    },
+    {
+      "location_id": 121,
+      "zone_name": "Hillcrest/Pomonok",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -1.692,
+      "pc2": -1.686,
+      "mean_speed_kmh": 26.76,
+      "trips_2024": 2724
+    },
+    {
+      "location_id": 122,
+      "zone_name": "Hollis",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -3.007,
+      "pc2": -2.435,
+      "mean_speed_kmh": 28.39,
+      "trips_2024": 1296
+    },
+    {
+      "location_id": 123,
+      "zone_name": "Homecrest",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.572,
+      "pc2": -0.889,
+      "mean_speed_kmh": 17.83,
+      "trips_2024": 2818
+    },
+    {
+      "location_id": 124,
+      "zone_name": "Howard Beach",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -2.842,
+      "pc2": -1.415,
+      "mean_speed_kmh": 27.68,
+      "trips_2024": 2548
+    },
+    {
+      "location_id": 125,
+      "zone_name": "Hudson Sq",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.297,
+      "pc2": 1.392,
+      "mean_speed_kmh": 16.48,
+      "trips_2024": 199461
+    },
+    {
+      "location_id": 126,
+      "zone_name": "Hunts Point",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": 0.326,
+      "pc2": -0.233,
+      "mean_speed_kmh": 22.72,
+      "trips_2024": 2265
+    },
+    {
+      "location_id": 127,
+      "zone_name": "Inwood",
+      "borough": "Manhattan",
+      "cluster": 1,
+      "pc1": -1.62,
+      "pc2": 0.516,
+      "mean_speed_kmh": 25.37,
+      "trips_2024": 4019
+    },
+    {
+      "location_id": 128,
+      "zone_name": "Inwood Hill Park",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 3.272,
+      "pc2": 0.304,
+      "mean_speed_kmh": 17.39,
+      "trips_2024": 356
+    },
+    {
+      "location_id": 129,
+      "zone_name": "Jackson Heights",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": 0.774,
+      "pc2": 0.441,
+      "mean_speed_kmh": 21.52,
+      "trips_2024": 13837
+    },
+    {
+      "location_id": 130,
+      "zone_name": "Jamaica",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -3.485,
+      "pc2": -0.532,
+      "mean_speed_kmh": 29.04,
+      "trips_2024": 11759
+    },
+    {
+      "location_id": 131,
+      "zone_name": "Jamaica Estates",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -2.312,
+      "pc2": -0.64,
+      "mean_speed_kmh": 27.22,
+      "trips_2024": 2434
+    },
+    {
+      "location_id": 132,
+      "zone_name": "JFK Airport",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -10.471,
+      "pc2": 1.723,
+      "mean_speed_kmh": 39.78,
+      "trips_2024": 1764475
+    },
+    {
+      "location_id": 133,
+      "zone_name": "Kensington",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 2.461,
+      "pc2": -0.184,
+      "mean_speed_kmh": 19.4,
+      "trips_2024": 2754
+    },
+    {
+      "location_id": 134,
+      "zone_name": "Kew Gardens",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -5.683,
+      "pc2": 0.573,
+      "mean_speed_kmh": 31.72,
+      "trips_2024": 4635
+    },
+    {
+      "location_id": 135,
+      "zone_name": "Kew Gardens Hills",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -2.157,
+      "pc2": -1.63,
+      "mean_speed_kmh": 27.3,
+      "trips_2024": 2007
+    },
+    {
+      "location_id": 136,
+      "zone_name": "Kingsbridge Heights",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": 0.637,
+      "pc2": -0.967,
+      "mean_speed_kmh": 22.31,
+      "trips_2024": 1958
+    },
+    {
+      "location_id": 137,
+      "zone_name": "Kips Bay",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.107,
+      "pc2": 0.479,
+      "mean_speed_kmh": 17.13,
+      "trips_2024": 417043
+    },
+    {
+      "location_id": 138,
+      "zone_name": "LaGuardia Airport",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -7.658,
+      "pc2": 1.107,
+      "mean_speed_kmh": 35.63,
+      "trips_2024": 1233025
+    },
+    {
+      "location_id": 139,
+      "zone_name": "Laurelton",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -3.999,
+      "pc2": -2.961,
+      "mean_speed_kmh": 29.99,
+      "trips_2024": 2092
+    },
+    {
+      "location_id": 140,
+      "zone_name": "Lenox Hill East",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 3.894,
+      "pc2": 0.405,
+      "mean_speed_kmh": 17.52,
+      "trips_2024": 773669
+    },
+    {
+      "location_id": 141,
+      "zone_name": "Lenox Hill West",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.154,
+      "pc2": 0.167,
+      "mean_speed_kmh": 17.32,
+      "trips_2024": 896016
+    },
+    {
+      "location_id": 142,
+      "zone_name": "Lincoln Square East",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 3.925,
+      "pc2": 0.822,
+      "mean_speed_kmh": 17.45,
+      "trips_2024": 1271436
+    },
+    {
+      "location_id": 143,
+      "zone_name": "Lincoln Square West",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 3.481,
+      "pc2": 0.592,
+      "mean_speed_kmh": 17.98,
+      "trips_2024": 439474
+    },
+    {
+      "location_id": 144,
+      "zone_name": "Little Italy/NoLiTa",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 5.01,
+      "pc2": 0.894,
+      "mean_speed_kmh": 15.46,
+      "trips_2024": 404689
+    },
+    {
+      "location_id": 145,
+      "zone_name": "Long Island City/Hunters Point",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": 0.785,
+      "pc2": 2.068,
+      "mean_speed_kmh": 21.75,
+      "trips_2024": 25250
+    },
+    {
+      "location_id": 146,
+      "zone_name": "Long Island City/Queens Plaza",
+      "borough": "Queens",
+      "cluster": 0,
+      "pc1": 2.459,
+      "pc2": 0.447,
+      "mean_speed_kmh": 19.24,
+      "trips_2024": 18541
+    },
+    {
+      "location_id": 147,
+      "zone_name": "Longwood",
+      "borough": "Bronx",
+      "cluster": 0,
+      "pc1": 1.823,
+      "pc2": -0.981,
+      "mean_speed_kmh": 20.62,
+      "trips_2024": 1913
+    },
+    {
+      "location_id": 148,
+      "zone_name": "Lower East Side",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.347,
+      "pc2": 1.426,
+      "mean_speed_kmh": 16.37,
+      "trips_2024": 427630
+    },
+    {
+      "location_id": 149,
+      "zone_name": "Madison",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.729,
+      "pc2": -0.951,
+      "mean_speed_kmh": 17.52,
+      "trips_2024": 2303
+    },
+    {
+      "location_id": 150,
+      "zone_name": "Manhattan Beach",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 1.796,
+      "pc2": -1.073,
+      "mean_speed_kmh": 20.42,
+      "trips_2024": 1270
+    },
+    {
+      "location_id": 151,
+      "zone_name": "Manhattan Valley",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 3.099,
+      "pc2": 1.023,
+      "mean_speed_kmh": 18.37,
+      "trips_2024": 311656
+    },
+    {
+      "location_id": 152,
+      "zone_name": "Manhattanville",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 1.818,
+      "pc2": 1.744,
+      "mean_speed_kmh": 19.97,
+      "trips_2024": 28424
+    },
+    {
+      "location_id": 153,
+      "zone_name": "Marble Hill",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 2.402,
+      "pc2": 0.577,
+      "mean_speed_kmh": 18.59,
+      "trips_2024": 667
+    },
+    {
+      "location_id": 154,
+      "zone_name": "Marine Park/Floyd Bennett Field",
+      "borough": "Brooklyn",
+      "cluster": 1,
+      "pc1": -0.392,
+      "pc2": -3.133,
+      "mean_speed_kmh": 23.91,
+      "trips_2024": 600
+    },
+    {
+      "location_id": 155,
+      "zone_name": "Marine Park/Mill Basin",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.279,
+      "pc2": -1.436,
+      "mean_speed_kmh": 18.27,
+      "trips_2024": 4090
+    },
+    {
+      "location_id": 156,
+      "zone_name": "Mariners Harbor",
+      "borough": "Staten Island",
+      "cluster": 2,
+      "pc1": -8.754,
+      "pc2": 0.763,
+      "mean_speed_kmh": 35.96,
+      "trips_2024": 34
+    },
+    {
+      "location_id": 157,
+      "zone_name": "Maspeth",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -1.032,
+      "pc2": -0.285,
+      "mean_speed_kmh": 24.6,
+      "trips_2024": 6687
+    },
+    {
+      "location_id": 158,
+      "zone_name": "Meatpacking/West Village West",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.909,
+      "pc2": 1.089,
+      "mean_speed_kmh": 15.64,
+      "trips_2024": 397337
+    },
+    {
+      "location_id": 159,
+      "zone_name": "Melrose South",
+      "borough": "Bronx",
+      "cluster": 0,
+      "pc1": 3.667,
+      "pc2": -0.448,
+      "mean_speed_kmh": 17.41,
+      "trips_2024": 5273
+    },
+    {
+      "location_id": 160,
+      "zone_name": "Middle Village",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -0.928,
+      "pc2": -0.526,
+      "mean_speed_kmh": 24.69,
+      "trips_2024": 2230
+    },
+    {
+      "location_id": 161,
+      "zone_name": "Midtown Center",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.877,
+      "pc2": 1.167,
+      "mean_speed_kmh": 16.46,
+      "trips_2024": 1844588
+    },
+    {
+      "location_id": 162,
+      "zone_name": "Midtown East",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 5.204,
+      "pc2": 0.09,
+      "mean_speed_kmh": 15.83,
+      "trips_2024": 1369725
+    },
+    {
+      "location_id": 163,
+      "zone_name": "Midtown North",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.903,
+      "pc2": 1.091,
+      "mean_speed_kmh": 16.11,
+      "trips_2024": 1126064
+    },
+    {
+      "location_id": 164,
+      "zone_name": "Midtown South",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 5.403,
+      "pc2": 0.704,
+      "mean_speed_kmh": 15.18,
+      "trips_2024": 896261
+    },
+    {
+      "location_id": 165,
+      "zone_name": "Midwood",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 4.226,
+      "pc2": -1.1,
+      "mean_speed_kmh": 16.92,
+      "trips_2024": 4324
+    },
+    {
+      "location_id": 166,
+      "zone_name": "Morningside Heights",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 2.808,
+      "pc2": 1.214,
+      "mean_speed_kmh": 18.66,
+      "trips_2024": 188366
+    },
+    {
+      "location_id": 167,
+      "zone_name": "Morrisania/Melrose",
+      "borough": "Bronx",
+      "cluster": 0,
+      "pc1": 3.378,
+      "pc2": -0.529,
+      "mean_speed_kmh": 17.98,
+      "trips_2024": 3765
+    },
+    {
+      "location_id": 168,
+      "zone_name": "Mott Haven/Port Morris",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": 0.446,
+      "pc2": -0.383,
+      "mean_speed_kmh": 22.75,
+      "trips_2024": 10365
+    },
+    {
+      "location_id": 169,
+      "zone_name": "Mount Hope",
+      "borough": "Bronx",
+      "cluster": 0,
+      "pc1": 1.525,
+      "pc2": 0.316,
+      "mean_speed_kmh": 20.79,
+      "trips_2024": 3304
+    },
+    {
+      "location_id": 170,
+      "zone_name": "Murray Hill",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 5.169,
+      "pc2": 0.226,
+      "mean_speed_kmh": 15.72,
+      "trips_2024": 1129022
+    },
+    {
+      "location_id": 171,
+      "zone_name": "Murray Hill-Queens",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -4.147,
+      "pc2": -1.275,
+      "mean_speed_kmh": 29.89,
+      "trips_2024": 1142
+    },
+    {
+      "location_id": 172,
+      "zone_name": "New Dorp/Midland Beach",
+      "borough": "Staten Island",
+      "cluster": 2,
+      "pc1": -8.726,
+      "pc2": 0.817,
+      "mean_speed_kmh": 35.96,
+      "trips_2024": 66
+    },
+    {
+      "location_id": 173,
+      "zone_name": "North Corona",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": 0.781,
+      "pc2": -0.31,
+      "mean_speed_kmh": 21.76,
+      "trips_2024": 1737
+    },
+    {
+      "location_id": 174,
+      "zone_name": "Norwood",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": -0.555,
+      "pc2": 0.497,
+      "mean_speed_kmh": 23.84,
+      "trips_2024": 2021
+    },
+    {
+      "location_id": 175,
+      "zone_name": "Oakland Gardens",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -6.27,
+      "pc2": -1.615,
+      "mean_speed_kmh": 33.43,
+      "trips_2024": 848
+    },
+    {
+      "location_id": 176,
+      "zone_name": "Oakwood",
+      "borough": "Staten Island",
+      "cluster": 2,
+      "pc1": -8.763,
+      "pc2": 0.744,
+      "mean_speed_kmh": 35.96,
+      "trips_2024": 27
+    },
+    {
+      "location_id": 177,
+      "zone_name": "Ocean Hill",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 4.201,
+      "pc2": -0.751,
+      "mean_speed_kmh": 16.75,
+      "trips_2024": 8085
+    },
+    {
+      "location_id": 178,
+      "zone_name": "Ocean Parkway South",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.995,
+      "pc2": -1.35,
+      "mean_speed_kmh": 17.02,
+      "trips_2024": 1021
+    },
+    {
+      "location_id": 179,
+      "zone_name": "Old Astoria",
+      "borough": "Queens",
+      "cluster": 0,
+      "pc1": 2.539,
+      "pc2": -0.113,
+      "mean_speed_kmh": 19.12,
+      "trips_2024": 9138
+    },
+    {
+      "location_id": 180,
+      "zone_name": "Ozone Park",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -0.405,
+      "pc2": -1.036,
+      "mean_speed_kmh": 23.73,
+      "trips_2024": 1757
+    },
+    {
+      "location_id": 181,
+      "zone_name": "Park Slope",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.757,
+      "pc2": 0.034,
+      "mean_speed_kmh": 17.58,
+      "trips_2024": 19252
+    },
+    {
+      "location_id": 182,
+      "zone_name": "Parkchester",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": 0.654,
+      "pc2": -0.767,
+      "mean_speed_kmh": 22.43,
+      "trips_2024": 3795
+    },
+    {
+      "location_id": 183,
+      "zone_name": "Pelham Bay",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": -0.511,
+      "pc2": -0.324,
+      "mean_speed_kmh": 23.62,
+      "trips_2024": 814
+    },
+    {
+      "location_id": 184,
+      "zone_name": "Pelham Bay Park",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": 0.442,
+      "pc2": -0.857,
+      "mean_speed_kmh": 22.4,
+      "trips_2024": 144
+    },
+    {
+      "location_id": 185,
+      "zone_name": "Pelham Parkway",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": 0.59,
+      "pc2": -0.773,
+      "mean_speed_kmh": 22.48,
+      "trips_2024": 1610
+    },
+    {
+      "location_id": 186,
+      "zone_name": "Penn Station/Madison Sq West",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 6.199,
+      "pc2": -0.048,
+      "mean_speed_kmh": 14.19,
+      "trips_2024": 1311124
+    },
+    {
+      "location_id": 187,
+      "zone_name": "Port Richmond",
+      "borough": "Staten Island",
+      "cluster": 2,
+      "pc1": -8.77,
+      "pc2": 0.731,
+      "mean_speed_kmh": 35.96,
+      "trips_2024": 23
+    },
+    {
+      "location_id": 188,
+      "zone_name": "Prospect-Lefferts Gardens",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 4.643,
+      "pc2": -0.772,
+      "mean_speed_kmh": 16.2,
+      "trips_2024": 15019
+    },
+    {
+      "location_id": 189,
+      "zone_name": "Prospect Heights",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.681,
+      "pc2": 0.134,
+      "mean_speed_kmh": 17.44,
+      "trips_2024": 6953
+    },
+    {
+      "location_id": 190,
+      "zone_name": "Prospect Park",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.264,
+      "pc2": -0.568,
+      "mean_speed_kmh": 17.93,
+      "trips_2024": 1267
+    },
+    {
+      "location_id": 191,
+      "zone_name": "Queens Village",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -3.955,
+      "pc2": -0.949,
+      "mean_speed_kmh": 29.73,
+      "trips_2024": 4046
+    },
+    {
+      "location_id": 192,
+      "zone_name": "Queensboro Hill",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -5.06,
+      "pc2": -0.43,
+      "mean_speed_kmh": 31.56,
+      "trips_2024": 977
+    },
+    {
+      "location_id": 193,
+      "zone_name": "Queensbridge/Ravenswood",
+      "borough": "Queens",
+      "cluster": 0,
+      "pc1": 2.528,
+      "pc2": 0.082,
+      "mean_speed_kmh": 19.15,
+      "trips_2024": 6640
+    },
+    {
+      "location_id": 194,
+      "zone_name": "Randalls Island",
+      "borough": "Manhattan",
+      "cluster": 1,
+      "pc1": -3.98,
+      "pc2": 2.913,
+      "mean_speed_kmh": 27.74,
+      "trips_2024": 1644
+    },
+    {
+      "location_id": 195,
+      "zone_name": "Red Hook",
+      "borough": "Brooklyn",
+      "cluster": 1,
+      "pc1": -0.109,
+      "pc2": 1.888,
+      "mean_speed_kmh": 22.65,
+      "trips_2024": 7680
+    },
+    {
+      "location_id": 196,
+      "zone_name": "Rego Park",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -2.487,
+      "pc2": 0.02,
+      "mean_speed_kmh": 27.51,
+      "trips_2024": 4003
+    },
+    {
+      "location_id": 197,
+      "zone_name": "Richmond Hill",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -0.673,
+      "pc2": -0.169,
+      "mean_speed_kmh": 23.82,
+      "trips_2024": 8427
+    },
+    {
+      "location_id": 198,
+      "zone_name": "Ridgewood",
+      "borough": "Queens",
+      "cluster": 0,
+      "pc1": 3.073,
+      "pc2": -0.035,
+      "mean_speed_kmh": 18.3,
+      "trips_2024": 4176
+    },
+    {
+      "location_id": 199,
+      "zone_name": "Rikers Island",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": 0.347,
+      "pc2": -1.04,
+      "mean_speed_kmh": 22.4,
+      "trips_2024": 15
+    },
+    {
+      "location_id": 200,
+      "zone_name": "Riverdale/North Riverdale/Fieldston",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": -4.12,
+      "pc2": -0.519,
+      "mean_speed_kmh": 29.2,
+      "trips_2024": 1546
+    },
+    {
+      "location_id": 201,
+      "zone_name": "Rockaway Park",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -3.323,
+      "pc2": -1.401,
+      "mean_speed_kmh": 28.49,
+      "trips_2024": 1190
+    },
+    {
+      "location_id": 202,
+      "zone_name": "Roosevelt Island",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 2.405,
+      "pc2": 0.009,
+      "mean_speed_kmh": 19.23,
+      "trips_2024": 1901
+    },
+    {
+      "location_id": 203,
+      "zone_name": "Rosedale",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -3.669,
+      "pc2": -2.242,
+      "mean_speed_kmh": 29.37,
+      "trips_2024": 2089
+    },
+    {
+      "location_id": 204,
+      "zone_name": "Rossville/Woodrow",
+      "borough": "Staten Island",
+      "cluster": 2,
+      "pc1": -8.83,
+      "pc2": 0.616,
+      "mean_speed_kmh": 35.96,
+      "trips_2024": 5
+    },
+    {
+      "location_id": 205,
+      "zone_name": "Saint Albans",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -0.093,
+      "pc2": -0.657,
+      "mean_speed_kmh": 23.33,
+      "trips_2024": 4907
+    },
+    {
+      "location_id": 206,
+      "zone_name": "Saint George/New Brighton",
+      "borough": "Staten Island",
+      "cluster": 2,
+      "pc1": -8.75,
+      "pc2": 0.77,
+      "mean_speed_kmh": 35.96,
+      "trips_2024": 37
+    },
+    {
+      "location_id": 207,
+      "zone_name": "Saint Michaels Cemetery/Woodside",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -6.168,
+      "pc2": 0.186,
+      "mean_speed_kmh": 33.02,
+      "trips_2024": 590
+    },
+    {
+      "location_id": 208,
+      "zone_name": "Schuylerville/Edgewater Park",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": -2.564,
+      "pc2": -1.413,
+      "mean_speed_kmh": 27.22,
+      "trips_2024": 1991
+    },
+    {
+      "location_id": 209,
+      "zone_name": "Seaport",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 1.412,
+      "pc2": 2.115,
+      "mean_speed_kmh": 20.85,
+      "trips_2024": 81955
+    },
+    {
+      "location_id": 210,
+      "zone_name": "Sheepshead Bay",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 2.414,
+      "pc2": -1.645,
+      "mean_speed_kmh": 19.71,
+      "trips_2024": 3880
+    },
+    {
+      "location_id": 211,
+      "zone_name": "SoHo",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.842,
+      "pc2": 1.261,
+      "mean_speed_kmh": 15.75,
+      "trips_2024": 325842
+    },
+    {
+      "location_id": 212,
+      "zone_name": "Soundview/Bruckner",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": -1.304,
+      "pc2": 0.408,
+      "mean_speed_kmh": 25.16,
+      "trips_2024": 2405
+    },
+    {
+      "location_id": 213,
+      "zone_name": "Soundview/Castle Hill",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": -0.588,
+      "pc2": -0.938,
+      "mean_speed_kmh": 24.26,
+      "trips_2024": 5033
+    },
+    {
+      "location_id": 214,
+      "zone_name": "South Beach/Dongan Hills",
+      "borough": "Staten Island",
+      "cluster": 2,
+      "pc1": -8.704,
+      "pc2": 0.858,
+      "mean_speed_kmh": 35.96,
+      "trips_2024": 109
+    },
+    {
+      "location_id": 215,
+      "zone_name": "South Jamaica",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -4.563,
+      "pc2": -2.397,
+      "mean_speed_kmh": 30.58,
+      "trips_2024": 7770
+    },
+    {
+      "location_id": 216,
+      "zone_name": "South Ozone Park",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -3.359,
+      "pc2": 0.257,
+      "mean_speed_kmh": 27.61,
+      "trips_2024": 10765
+    },
+    {
+      "location_id": 217,
+      "zone_name": "South Williamsburg",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.857,
+      "pc2": -0.122,
+      "mean_speed_kmh": 17.38,
+      "trips_2024": 2582
+    },
+    {
+      "location_id": 218,
+      "zone_name": "Springfield Gardens North",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -1.089,
+      "pc2": -1.819,
+      "mean_speed_kmh": 25.41,
+      "trips_2024": 4297
+    },
+    {
+      "location_id": 219,
+      "zone_name": "Springfield Gardens South",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -6.21,
+      "pc2": -1.814,
+      "mean_speed_kmh": 33.09,
+      "trips_2024": 5331
+    },
+    {
+      "location_id": 220,
+      "zone_name": "Spuyten Duyvil/Kingsbridge",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": -2.151,
+      "pc2": -0.641,
+      "mean_speed_kmh": 26.36,
+      "trips_2024": 2409
+    },
+    {
+      "location_id": 221,
+      "zone_name": "Stapleton",
+      "borough": "Staten Island",
+      "cluster": 2,
+      "pc1": -8.701,
+      "pc2": 0.864,
+      "mean_speed_kmh": 35.96,
+      "trips_2024": 118
+    },
+    {
+      "location_id": 222,
+      "zone_name": "Starrett City",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.087,
+      "pc2": -1.441,
+      "mean_speed_kmh": 18.53,
+      "trips_2024": 5025
+    },
+    {
+      "location_id": 223,
+      "zone_name": "Steinway",
+      "borough": "Queens",
+      "cluster": 1,
+      "pc1": -3.133,
+      "pc2": 0.713,
+      "mean_speed_kmh": 27.92,
+      "trips_2024": 9184
+    },
+    {
+      "location_id": 224,
+      "zone_name": "Stuy Town/Peter Cooper Village",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.304,
+      "pc2": 0.7,
+      "mean_speed_kmh": 16.51,
+      "trips_2024": 57859
+    },
+    {
+      "location_id": 225,
+      "zone_name": "Stuyvesant Heights",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 4.755,
+      "pc2": -0.453,
+      "mean_speed_kmh": 15.87,
+      "trips_2024": 12424
+    },
+    {
+      "location_id": 226,
+      "zone_name": "Sunnyside",
+      "borough": "Queens",
+      "cluster": 0,
+      "pc1": 1.331,
+      "pc2": 0.882,
+      "mean_speed_kmh": 21.0,
+      "trips_2024": 31167
+    },
+    {
+      "location_id": 227,
+      "zone_name": "Sunset Park East",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.833,
+      "pc2": -0.338,
+      "mean_speed_kmh": 17.26,
+      "trips_2024": 1928
+    },
+    {
+      "location_id": 228,
+      "zone_name": "Sunset Park West",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 1.692,
+      "pc2": -0.171,
+      "mean_speed_kmh": 20.88,
+      "trips_2024": 5032
+    },
+    {
+      "location_id": 229,
+      "zone_name": "Sutton Place/Turtle Bay North",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.871,
+      "pc2": -0.192,
+      "mean_speed_kmh": 16.37,
+      "trips_2024": 688842
+    },
+    {
+      "location_id": 230,
+      "zone_name": "Times Sq/Theatre District",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.562,
+      "pc2": 1.993,
+      "mean_speed_kmh": 16.53,
+      "trips_2024": 1321086
+    },
+    {
+      "location_id": 231,
+      "zone_name": "TriBeCa/Civic Center",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 3.854,
+      "pc2": 1.35,
+      "mean_speed_kmh": 17.26,
+      "trips_2024": 534642
+    },
+    {
+      "location_id": 232,
+      "zone_name": "Two Bridges/Seward Park",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 3.421,
+      "pc2": 1.276,
+      "mean_speed_kmh": 17.72,
+      "trips_2024": 58307
+    },
+    {
+      "location_id": 233,
+      "zone_name": "UN/Turtle Bay South",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 3.853,
+      "pc2": 0.645,
+      "mean_speed_kmh": 17.88,
+      "trips_2024": 455543
+    },
+    {
+      "location_id": 234,
+      "zone_name": "Union Sq",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 5.249,
+      "pc2": 0.802,
+      "mean_speed_kmh": 15.39,
+      "trips_2024": 1066017
+    },
+    {
+      "location_id": 235,
+      "zone_name": "University Heights/Morris Heights",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": 0.955,
+      "pc2": 0.106,
+      "mean_speed_kmh": 21.5,
+      "trips_2024": 3873
+    },
+    {
+      "location_id": 236,
+      "zone_name": "Upper East Side North",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 3.749,
+      "pc2": 1.056,
+      "mean_speed_kmh": 17.82,
+      "trips_2024": 1678022
+    },
+    {
+      "location_id": 237,
+      "zone_name": "Upper East Side South",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 4.875,
+      "pc2": 0.341,
+      "mean_speed_kmh": 16.2,
+      "trips_2024": 1858285
+    },
+    {
+      "location_id": 238,
+      "zone_name": "Upper West Side North",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 3.105,
+      "pc2": 1.143,
+      "mean_speed_kmh": 18.52,
+      "trips_2024": 762340
+    },
+    {
+      "location_id": 239,
+      "zone_name": "Upper West Side South",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 3.457,
+      "pc2": 0.862,
+      "mean_speed_kmh": 18.12,
+      "trips_2024": 1101656
+    },
+    {
+      "location_id": 240,
+      "zone_name": "Van Cortlandt Park",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": 0.468,
+      "pc2": -0.807,
+      "mean_speed_kmh": 22.4,
+      "trips_2024": 262
+    },
+    {
+      "location_id": 241,
+      "zone_name": "Van Cortlandt Village",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": 0.391,
+      "pc2": -0.739,
+      "mean_speed_kmh": 22.48,
+      "trips_2024": 2600
+    },
+    {
+      "location_id": 242,
+      "zone_name": "Van Nest/Morris Park",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": 0.479,
+      "pc2": -0.187,
+      "mean_speed_kmh": 22.55,
+      "trips_2024": 2594
+    },
+    {
+      "location_id": 243,
+      "zone_name": "Washington Heights North",
+      "borough": "Manhattan",
+      "cluster": 1,
+      "pc1": -2.016,
+      "pc2": 1.577,
+      "mean_speed_kmh": 25.8,
+      "trips_2024": 9238
+    },
+    {
+      "location_id": 244,
+      "zone_name": "Washington Heights South",
+      "borough": "Manhattan",
+      "cluster": 1,
+      "pc1": -0.304,
+      "pc2": 1.873,
+      "mean_speed_kmh": 23.06,
+      "trips_2024": 30521
+    },
+    {
+      "location_id": 245,
+      "zone_name": "West Brighton",
+      "borough": "Staten Island",
+      "cluster": 2,
+      "pc1": -8.751,
+      "pc2": 0.767,
+      "mean_speed_kmh": 35.96,
+      "trips_2024": 36
+    },
+    {
+      "location_id": 246,
+      "zone_name": "West Chelsea/Hudson Yards",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 5.288,
+      "pc2": 0.16,
+      "mean_speed_kmh": 15.33,
+      "trips_2024": 689235
+    },
+    {
+      "location_id": 247,
+      "zone_name": "West Concourse",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": 1.007,
+      "pc2": -0.384,
+      "mean_speed_kmh": 21.85,
+      "trips_2024": 7094
+    },
+    {
+      "location_id": 248,
+      "zone_name": "West Farms/Bronx River",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": -0.214,
+      "pc2": -0.104,
+      "mean_speed_kmh": 23.62,
+      "trips_2024": 2412
+    },
+    {
+      "location_id": 249,
+      "zone_name": "West Village",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 5.039,
+      "pc2": 1.224,
+      "mean_speed_kmh": 15.58,
+      "trips_2024": 911724
+    },
+    {
+      "location_id": 250,
+      "zone_name": "Westchester Village/Unionport",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": -0.276,
+      "pc2": -0.905,
+      "mean_speed_kmh": 23.95,
+      "trips_2024": 2116
+    },
+    {
+      "location_id": 251,
+      "zone_name": "Westerleigh",
+      "borough": "Staten Island",
+      "cluster": 2,
+      "pc1": -8.741,
+      "pc2": 0.787,
+      "mean_speed_kmh": 35.96,
+      "trips_2024": 46
+    },
+    {
+      "location_id": 252,
+      "zone_name": "Whitestone",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -6.233,
+      "pc2": -1.518,
+      "mean_speed_kmh": 33.11,
+      "trips_2024": 1073
+    },
+    {
+      "location_id": 253,
+      "zone_name": "Willets Point",
+      "borough": "Queens",
+      "cluster": 2,
+      "pc1": -8.357,
+      "pc2": -0.029,
+      "mean_speed_kmh": 35.93,
+      "trips_2024": 221
+    },
+    {
+      "location_id": 254,
+      "zone_name": "Williamsbridge/Olinville",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": -0.19,
+      "pc2": -0.409,
+      "mean_speed_kmh": 23.33,
+      "trips_2024": 3680
+    },
+    {
+      "location_id": 255,
+      "zone_name": "Williamsburg (North Side)",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.249,
+      "pc2": 0.874,
+      "mean_speed_kmh": 18.11,
+      "trips_2024": 30449
+    },
+    {
+      "location_id": 256,
+      "zone_name": "Williamsburg (South Side)",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 3.485,
+      "pc2": 0.802,
+      "mean_speed_kmh": 17.77,
+      "trips_2024": 21150
+    },
+    {
+      "location_id": 257,
+      "zone_name": "Windsor Terrace",
+      "borough": "Brooklyn",
+      "cluster": 0,
+      "pc1": 1.878,
+      "pc2": 0.506,
+      "mean_speed_kmh": 20.12,
+      "trips_2024": 1696
+    },
+    {
+      "location_id": 258,
+      "zone_name": "Woodhaven",
+      "borough": "Queens",
+      "cluster": 0,
+      "pc1": 1.361,
+      "pc2": -0.297,
+      "mean_speed_kmh": 20.82,
+      "trips_2024": 3145
+    },
+    {
+      "location_id": 259,
+      "zone_name": "Woodlawn/Wakefield",
+      "borough": "Bronx",
+      "cluster": 1,
+      "pc1": -1.648,
+      "pc2": 0.09,
+      "mean_speed_kmh": 25.3,
+      "trips_2024": 1926
+    },
+    {
+      "location_id": 260,
+      "zone_name": "Woodside",
+      "borough": "Queens",
+      "cluster": 0,
+      "pc1": 1.306,
+      "pc2": 0.099,
+      "mean_speed_kmh": 20.96,
+      "trips_2024": 10471
+    },
+    {
+      "location_id": 261,
+      "zone_name": "World Trade Center",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 1.492,
+      "pc2": 2.648,
+      "mean_speed_kmh": 21.13,
+      "trips_2024": 205641
+    },
+    {
+      "location_id": 262,
+      "zone_name": "Yorkville East",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 2.836,
+      "pc2": 0.997,
+      "mean_speed_kmh": 19.11,
+      "trips_2024": 538476
+    },
+    {
+      "location_id": 263,
+      "zone_name": "Yorkville West",
+      "borough": "Manhattan",
+      "cluster": 0,
+      "pc1": 2.966,
+      "pc2": 0.918,
+      "mean_speed_kmh": 18.94,
+      "trips_2024": 737207
+    }
+  ],
+  "runtime_sec": 42.0,
+  "spark": {
+    "master": "spark://spark-master:7077",
+    "version": "3.5.0"
+  }
+}

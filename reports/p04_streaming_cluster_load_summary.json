@@ -1,0 +1,66 @@
+{
+  "trigger_seconds": 10,
+  "max_offsets_per_trigger": 20000,
+  "rows": [
+    {
+      "target_rate": 100,
+      "achieved_send_rate": 99.3,
+      "batches": 15,
+      "input_rows_per_sec_median": 100.0,
+      "processed_rows_per_sec_median": 462.4,
+      "rows_per_batch_median": 1000,
+      "trigger_execution_ms_median": 2152,
+      "trigger_execution_ms_p95": 2721,
+      "state_rows_max": 2077,
+      "sink_sec_median": 1.49,
+      "kafka_publish_sec_median": 0.48,
+      "data_lag_sec_p50_median": 6.7,
+      "data_lag_sec_p50_last": 6.7
+    },
+    {
+      "target_rate": 500,
+      "achieved_send_rate": 497.4,
+      "batches": 14,
+      "input_rows_per_sec_median": 499.9,
+      "processed_rows_per_sec_median": 2489.2,
+      "rows_per_batch_median": 4999,
+      "trigger_execution_ms_median": 2007,
+      "trigger_execution_ms_p95": 3077,
+      "state_rows_max": 2784,
+      "sink_sec_median": 1.51,
+      "kafka_publish_sec_median": 0.56,
+      "data_lag_sec_p50_median": 10.9,
+      "data_lag_sec_p50_last": 10.6
+    },
+    {
+      "target_rate": 1000,
+      "achieved_send_rate": 994.2,
+      "batches": 14,
+      "input_rows_per_sec_median": 999.7,
+      "processed_rows_per_sec_median": 4425.8,
+      "rows_per_batch_median": 9996,
+      "trigger_execution_ms_median": 2262,
+      "trigger_execution_ms_p95": 3052,
+      "state_rows_max": 3081,
+      "sink_sec_median": 1.84,
+      "kafka_publish_sec_median": 0.6,
+      "data_lag_sec_p50_median": 13.1,
+      "data_lag_sec_p50_last": 14.6
+    },
+    {
+      "target_rate": 2000,
+      "achieved_send_rate": 1989.3,
+      "batches": 14,
+      "input_rows_per_sec_median": 1999.8,
+      "processed_rows_per_sec_median": 7483.1,
+      "rows_per_batch_median": 19998,
+      "trigger_execution_ms_median": 2671,
+      "trigger_execution_ms_p95": 2946,
+      "state_rows_max": 3150,
+      "sink_sec_median": 2.27,
+      "kafka_publish_sec_median": 0.61,
+      "data_lag_sec_p50_median": 44.3,
+      "data_lag_sec_p50_last": 16.6
+    }
+  ]
+}

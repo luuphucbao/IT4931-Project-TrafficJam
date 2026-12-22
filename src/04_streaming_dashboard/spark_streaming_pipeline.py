@@ -30,6 +30,7 @@ import time
 import random
 import argparse
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from typing import Dict, List, Any, Tuple
 import duckdb
 import pandas as pd
@@ -436,6 +437,8 @@ def _es_bulk_lines(pdf: pd.DataFrame) -> List[str]:
 
 
 DEFAULT_ALERT_TOPIC = os.environ.get("ALERT_TOPIC", "traffic-congestion-alerts")
+# Múi giờ của phiên Spark và của event_time do producer gắn (dữ liệu là taxi New York)
+SESSION_TZ = "America/New_York"
 
 ALERT_MESSAGE_FIELDS = [
     "window_start", "window_end", "location_id", "pickup_hour", "borough", "zone_name",
@@ -488,6 +491,8 @@ def run_cluster_streaming_pipeline(
     source_dir: str = None,
     save_dir: str = None,
     alert_topic: str = DEFAULT_ALERT_TOPIC,
+    max_offsets_per_trigger: int = 20000,
+    telemetry_file: str = "p04_streaming_telemetry.json",
 ) -> None:
     """
     PySpark Structured Streaming: Kafka -> watermark + cửa sổ trượt -> broadcast join 6.312 ngưỡng
@@ -507,7 +512,7 @@ def run_cluster_streaming_pipeline(
     checkpoint_dir = checkpoint_dir or default_checkpoint_dir()
     builder = SparkSession.builder.appName("P04_StructuredStreaming_IQR_Alert") \
         .config("spark.sql.shuffle.partitions", "4") \
-        .config("spark.sql.session.timeZone", "America/New_York")
+        .config("spark.sql.session.timeZone", SESSION_TZ)
     if source == "kafka":
         builder = builder.config("spark.jars.packages", kafka_connector_package())
     spark = builder.getOrCreate()
@@ -522,7 +527,7 @@ def run_cluster_streaming_pipeline(
             .option("subscribe", topic) \
             .option("startingOffsets", "earliest") \
             .option("failOnDataLoss", "false") \
-            .option("maxOffsetsPerTrigger", 5000) \
+            .option("maxOffsetsPerTrigger", max_offsets_per_trigger) \
             .load()
     else:
         # Nguồn tệp JSON lines cùng định dạng thông điệp Kafka: dùng để kiểm chứng logic khi cụm không chạy
@@ -531,9 +536,11 @@ def run_cluster_streaming_pipeline(
     df_alerts = build_alert_stream(spark, df_value, os.path.join(reports_dir, "p03_congestion_iqr_matrix.parquet"),
                                    watermark_minutes, window_minutes, slide_minutes)
 
-    telemetry_path = os.path.join(reports_dir, "p04_streaming_telemetry.json")
+    telemetry_path = os.path.join(reports_dir, telemetry_file)
     telemetry: Dict[str, Any] = {"mode": f"CLUSTER_{source.upper()}", "min_trips": min_trips,
-                                 "checkpoint_dir": checkpoint_dir, "query_progress": [], "micro_batches": []}
+                                 "checkpoint_dir": checkpoint_dir, "trigger_seconds": trigger_seconds,
+                                 "max_offsets_per_trigger": max_offsets_per_trigger,
+                                 "query_progress": [], "micro_batches": []}
 
     def _flush():
         with open(telemetry_path, "w", encoding="utf-8") as tf:
@@ -548,6 +555,7 @@ def run_cluster_streaming_pipeline(
             state_rows = sum(s.numRowsTotal for s in p.stateOperators) if p.stateOperators else 0
             telemetry["query_progress"].append({
                 "batch_id": p.batchId,
+                "timestamp": p.timestamp,
                 "num_input_rows": p.numInputRows,
                 "input_rows_per_sec": round(p.inputRowsPerSecond or 0.0, 1),
                 "processed_rows_per_sec": round(p.processedRowsPerSecond or 0.0, 1),
@@ -565,6 +573,11 @@ def run_cluster_streaming_pipeline(
 
     spark.streams.addListener(ProgressRecorder())
 
+    es_enabled = bool(es_host) and es_host.lower() != "none"
+    # Ngắt mạch: ES không phản hồi thì bỏ qua 60 giây, không để mỗi micro-batch chờ hết thời gian kết nối
+    # (đo được ~3,9 s mỗi lần khi container elasticsearch tắt), Kafka vẫn nhận cảnh báo bình thường.
+    es_retry_at = [0.0]
+
     def foreach_batch_sink(batch_df, batch_id: int):
         t0 = time.perf_counter()
         pdf = batch_df.toPandas()
@@ -572,33 +585,42 @@ def run_cluster_streaming_pipeline(
             return
         pdf = classify_windows(pdf, min_trips=min_trips)
 
-        es_status = "skipped"
+        es_status = "disabled" if not es_enabled else "skipped"
         lines = _es_bulk_lines(pdf)
-        if requests is not None and lines:
-            try:
-                r = requests.post(f"{es_host}/_bulk", data="\n".join(lines) + "\n",
-                                  headers={"Content-Type": "application/x-ndjson"}, timeout=5.0)
-                es_status = f"http_{r.status_code}"
-            except Exception as ex:
-                es_status = "unreachable"
-                print(f"[WARN] ES bulk batch {batch_id}: {str(ex)[:120]}")
+        if es_enabled and requests is not None and lines:
+            if time.monotonic() < es_retry_at[0]:
+                es_status = "circuit_open"
+            else:
+                try:
+                    r = requests.post(f"{es_host}/_bulk", data="\n".join(lines) + "\n",
+                                      headers={"Content-Type": "application/x-ndjson"}, timeout=5.0)
+                    es_status = f"http_{r.status_code}"
+                except Exception as ex:
+                    es_status = "unreachable"
+                    es_retry_at[0] = time.monotonic() + 60.0
+                    print(f"[WARN] ES bulk batch {batch_id}: {str(ex)[:120]} (thử lại sau 60 s)")
+        t_kafka = time.perf_counter()
 
         kafka_status = "skipped"
         if alert_topic and source == "kafka":
             kafka_status = _publish_alerts_to_kafka(spark, pdf, bootstrap_servers, alert_topic, batch_id)
+        kafka_sec = time.perf_counter() - t_kafka
 
         if save_dir:
             os.makedirs(save_dir, exist_ok=True)
             pdf.to_parquet(os.path.join(save_dir, f"batch_{batch_id:05d}.parquet"), index=False)
 
-        done = datetime.now()
+        # toPandas trả thời gian không kèm múi giờ, theo session timezone; so với "bây giờ" cùng múi giờ đó
+        done = datetime.now(ZoneInfo(SESSION_TZ)).replace(tzinfo=None)
         lag = (done - pd.to_datetime(pdf["last_event_time"])).dt.total_seconds()
         telemetry["micro_batches"].append({
             "batch_id": int(batch_id),
+            "finished_at": done.isoformat(timespec="seconds"),
             "window_rows": int(len(pdf)),
             "evaluated_windows": int(pdf["is_evaluated"].sum()),
             "alerts": int(pdf["is_congested"].sum()),
             "sink_duration_sec": round(time.perf_counter() - t0, 3),
+            "kafka_publish_sec": round(kafka_sec, 3),
             "data_lag_sec_p50": round(float(lag.median()), 1),
             "data_lag_sec_max": round(float(lag.max()), 1),
             "es_status": es_status,
@@ -623,7 +645,8 @@ def main():
     parser.add_argument("--slide-mins", type=int, default=1, help="Bước trượt của cửa sổ (phút)")
     parser.add_argument("--kafka-bootstrap", default=os.environ.get("KAFKA_BOOTSTRAP_SERVERS", "localhost:29092"))
     parser.add_argument("--topic", default="traffic-trip-events")
-    parser.add_argument("--es-host", default=os.environ.get("ES_HOST", "http://localhost:9200"))
+    parser.add_argument("--es-host", default=os.environ.get("ES_HOST", "http://localhost:9200"),
+                        help="'none' để tắt sink Elasticsearch")
     parser.add_argument("--checkpoint-dir", default=None,
                         help="Mặc định: hdfs://namenode:9000/checkpoints/p04_realtime_alerts (hoặc STREAMING_CHECKPOINT_DIR)")
     parser.add_argument("--trigger-once", action="store_true", help="Chạy availableNow=True cho kiểm thử cluster batch")
@@ -633,6 +656,10 @@ def main():
                         help="files: đọc thư mục JSON lines cùng định dạng thông điệp Kafka (kiểm chứng không cần cụm)")
     parser.add_argument("--source-dir", default=None, help="Thư mục JSON lines khi --source files")
     parser.add_argument("--save-dir", default=None, help="Lưu kết quả từng micro-batch ra Parquet để đối chiếu")
+    parser.add_argument("--max-offsets-per-trigger", type=int, default=20000,
+                        help="Số thông điệp Kafka tối đa mỗi micro-batch; trần thông lượng = giá trị này / --trigger-seconds")
+    parser.add_argument("--telemetry-file", default="p04_streaming_telemetry.json",
+                        help="Tên tệp số đo trong reports/ (đặt tên riêng cho từng lần đo tải)")
     parser.add_argument("--alert-topic", default=DEFAULT_ALERT_TOPIC,
                         help="Topic Kafka nhận cảnh báo cho backend SSE (chuỗi rỗng để tắt)")
     args = parser.parse_args()
@@ -660,6 +687,8 @@ def main():
             source_dir=args.source_dir,
             save_dir=args.save_dir,
             alert_topic=args.alert_topic,
+            max_offsets_per_trigger=args.max_offsets_per_trigger,
+            telemetry_file=args.telemetry_file,
         )
         return
 

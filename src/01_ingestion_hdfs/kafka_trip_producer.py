@@ -32,6 +32,11 @@ import json
 import random
 import argparse
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+# event_time theo giờ New York: dữ liệu là taxi NYC và Spark đọc chuỗi thời gian theo session timezone
+# America/New_York. Dùng giờ máy phát (ví dụ UTC+7) sẽ làm watermark và số đo độ trễ lệch vài giờ.
+EVENT_TZ = ZoneInfo("America/New_York")
 from typing import Dict, Any, Optional, Generator
 
 # Đảm bảo mã hóa UTF-8 trên Windows console
@@ -111,7 +116,7 @@ def enrich_event_with_simulated_delay(record: Dict[str, Any], late_prob: float =
       - 92% bản ghi: event_time = now() (dữ liệu bình thường đúng hạn)
       - 8% bản ghi (tùy chỉnh qua late_prob): trừ lùi 2 - 12 phút về quá khứ
     """
-    now = datetime.now()
+    now = datetime.now(EVENT_TZ).replace(tzinfo=None)
     is_late = (random.random() < late_prob)
 
     if is_late:
@@ -276,6 +281,10 @@ def stream_to_kafka(producer, topic: str, source_file: str, rate: float, limit: 
     stats = ProducerStats(interval=5.0)
     records = read_trip_records(source_file, loop=loop)
     interval_delay = 1.0 / max(rate, 1.0)
+    # Điều tốc theo lịch: thông điệp thứ n được gửi lúc start + n/rate. Ngủ cố định 1/rate sau mỗi lần gửi
+    # sẽ cộng dồn thời gian gửi và độ phân giải của sleep, nên tốc độ thực luôn thấp hơn tốc độ đặt.
+    pace_start = time.perf_counter()
+    queued = 0
 
     try:
         for record in records:
@@ -311,7 +320,10 @@ def stream_to_kafka(producer, topic: str, source_file: str, rate: float, limit: 
                 producer.poll(0)
 
             stats.maybe_report()
-            time.sleep(interval_delay)
+            queued += 1
+            ahead = pace_start + queued * interval_delay - time.perf_counter()
+            if ahead > 0:
+                time.sleep(ahead)
 
     except KeyboardInterrupt:
         print("\n[NGƯỜI DÙNG DỪNG] Nhận tín hiệu ngắt (Ctrl+C). Đang hoàn tất các gói tin dở dang...")

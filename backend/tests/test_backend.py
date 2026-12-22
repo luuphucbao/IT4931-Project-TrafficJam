@@ -77,6 +77,13 @@ class HubTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(events[0][1], "reset")
         self.assertEqual([e[0] for e in events[2:]], [4, 5, 6, 7, 8])
 
+    async def test_new_source_drops_old_windows(self):
+        # chuyển từ phát lại sang Kafka: client mới không được nhận cửa sổ của bản phát lại
+        self.hub._publish("live_start", {"topic": "traffic-congestion-alerts"})
+        self.hub._publish("window", {"i": "live"})
+        events = await self.collect(None, 3)
+        self.assertEqual([e[1] for e in events[1:]], ["live_start", "window"])
+
 
 class DataTest(unittest.TestCase):
     """Các hàm dữ liệu mà REST API trả về. Mức lệch tính bằng phần trăm."""

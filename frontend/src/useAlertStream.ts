@@ -6,6 +6,7 @@ import type { AlertRow } from './lib'
  *
  * - EventSource tự kết nối lại sau `retry` (3 giây) và tự gửi header Last-Event-ID, nên backend phát bù
  *   đúng phần bị lỡ. Sự kiện `reset` nghĩa là phần lỡ đã ra khỏi bộ đệm phía server: xóa trạng thái và dựng lại.
+ *   `replay_start` / `live_start` mở đầu một nguồn mới (phát lại bản lưu / Kafka trực tiếp): cũng xóa trạng thái.
  * - Mỗi sự kiện `window` chứa các khu vực đã đánh giá trong một cửa sổ 5 phút. Spark (outputMode update,
  *   at-least-once) có thể gửi lại cùng cửa sổ, nên gộp theo (window_start, location_id): bản sau thay bản trước.
  */
@@ -37,6 +38,7 @@ export function useAlertStream() {
     es.addEventListener('status', (e) => setStatus(JSON.parse((e as MessageEvent).data)))
     es.addEventListener('reset', () => { store.current.clear(); flush() })
     es.addEventListener('replay_start', () => { store.current.clear(); flush() })
+    es.addEventListener('live_start', () => { store.current.clear(); flush() })
     es.addEventListener('window', (e) => {
       const msg = JSON.parse((e as MessageEvent).data) as { window_start: string; rows: AlertRow[] }
       const w = store.current.get(msg.window_start) ?? { window_start: msg.window_start, rows: new Map(), receivedAt: 0 }

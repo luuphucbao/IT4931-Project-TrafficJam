@@ -44,6 +44,10 @@ class Event:
         return f"id: {self.seq}\nevent: {self.name}\ndata: {body}\n\n"
 
 
+# Sự kiện mở đầu một nguồn; client xóa trạng thái khi nhận
+SOURCE_START_EVENTS = ("replay_start", "live_start")
+
+
 class AlertHub:
     def __init__(self, buffer_size: int):
         self.buffer: Deque[Event] = deque(maxlen=buffer_size)
@@ -63,6 +67,9 @@ class AlertHub:
         ev = Event(self.seq, name, payload)
         if name == "status":
             self.status = payload
+        if name in SOURCE_START_EVENTS:
+            # nguồn mới: cửa sổ của nguồn cũ (ví dụ bản phát lại ngày 31/10) không được trộn với luồng trực tiếp
+            self.buffer.clear()
         self.buffer.append(ev)
         for q in list(self.subscribers):
             try:
@@ -187,6 +194,7 @@ def _kafka_worker(stop: threading.Event, failed: threading.Event) -> None:
     hub.publish("status", {"source": "kafka",
                            "detail": f"Consumer group {config.ALERT_CONSUMER_GROUP} đọc topic {config.ALERT_TOPIC}",
                            "at": time.time()})
+    hub.publish("live_start", {"topic": config.ALERT_TOPIC, "group": config.ALERT_CONSUMER_GROUP})
     pending: Dict[tuple, Dict[str, Any]] = {}
     last_flush = time.monotonic()
     try:

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { fmtDec, fmtInt, hhmm, useApi, type Meta } from './lib'
-import { useAlertStream, type StreamStatus, type WindowState } from './useAlertStream'
+import { displayIndex, useAlertStream, type StreamStatus, type WindowState } from './useAlertStream'
 import { useStreamProgress, type StreamProgress } from './useStreamProgress'
 import LiveTab from './tabs/LiveTab'
 import HistoryTab from './tabs/HistoryTab'
@@ -98,7 +98,7 @@ const median = (xs: number[]) => {
 /** Chỉ số đầu trang khi đang nhận trực tiếp từ Kafka: tính từ các cửa sổ SSE và micro-batch Spark mới nhất. */
 function LiveKpis({ windows, progress, servingMs }: { windows: WindowState[]; progress: StreamProgress | null; servingMs?: number }) {
   const k = useMemo(() => {
-    const last = windows[windows.length - 1]
+    const last = windows[displayIndex(windows, true)]
     const rows = [...last.rows.values()].filter((r) => r.is_evaluated)
     const jams = rows.filter((r) => r.is_congested)
     const ever = new Set<number>()

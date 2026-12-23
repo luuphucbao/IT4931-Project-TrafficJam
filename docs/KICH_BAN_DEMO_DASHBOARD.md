@@ -58,7 +58,12 @@ Lưu ý:
 - **Không chạy cùng lúc producer kiểu cũ** (`--rate 100 --loop`, gắn giờ hiện tại): sự kiện năm 2026 đẩy watermark
   lên năm 2026 và Spark sẽ loại mọi sự kiện năm 2024 vì quá trễ.
 - Bắt đầu terminal 3 khoảng 5 phút trước phần trụ cột 4 để lúc trình bày bản đồ đang ở khoảng 0h30.
-- Chạy lại kịch bản: dừng job (Ctrl+C) rồi chạy lại cả terminal 1 (checkpoint mới) và terminal 3.
+- Chạy lại kịch bản: dừng producer, dừng job (Ctrl+C), chạy lại terminal 1 **với checkpoint mới**, đợi dòng
+  `[+] Checkpoint` thêm khoảng 20 giây rồi mới chạy terminal 3. **Chỉ chạy lại producer mà giữ job cũ thì bản đồ đứng yên**:
+  checkpoint cũ giữ watermark (giờ cuối của lần phát trước trừ 10 phút), mọi chuyến có giờ sớm hơn bị loại vì quá trễ.
+- Đoạn đầu (23:39 đến 00:00) chỉ có 10 chuyến nên bản đồ gần như trống khoảng 2 phút đầu: bắt đầu sớm.
+- Khi bám theo luồng, bản đồ tô theo cửa sổ 5 phút đã trọn mới nhất (chậm hơn cửa sổ đang mở khoảng 5 phút giờ dữ liệu,
+  khoảng 25 giây ngoài đời khi tua 12 lần); cửa sổ đang mở chỉ có vài giây dữ liệu.
 - Kiểu cũ (giờ hiện tại, cửa sổ chạy theo đồng hồ New York) vẫn dùng được: job Spark không có hai tham số cuối,
   producer `--rate 100 --loop`. Khi đó mọi cửa sổ chứa cùng dữ liệu mẫu nên dòng thời gian gần như phẳng.
 - Không chạy thêm job Spark nào khác trong container `spark-master` khi job demo đang chạy: container chỉ có 1 GB RAM.

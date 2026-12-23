@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { DevCell } from '../components/bits'
 import { AXIS, COLORS, fmtDec, fmtInt, hhmm, useApi, type AlertRow, type Meta } from '../lib'
-import type { useAlertStream } from '../useAlertStream'
+import { displayIndex, type useAlertStream } from '../useAlertStream'
 
 type Watermark = {
   total_raw_events?: number
@@ -77,11 +77,13 @@ function StreamBlock({ meta, stream }: { meta: Meta; stream: ReturnType<typeof u
     })
     const alerts: (AlertRow & { fresh: boolean })[] = []
     const last = stream.windows.length ? stream.windows[stream.windows.length - 1].window_start : ''
-    for (const w of stream.windows) for (const r of w.rows.values()) if (r.is_congested) alerts.push({ ...r, fresh: w.window_start === last })
+    // Tô vàng các cảnh báo của cửa sổ đang hiển thị trên bản đồ (cửa sổ đã trọn mới nhất)
+    const shown = stream.windows[displayIndex(stream.windows, stream.status.source === 'kafka')]?.window_start ?? ''
+    for (const w of stream.windows) for (const r of w.rows.values()) if (r.is_congested) alerts.push({ ...r, fresh: w.window_start === shown })
     alerts.sort((a, b) => b.window_start.localeCompare(a.window_start) || b.speed_deficit_pct - a.speed_deficit_pct)
     const peak = timeline.reduce<Record<string, number | string> | null>((p, r) => (!p || (r.congested as number) > (p.congested as number) ? r : p), null)
     return { timeline, alerts, peak, newest: last }
-  }, [stream.windows]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [stream.windows, stream.status.source]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!stream.windows.length) {
     return <p className="empty">Đang chờ cửa sổ đầu tiên từ luồng. Nguồn hiện tại: {stream.status.detail}.</p>
@@ -106,7 +108,7 @@ function StreamBlock({ meta, stream }: { meta: Meta; stream: ReturnType<typeof u
 
       <section className="section">
         <h3>{fmtInt(alerts.length)} cảnh báo, mới nhất ở trên</h3>
-        <p className="note">{fmtInt(crit)} nghiêm trọng (dưới hàng rào Tukey hoặc vận tốc còn dưới một nửa trung vị), {fmtInt(alerts.length - crit)} cảnh báo. Dòng tô vàng vừa đến trong cửa sổ mới nhất.</p>
+        <p className="note">{fmtInt(crit)} nghiêm trọng (dưới hàng rào Tukey hoặc vận tốc còn dưới một nửa trung vị), {fmtInt(alerts.length - crit)} cảnh báo. Dòng tô vàng thuộc cửa sổ đang hiện trên bản đồ.</p>
         <div className="table-wrap">
           <table>
             <thead><tr><th>Cửa sổ</th><th>Khu vực</th><th>Quận</th><th className="num">Số chuyến</th><th className="num">Vận tốc</th><th className="num">Ngưỡng</th><th className="num">Lệch</th><th>Mức</th></tr></thead>

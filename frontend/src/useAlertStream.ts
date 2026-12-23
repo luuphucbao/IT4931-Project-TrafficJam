@@ -14,6 +14,24 @@ export type StreamStatus = { source: string; detail: string }
 export type WindowState = { window_start: string; rows: Map<number, AlertRow>; receivedAt: number }
 
 const MAX_WINDOWS = 180
+const WINDOW_MS = 5 * 60 * 1000
+
+const toMs = (ws: string) => Date.parse(ws.replace(' ', 'T'))
+
+/**
+ * Cửa sổ để hiển thị khi bám theo luồng Kafka: cửa sổ mới nhất đã trọn 5 phút theo giờ của luồng.
+ * Cửa sổ mới nhất luôn vừa mới mở, mới có vài giây dữ liệu (nhất là khi producer tua nhanh), nên tô theo nó
+ * thì bản đồ gần như trống. Cửa sổ đã trọn vẫn có thể nhận thêm sự kiện trễ trong hạn watermark.
+ * Phát lại bản lưu thì mọi cửa sổ đã trọn: dùng cửa sổ mới nhất.
+ */
+export function displayIndex(windows: WindowState[], live: boolean): number {
+  const n = windows.length
+  if (!n) return -1
+  if (!live) return n - 1
+  const cutoff = toMs(windows[n - 1].window_start) - WINDOW_MS
+  for (let i = n - 1; i >= 0; i--) if (toMs(windows[i].window_start) <= cutoff) return i
+  return n - 1 // mới khởi động, chưa có cửa sổ nào trọn
+}
 
 export function useAlertStream() {
   const [status, setStatus] = useState<StreamStatus>({ source: 'connecting', detail: 'Đang kết nối luồng cảnh báo' })

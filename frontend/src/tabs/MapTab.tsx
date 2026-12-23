@@ -3,7 +3,7 @@ import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 
 import ZoneMap, { type CrashCell, type ZoneStyle } from '../components/ZoneMap'
 import { DevCell, DeviationLegend } from '../components/bits'
 import { AXIS, api, deviationIndex, fmtDec, fmtInt, hhmm, useApi, type Meta, type Zone } from '../lib'
-import type { useAlertStream } from '../useAlertStream'
+import { displayIndex, type useAlertStream } from '../useAlertStream'
 
 type Snap = {
   location_id: number
@@ -41,7 +41,7 @@ export default function MapTab({ meta, stream }: { meta: Meta; stream: ReturnTyp
     }
   }, [wins.data]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const latest = stream.windows.length ? stream.windows[stream.windows.length - 1] : null
+  const latest = stream.windows[displayIndex(stream.windows, stream.status.source === 'kafka')] ?? null
   // Ở chế độ Kafka trực tiếp, xem lại = duyệt các cửa sổ đã nhận qua luồng (không lẫn với bản phát lại cũ)
   const browseLive = !follow && stream.status.source === 'kafka' && stream.windows.length > 0
   const [liveIdx, setLiveIdx] = useState(0)
@@ -161,7 +161,7 @@ export default function MapTab({ meta, stream }: { meta: Meta; stream: ReturnTyp
           </label>
         </div>
       )}
-      {follow && useLive && <p className="note">Bản đồ đang tô theo cửa sổ mới nhất nhận qua SSE ({hhmm(when)}). Bỏ chọn "Bám theo luồng" để kéo xem lại từng cửa sổ.</p>}
+      {follow && useLive && <p className="note">Bản đồ đang tô theo cửa sổ 5 phút đã trọn mới nhất nhận qua SSE ({hhmm(when)}). Bỏ chọn "Bám theo luồng" để kéo xem lại từng cửa sổ.</p>}
 
       <div className="cols cols-map">
         <div>

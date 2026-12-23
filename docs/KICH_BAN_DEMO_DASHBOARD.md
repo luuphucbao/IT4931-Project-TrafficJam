@@ -36,16 +36,32 @@ docker compose -f docker/docker-compose.yml up -d namenode datanode1 datanode2 z
   spark-master spark-worker-1 spark-worker-2
 MSYS_NO_PATHCONV=1 docker exec namenode hdfs dfs -mkdir -p /checkpoints   # biến này ngăn Git Bash đổi /checkpoints thành đường dẫn Windows
 
-# Cửa sổ terminal 1: job Spark Structured Streaming (để chạy suốt buổi demo)
+# Cửa sổ terminal 1: job Spark Structured Streaming (để chạy suốt buổi demo).
+# Checkpoint mới cho mỗi lần chạy + đọc từ "latest": watermark bắt đầu lại từ đầu, không đọc sự kiện cũ trong topic.
 MSYS_NO_PATHCONV=1 bash scripts/submit_spark_batch.sh src/04_streaming_dashboard/spark_streaming_pipeline.py \
-  --mode cluster --kafka-bootstrap kafka:9092 --es-host none --trigger-seconds 10
+  --mode cluster --kafka-bootstrap kafka:9092 --es-host none --trigger-seconds 10 \
+  --checkpoint-dir hdfs://namenode:9000/checkpoints/p04_original_time_$(date +%s) --starting-offsets latest
 
 # Cửa sổ terminal 2: backend
 uvicorn backend.app.main:app --port 8000
 
-# Cửa sổ terminal 3: phát sự kiện nền 100 sự kiện/s để bản đồ luôn có cửa sổ mới
-python src/01_ingestion_hdfs/kafka_trip_producer.py --rate 100 --loop
+# Cửa sổ terminal 3 (sau khi terminal 1 hiện dòng "[+] Checkpoint: ..."): phát lại theo giờ gốc, tua nhanh 12 lần
+python src/01_ingestion_hdfs/kafka_trip_producer.py --original-time --speedup 12
 ```
+
+Producer phát 10.000 chuyến theo đúng thứ tự giờ đón gốc (23:39 ngày 31/12/2023 đến 02:03 ngày 1/1/2024), mỗi chuyến
+mang giờ gốc làm `event_time`. Tua nhanh 12 lần: 2,4 giờ dữ liệu chạy trong khoảng 12 phút, mỗi 5 giây ngoài đời là
+1 phút trên dashboard. Bản đồ và dòng thời gian đi dần qua đêm giao thừa, và mỗi cửa sổ được so với ngưỡng đúng khung
+giờ của nó. Muốn nhanh hơn: `--speedup 24` (khoảng 6 phút). Muốn chạy lặp: thêm `--loop` (mỗi vòng dời thêm một ngày).
+
+Lưu ý:
+- **Không chạy cùng lúc producer kiểu cũ** (`--rate 100 --loop`, gắn giờ hiện tại): sự kiện năm 2026 đẩy watermark
+  lên năm 2026 và Spark sẽ loại mọi sự kiện năm 2024 vì quá trễ.
+- Bắt đầu terminal 3 khoảng 5 phút trước phần trụ cột 4 để lúc trình bày bản đồ đang ở khoảng 0h30.
+- Chạy lại kịch bản: dừng job (Ctrl+C) rồi chạy lại cả terminal 1 (checkpoint mới) và terminal 3.
+- Kiểu cũ (giờ hiện tại, cửa sổ chạy theo đồng hồ New York) vẫn dùng được: job Spark không có hai tham số cuối,
+  producer `--rate 100 --loop`. Khi đó mọi cửa sổ chứa cùng dữ liệu mẫu nên dòng thời gian gần như phẳng.
+- Không chạy thêm job Spark nào khác trong container `spark-master` khi job demo đang chạy: container chỉ có 1 GB RAM.
 
 Muốn bảng "Dịch vụ của cụm" hiện đủ 13/13 thì bật thêm `resourcemanager kafka-ui mongodb elasticsearch postgres`
 (tổng khoảng 9–11 GB RAM, xem `scripts/run_cluster.ps1 -Profile full`). Với bộ tối thiểu ở trên, bảng hiện **9/13**:
@@ -184,7 +200,7 @@ nhưng tương quan theo giờ rất yếu, nên không phải yếu tố quyế
 **Thao tác:**
 1. Mở tab **Luồng thời gian thực**.
 2. Chỉ thanh Watermark: "575 sự kiện đến trễ dưới 10 phút vẫn được tính, 163 sự kiện trễ hơn bị loại để state không phình ra."
-3. Chỉ dòng thời gian: mỗi phút có thêm một cột (cửa sổ mới); cột cuối cao dần trong vài phút vì cửa sổ đó vẫn đang nhận sự kiện.
+3. Chỉ dòng thời gian: dữ liệu đêm giao thừa được phát lại theo đúng thứ tự giờ gốc, tua nhanh 12 lần; mỗi 5 giây có thêm một cửa sổ. Cột cuối còn thấp vì cửa sổ đó vẫn đang nhận sự kiện.
 4. Chỉ bảng cảnh báo: dòng tô vàng vừa đến, cột Ngưỡng và Lệch.
 5. Sang tab **Bản đồ điểm nghẽn**, giữ **Bám theo luồng**, zoom vào Midtown: màu đổi theo từng cửa sổ, vùng zoom giữ nguyên.
 6. (Nếu còn thời gian) mở Spark UI, chỉ ứng dụng streaming đang chạy.

@@ -85,6 +85,15 @@ class HubTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([e[1] for e in events[1:]], ["live_start", "window"])
 
 
+class EpisodeTest(unittest.TestCase):
+    def test_time_jump_starts_new_episode(self):
+        from backend.app.alert_stream import is_new_episode
+        self.assertFalse(is_new_episode(None, "2024-01-01 00:05:00"))
+        self.assertFalse(is_new_episode("2026-12-22 22:30:00", "2026-12-22 22:31:00"))
+        self.assertTrue(is_new_episode("2026-12-22 22:31:00", "2024-01-01 00:05:00"))
+        self.assertTrue(is_new_episode("2024-01-01 01:59:00", "2024-01-02 00:00:00"))  # vòng --loop kế tiếp
+
+
 class DataTest(unittest.TestCase):
     """Các hàm dữ liệu mà REST API trả về. Mức lệch tính bằng phần trăm."""
 

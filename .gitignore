@@ -81,3 +81,6 @@ checkpoints/
 *.swo
 .DS_Store
 Thumbs.db
+
+# Số đo của job Spark trên cụm, ghi lại sau mỗi micro-batch
+reports/p04_streaming_cluster_telemetry.json

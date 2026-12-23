@@ -366,7 +366,11 @@ def build_alert_stream(spark, df_value, iqr_path: str, watermark_minutes: int, w
         F.col("median_speed_kmh").alias("historical_median_kmh"), "congestion_threshold_kmh", "tukey_lower_bound_kmh",
     )
 
-    df_events = df_value.select(F.from_json(F.col("value").cast("string"), schema).alias("d")).select("d.*") \
+    # Lúc sự kiện vào hệ thống: dấu thời gian Kafka (lúc producer gửi); nguồn tệp không có thì lấy lúc xử lý.
+    # Khác event_time khi producer phát lại theo giờ gốc (event_time năm 2024), nên độ trễ đầu-cuối tính theo cột này.
+    ingest = F.col("timestamp") if "timestamp" in df_value.columns else F.current_timestamp()
+    df_events = df_value.select(F.from_json(F.col("value").cast("string"), schema).alias("d"), ingest.alias("ingest_ts")) \
+        .select("d.*", "ingest_ts") \
         .withColumn("event_time_ts", F.to_timestamp("event_time", "yyyy-MM-dd HH:mm:ss")) \
         .withColumn("pickup_hour", F.hour(F.to_timestamp("tpep_pickup_datetime", "yyyy-MM-dd HH:mm:ss"))) \
         .withColumn("speed_kmh", F.round((F.col("trip_distance") * F.lit(1.60934))
@@ -386,6 +390,7 @@ def build_alert_stream(spark, df_value, iqr_path: str, watermark_minutes: int, w
         F.round(F.avg("fare_amount"), 2).alias("avg_fare_usd"),
         F.sum(F.when(F.col("is_simulated_late"), 1).otherwise(0)).cast("int").alias("late_rescued_count"),
         F.max("event_time_ts").alias("last_event_ts"),
+        F.max("ingest_ts").alias("last_ingest_ts"),
     )
 
     return df_windowed.join(
@@ -406,6 +411,7 @@ def build_alert_stream(spark, df_value, iqr_path: str, watermark_minutes: int, w
         F.coalesce("tukey_lower_bound_kmh", F.lit(8.0)).alias("tukey_lower_bound_kmh"),
         "avg_fare_usd", "late_rescued_count",
         F.date_format("last_event_ts", "yyyy-MM-dd HH:mm:ss").alias("last_event_time"),
+        F.date_format("last_ingest_ts", "yyyy-MM-dd HH:mm:ss").alias("last_ingest_time"),
     )
 
 
@@ -492,7 +498,8 @@ def run_cluster_streaming_pipeline(
     save_dir: str = None,
     alert_topic: str = DEFAULT_ALERT_TOPIC,
     max_offsets_per_trigger: int = 20000,
-    telemetry_file: str = "p04_streaming_telemetry.json",
+    telemetry_file: str = "p04_streaming_cluster_telemetry.json",
+    starting_offsets: str = "earliest",
 ) -> None:
     """
     PySpark Structured Streaming: Kafka -> watermark + cửa sổ trượt -> broadcast join 6.312 ngưỡng
@@ -500,10 +507,10 @@ def run_cluster_streaming_pipeline(
     -> Kafka topic `traffic-congestion-alerts` (mỗi cửa sổ đã đánh giá một thông điệp, key = location_id).
        Backend FastAPI đọc topic này bằng consumer group riêng và đẩy xuống trình duyệt qua SSE.
 
-    Ghi lại hai loại số đo vào reports/p04_streaming_telemetry.json:
+    Ghi lại hai loại số đo vào reports/p04_streaming_cluster_telemetry.json (tách khỏi tệp của chế độ replay):
       - query_progress: từ StreamingQueryListener (số dòng vào, dòng/giây xử lý, thời gian trigger, số dòng state)
       - micro_batches: thời gian xử lý sink và độ trễ dữ liệu = thời điểm ghi xong - event time mới nhất của cửa sổ
-        (với producer thật, event_time = lúc phát, nên đây là độ trễ đầu-cuối producer -> cảnh báo).
+        (tính từ dấu thời gian Kafka của sự kiện mới nhất, nên đúng cả khi event_time là giờ gốc của dữ liệu).
     """
     if not HAS_PYSPARK:
         raise RuntimeError("PySpark chưa được cài đặt trong môi trường hiện tại.")
@@ -525,7 +532,7 @@ def run_cluster_streaming_pipeline(
         df_value = spark.readStream.format("kafka") \
             .option("kafka.bootstrap.servers", bootstrap_servers) \
             .option("subscribe", topic) \
-            .option("startingOffsets", "earliest") \
+            .option("startingOffsets", starting_offsets) \
             .option("failOnDataLoss", "false") \
             .option("maxOffsetsPerTrigger", max_offsets_per_trigger) \
             .load()
@@ -612,7 +619,8 @@ def run_cluster_streaming_pipeline(
 
         # toPandas trả thời gian không kèm múi giờ, theo session timezone; so với "bây giờ" cùng múi giờ đó
         done = datetime.now(ZoneInfo(SESSION_TZ)).replace(tzinfo=None)
-        lag = (done - pd.to_datetime(pdf["last_event_time"])).dt.total_seconds()
+        # Độ trễ đầu-cuối: từ lúc sự kiện mới nhất của cửa sổ vào Kafka tới lúc ghi xong cảnh báo
+        lag = (done - pd.to_datetime(pdf["last_ingest_time"])).dt.total_seconds()
         telemetry["micro_batches"].append({
             "batch_id": int(batch_id),
             "finished_at": done.isoformat(timespec="seconds"),
@@ -658,8 +666,10 @@ def main():
     parser.add_argument("--save-dir", default=None, help="Lưu kết quả từng micro-batch ra Parquet để đối chiếu")
     parser.add_argument("--max-offsets-per-trigger", type=int, default=20000,
                         help="Số thông điệp Kafka tối đa mỗi micro-batch; trần thông lượng = giá trị này / --trigger-seconds")
-    parser.add_argument("--telemetry-file", default="p04_streaming_telemetry.json",
+    parser.add_argument("--telemetry-file", default="p04_streaming_cluster_telemetry.json",
                         help="Tên tệp số đo trong reports/ (đặt tên riêng cho từng lần đo tải)")
+    parser.add_argument("--starting-offsets", choices=["earliest", "latest"], default="earliest",
+                        help="Chỉ áp dụng khi checkpoint mới: latest = bỏ qua sự kiện cũ trong topic (dùng cho kịch bản phát lại theo giờ gốc)")
     parser.add_argument("--alert-topic", default=DEFAULT_ALERT_TOPIC,
                         help="Topic Kafka nhận cảnh báo cho backend SSE (chuỗi rỗng để tắt)")
     args = parser.parse_args()
@@ -689,6 +699,7 @@ def main():
             alert_topic=args.alert_topic,
             max_offsets_per_trigger=args.max_offsets_per_trigger,
             telemetry_file=args.telemetry_file,
+            starting_offsets=args.starting_offsets,
         )
         return
 

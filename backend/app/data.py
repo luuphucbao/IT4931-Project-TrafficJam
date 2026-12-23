@@ -398,7 +398,8 @@ REPORT_FILES = [
     ("p04_watermark_late_data_stats.json", "Watermark"),
     ("p04_geohash_crash_clusters.parquet", "Lớp tai nạn"),
     ("p04_lambda_serving_benchmark.json", "Độ trễ phục vụ"),
-    ("p04_streaming_telemetry.json", "Đo thông lượng luồng"),
+    ("p04_streaming_cluster_telemetry.json", "Đo thông lượng luồng trên cụm"),
+    ("p04_streaming_telemetry.json", "Đo thông lượng luồng (replay)"),
     ("p03_congestion_iqr_matrix.parquet", "Ngưỡng IQR"),
     ("p03_hourly_borough_profile.parquet", "Hồ sơ 24 giờ"),
     ("p03_timeseries_moving_average.parquet", "Xu hướng 366 ngày"),
@@ -416,8 +417,12 @@ def report_files() -> List[Dict[str, Any]]:
     return rows
 
 
+CLUSTER_TELEMETRY = "p04_streaming_cluster_telemetry.json"
+
+
 def streaming_telemetry() -> Dict[str, Any]:
-    return report_json("p04_streaming_telemetry.json")
+    # Ưu tiên số đo của job trên cụm; chưa chạy cụm thì dùng số đo của chế độ replay
+    return report_json(CLUSTER_TELEMETRY) or report_json("p04_streaming_telemetry.json")
 
 
 def stream_progress(n: int = 30) -> Dict[str, Any]:
@@ -425,8 +430,8 @@ def stream_progress(n: int = 30) -> Dict[str, Any]:
 
     Job ghi tệp này sau mỗi micro-batch, nên tuổi của tệp cho biết job còn chạy hay không.
     """
-    path = REPORTS_DIR / "p04_streaming_telemetry.json"
-    tel = streaming_telemetry()
+    path = REPORTS_DIR / CLUSTER_TELEMETRY
+    tel = report_json(CLUSTER_TELEMETRY)
     if not tel or not path.exists():
         return {"available": False, "batches": []}
     sink = {b.get("batch_id"): b for b in tel.get("micro_batches", [])}

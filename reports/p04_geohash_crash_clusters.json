@@ -830,16 +830,6 @@
     "risk_tier":"HIGH_RISK"
   },
   {
-    "grid_lat":40.68,
-    "grid_lon":-73.93,
-    "borough":"BROOKLYN",
-    "total_crashes":4854,
-    "total_injured":1966.0,
-    "total_killed":5.0,
-    "avg_injured_per_crash":0.405,
-    "risk_tier":"HIGH_RISK"
-  },
-  {
     "grid_lat":40.67,
     "grid_lon":-73.9,
     "borough":"BROOKLYN",
@@ -847,6 +837,16 @@
     "total_injured":2060.0,
     "total_killed":6.0,
     "avg_injured_per_crash":0.424,
+    "risk_tier":"HIGH_RISK"
+  },
+  {
+    "grid_lat":40.68,
+    "grid_lon":-73.93,
+    "borough":"BROOKLYN",
+    "total_crashes":4854,
+    "total_injured":1966.0,
+    "total_killed":5.0,
+    "avg_injured_per_crash":0.405,
     "risk_tier":"HIGH_RISK"
   },
   {
@@ -2250,16 +2250,6 @@
     "risk_tier":"MEDIUM_RISK"
   },
   {
-    "grid_lat":40.76,
-    "grid_lon":-73.93,
-    "borough":"QUEENS",
-    "total_crashes":3068,
-    "total_injured":1103.0,
-    "total_killed":5.0,
-    "avg_injured_per_crash":0.36,
-    "risk_tier":"HIGH_RISK"
-  },
-  {
     "grid_lat":40.71,
     "grid_lon":-73.9,
     "borough":"QUEENS",
@@ -2267,6 +2257,16 @@
     "total_injured":764.0,
     "total_killed":5.0,
     "avg_injured_per_crash":0.249,
+    "risk_tier":"HIGH_RISK"
+  },
+  {
+    "grid_lat":40.76,
+    "grid_lon":-73.93,
+    "borough":"QUEENS",
+    "total_crashes":3068,
+    "total_injured":1103.0,
+    "total_killed":5.0,
+    "avg_injured_per_crash":0.36,
     "risk_tier":"HIGH_RISK"
   },
   {
@@ -2630,16 +2630,6 @@
     "risk_tier":"MEDIUM_RISK"
   },
   {
-    "grid_lat":40.84,
-    "grid_lon":-73.93,
-    "borough":"BRONX",
-    "total_crashes":2683,
-    "total_injured":905.0,
-    "total_killed":3.0,
-    "avg_injured_per_crash":0.337,
-    "risk_tier":"MEDIUM_RISK"
-  },
-  {
     "grid_lat":40.76,
     "grid_lon":-73.94,
     "borough":"QUEENS",
@@ -2648,6 +2638,16 @@
     "total_killed":8.0,
     "avg_injured_per_crash":0.342,
     "risk_tier":"HIGH_RISK"
+  },
+  {
+    "grid_lat":40.84,
+    "grid_lon":-73.93,
+    "borough":"BRONX",
+    "total_crashes":2683,
+    "total_injured":905.0,
+    "total_killed":3.0,
+    "avg_injured_per_crash":0.337,
+    "risk_tier":"MEDIUM_RISK"
   },
   {
     "grid_lat":40.57,
@@ -2680,16 +2680,6 @@
     "risk_tier":"HIGH_RISK"
   },
   {
-    "grid_lat":40.87,
-    "grid_lon":-73.92,
-    "borough":"MANHATTAN",
-    "total_crashes":2647,
-    "total_injured":773.0,
-    "total_killed":4.0,
-    "avg_injured_per_crash":0.292,
-    "risk_tier":"MEDIUM_RISK"
-  },
-  {
     "grid_lat":40.84,
     "grid_lon":-73.84,
     "borough":"BRONX",
@@ -2697,6 +2687,16 @@
     "total_injured":842.0,
     "total_killed":3.0,
     "avg_injured_per_crash":0.318,
+    "risk_tier":"MEDIUM_RISK"
+  },
+  {
+    "grid_lat":40.87,
+    "grid_lon":-73.92,
+    "borough":"MANHATTAN",
+    "total_crashes":2647,
+    "total_injured":773.0,
+    "total_killed":4.0,
+    "avg_injured_per_crash":0.292,
     "risk_tier":"MEDIUM_RISK"
   },
   {
@@ -2780,16 +2780,6 @@
     "risk_tier":"HIGH_RISK"
   },
   {
-    "grid_lat":40.83,
-    "grid_lon":-73.84,
-    "borough":"BRONX",
-    "total_crashes":2598,
-    "total_injured":928.0,
-    "total_killed":4.0,
-    "avg_injured_per_crash":0.357,
-    "risk_tier":"MEDIUM_RISK"
-  },
-  {
     "grid_lat":40.64,
     "grid_lon":-73.92,
     "borough":"BROOKLYN",
@@ -2798,6 +2788,16 @@
     "total_killed":7.0,
     "avg_injured_per_crash":0.459,
     "risk_tier":"HIGH_RISK"
+  },
+  {
+    "grid_lat":40.83,
+    "grid_lon":-73.84,
+    "borough":"BRONX",
+    "total_crashes":2598,
+    "total_injured":928.0,
+    "total_killed":4.0,
+    "avg_injured_per_crash":0.357,
+    "risk_tier":"MEDIUM_RISK"
   },
   {
     "grid_lat":40.62,
@@ -2920,16 +2920,6 @@
     "risk_tier":"MEDIUM_RISK"
   },
   {
-    "grid_lat":40.61,
-    "grid_lon":-73.99,
-    "borough":"BROOKLYN",
-    "total_crashes":2461,
-    "total_injured":842.0,
-    "total_killed":6.0,
-    "avg_injured_per_crash":0.342,
-    "risk_tier":"HIGH_RISK"
-  },
-  {
     "grid_lat":40.68,
     "grid_lon":-73.83,
     "borough":"QUEENS",
@@ -2938,6 +2928,16 @@
     "total_killed":4.0,
     "avg_injured_per_crash":0.371,
     "risk_tier":"MEDIUM_RISK"
+  },
+  {
+    "grid_lat":40.61,
+    "grid_lon":-73.99,
+    "borough":"BROOKLYN",
+    "total_crashes":2461,
+    "total_injured":842.0,
+    "total_killed":6.0,
+    "avg_injured_per_crash":0.342,
+    "risk_tier":"HIGH_RISK"
   },
   {
     "grid_lat":40.77,
@@ -2960,16 +2960,6 @@
     "risk_tier":"HIGH_RISK"
   },
   {
-    "grid_lat":40.73,
-    "grid_lon":-73.85,
-    "borough":"QUEENS",
-    "total_crashes":2441,
-    "total_injured":652.0,
-    "total_killed":1.0,
-    "avg_injured_per_crash":0.267,
-    "risk_tier":"MEDIUM_RISK"
-  },
-  {
     "grid_lat":40.58,
     "grid_lon":-73.99,
     "borough":"BROOKLYN",
@@ -2977,6 +2967,16 @@
     "total_injured":706.0,
     "total_killed":3.0,
     "avg_injured_per_crash":0.289,
+    "risk_tier":"MEDIUM_RISK"
+  },
+  {
+    "grid_lat":40.73,
+    "grid_lon":-73.85,
+    "borough":"QUEENS",
+    "total_crashes":2441,
+    "total_injured":652.0,
+    "total_killed":1.0,
+    "avg_injured_per_crash":0.267,
     "risk_tier":"MEDIUM_RISK"
   },
   {
@@ -3370,16 +3370,6 @@
     "risk_tier":"MEDIUM_RISK"
   },
   {
-    "grid_lat":40.71,
-    "grid_lon":-73.75,
-    "borough":"QUEENS",
-    "total_crashes":2167,
-    "total_injured":881.0,
-    "total_killed":4.0,
-    "avg_injured_per_crash":0.407,
-    "risk_tier":"MEDIUM_RISK"
-  },
-  {
     "grid_lat":40.76,
     "grid_lon":-73.79,
     "borough":"QUEENS",
@@ -3387,6 +3377,16 @@
     "total_injured":485.0,
     "total_killed":3.0,
     "avg_injured_per_crash":0.224,
+    "risk_tier":"MEDIUM_RISK"
+  },
+  {
+    "grid_lat":40.71,
+    "grid_lon":-73.75,
+    "borough":"QUEENS",
+    "total_crashes":2167,
+    "total_injured":881.0,
+    "total_killed":4.0,
+    "avg_injured_per_crash":0.407,
     "risk_tier":"MEDIUM_RISK"
   },
   {
@@ -3570,16 +3570,6 @@
     "risk_tier":"MEDIUM_RISK"
   },
   {
-    "grid_lat":40.8,
-    "grid_lon":-73.92,
-    "borough":"BRONX",
-    "total_crashes":2024,
-    "total_injured":627.0,
-    "total_killed":5.0,
-    "avg_injured_per_crash":0.31,
-    "risk_tier":"HIGH_RISK"
-  },
-  {
     "grid_lat":40.58,
     "grid_lon":-73.95,
     "borough":"BROOKLYN",
@@ -3587,6 +3577,16 @@
     "total_injured":717.0,
     "total_killed":5.0,
     "avg_injured_per_crash":0.354,
+    "risk_tier":"HIGH_RISK"
+  },
+  {
+    "grid_lat":40.8,
+    "grid_lon":-73.92,
+    "borough":"BRONX",
+    "total_crashes":2024,
+    "total_injured":627.0,
+    "total_killed":5.0,
+    "avg_injured_per_crash":0.31,
     "risk_tier":"HIGH_RISK"
   },
   {
@@ -3860,13 +3860,13 @@
     "risk_tier":"HIGH_RISK"
   },
   {
-    "grid_lat":40.66,
-    "grid_lon":-73.99,
-    "borough":"BROOKLYN",
+    "grid_lat":40.87,
+    "grid_lon":-73.84,
+    "borough":"BRONX",
     "total_crashes":1892,
-    "total_injured":699.0,
-    "total_killed":1.0,
-    "avg_injured_per_crash":0.369,
+    "total_injured":875.0,
+    "total_killed":2.0,
+    "avg_injured_per_crash":0.462,
     "risk_tier":"MEDIUM_RISK"
   },
   {
@@ -3880,13 +3880,13 @@
     "risk_tier":"MEDIUM_RISK"
   },
   {
-    "grid_lat":40.87,
-    "grid_lon":-73.84,
-    "borough":"BRONX",
+    "grid_lat":40.66,
+    "grid_lon":-73.99,
+    "borough":"BROOKLYN",
     "total_crashes":1892,
-    "total_injured":875.0,
-    "total_killed":2.0,
-    "avg_injured_per_crash":0.462,
+    "total_injured":699.0,
+    "total_killed":1.0,
+    "avg_injured_per_crash":0.369,
     "risk_tier":"MEDIUM_RISK"
   },
   {
@@ -4010,16 +4010,6 @@
     "risk_tier":"MEDIUM_RISK"
   },
   {
-    "grid_lat":40.62,
-    "grid_lon":-74.08,
-    "borough":"STATEN ISLAND",
-    "total_crashes":1797,
-    "total_injured":577.0,
-    "total_killed":3.0,
-    "avg_injured_per_crash":0.321,
-    "risk_tier":"MEDIUM_RISK"
-  },
-  {
     "grid_lat":40.68,
     "grid_lon":-73.86,
     "borough":"QUEENS",
@@ -4027,6 +4017,16 @@
     "total_injured":688.0,
     "total_killed":0.0,
     "avg_injured_per_crash":0.383,
+    "risk_tier":"MEDIUM_RISK"
+  },
+  {
+    "grid_lat":40.62,
+    "grid_lon":-74.08,
+    "borough":"STATEN ISLAND",
+    "total_crashes":1797,
+    "total_injured":577.0,
+    "total_killed":3.0,
+    "avg_injured_per_crash":0.321,
     "risk_tier":"MEDIUM_RISK"
   },
   {
@@ -4160,16 +4160,6 @@
     "risk_tier":"MEDIUM_RISK"
   },
   {
-    "grid_lat":40.61,
-    "grid_lon":-74.13,
-    "borough":"STATEN ISLAND",
-    "total_crashes":1692,
-    "total_injured":467.0,
-    "total_killed":4.0,
-    "avg_injured_per_crash":0.276,
-    "risk_tier":"MEDIUM_RISK"
-  },
-  {
     "grid_lat":40.72,
     "grid_lon":-73.9,
     "borough":"QUEENS",
@@ -4181,12 +4171,12 @@
   },
   {
     "grid_lat":40.61,
-    "grid_lon":-74.16,
+    "grid_lon":-74.13,
     "borough":"STATEN ISLAND",
-    "total_crashes":1679,
-    "total_injured":473.0,
-    "total_killed":3.0,
-    "avg_injured_per_crash":0.282,
+    "total_crashes":1692,
+    "total_injured":467.0,
+    "total_killed":4.0,
+    "avg_injured_per_crash":0.276,
     "risk_tier":"MEDIUM_RISK"
   },
   {
@@ -4197,6 +4187,16 @@
     "total_injured":638.0,
     "total_killed":4.0,
     "avg_injured_per_crash":0.38,
+    "risk_tier":"MEDIUM_RISK"
+  },
+  {
+    "grid_lat":40.61,
+    "grid_lon":-74.16,
+    "borough":"STATEN ISLAND",
+    "total_crashes":1679,
+    "total_injured":473.0,
+    "total_killed":3.0,
+    "avg_injured_per_crash":0.282,
     "risk_tier":"MEDIUM_RISK"
   },
   {
@@ -4240,16 +4240,6 @@
     "risk_tier":"MEDIUM_RISK"
   },
   {
-    "grid_lat":40.68,
-    "grid_lon":-73.79,
-    "borough":"QUEENS",
-    "total_crashes":1628,
-    "total_injured":637.0,
-    "total_killed":3.0,
-    "avg_injured_per_crash":0.391,
-    "risk_tier":"MEDIUM_RISK"
-  },
-  {
     "grid_lat":40.66,
     "grid_lon":-73.98,
     "borough":"BROOKLYN",
@@ -4257,6 +4247,16 @@
     "total_injured":462.0,
     "total_killed":1.0,
     "avg_injured_per_crash":0.284,
+    "risk_tier":"MEDIUM_RISK"
+  },
+  {
+    "grid_lat":40.68,
+    "grid_lon":-73.79,
+    "borough":"QUEENS",
+    "total_crashes":1628,
+    "total_injured":637.0,
+    "total_killed":3.0,
+    "avg_injured_per_crash":0.391,
     "risk_tier":"MEDIUM_RISK"
   },
   {
@@ -4390,16 +4390,6 @@
     "risk_tier":"MEDIUM_RISK"
   },
   {
-    "grid_lat":40.59,
-    "grid_lon":-74.09,
-    "borough":"STATEN ISLAND",
-    "total_crashes":1557,
-    "total_injured":553.0,
-    "total_killed":3.0,
-    "avg_injured_per_crash":0.355,
-    "risk_tier":"MEDIUM_RISK"
-  },
-  {
     "grid_lat":40.61,
     "grid_lon":-74.15,
     "borough":"STATEN ISLAND",
@@ -4407,6 +4397,16 @@
     "total_injured":534.0,
     "total_killed":2.0,
     "avg_injured_per_crash":0.343,
+    "risk_tier":"MEDIUM_RISK"
+  },
+  {
+    "grid_lat":40.59,
+    "grid_lon":-74.09,
+    "borough":"STATEN ISLAND",
+    "total_crashes":1557,
+    "total_injured":553.0,
+    "total_killed":3.0,
+    "avg_injured_per_crash":0.355,
     "risk_tier":"MEDIUM_RISK"
   },
   {
@@ -4710,16 +4710,6 @@
     "risk_tier":"MEDIUM_RISK"
   },
   {
-    "grid_lat":40.64,
-    "grid_lon":-73.89,
-    "borough":"BROOKLYN",
-    "total_crashes":1401,
-    "total_injured":644.0,
-    "total_killed":4.0,
-    "avg_injured_per_crash":0.46,
-    "risk_tier":"MEDIUM_RISK"
-  },
-  {
     "grid_lat":40.85,
     "grid_lon":-73.84,
     "borough":"BRONX",
@@ -4730,13 +4720,13 @@
     "risk_tier":"MEDIUM_RISK"
   },
   {
-    "grid_lat":40.89,
-    "grid_lon":-73.9,
-    "borough":"BRONX",
-    "total_crashes":1397,
-    "total_injured":431.0,
-    "total_killed":3.0,
-    "avg_injured_per_crash":0.309,
+    "grid_lat":40.64,
+    "grid_lon":-73.89,
+    "borough":"BROOKLYN",
+    "total_crashes":1401,
+    "total_injured":644.0,
+    "total_killed":4.0,
+    "avg_injured_per_crash":0.46,
     "risk_tier":"MEDIUM_RISK"
   },
   {
@@ -4747,6 +4737,16 @@
     "total_injured":479.0,
     "total_killed":1.0,
     "avg_injured_per_crash":0.343,
+    "risk_tier":"MEDIUM_RISK"
+  },
+  {
+    "grid_lat":40.89,
+    "grid_lon":-73.9,
+    "borough":"BRONX",
+    "total_crashes":1397,
+    "total_injured":431.0,
+    "total_killed":3.0,
+    "avg_injured_per_crash":0.309,
     "risk_tier":"MEDIUM_RISK"
   },
   {
@@ -4800,16 +4800,6 @@
     "risk_tier":"MEDIUM_RISK"
   },
   {
-    "grid_lat":40.72,
-    "grid_lon":-73.78,
-    "borough":"QUEENS",
-    "total_crashes":1361,
-    "total_injured":549.0,
-    "total_killed":6.0,
-    "avg_injured_per_crash":0.403,
-    "risk_tier":"HIGH_RISK"
-  },
-  {
     "grid_lat":40.71,
     "grid_lon":-73.87,
     "borough":"QUEENS",
@@ -4818,6 +4808,16 @@
     "total_killed":3.0,
     "avg_injured_per_crash":0.262,
     "risk_tier":"MEDIUM_RISK"
+  },
+  {
+    "grid_lat":40.72,
+    "grid_lon":-73.78,
+    "borough":"QUEENS",
+    "total_crashes":1361,
+    "total_injured":549.0,
+    "total_killed":6.0,
+    "avg_injured_per_crash":0.403,
+    "risk_tier":"HIGH_RISK"
   },
   {
     "grid_lat":40.75,

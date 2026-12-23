@@ -2,10 +2,10 @@
 
 **Dự án:** Hệ thống Phân tích & Cảnh báo Ùn tắc Giao thông Đô thị New York (IT4931)  
 **Phân hệ:** Trụ cột 2 — Lưu trữ NoSQL MongoDB, Elasticsearch Serving Layer & PySpark Batch ETL Pipeline  
-**Kỹ sư phụ trách:** Nguyễn Hùng Anh (MSSV: `202416113` — Thành viên kỹ thuật)  
+**Kỹ sư phụ trách:** Bùi Anh Minh (MSSV: `202400059` — Thành viên kỹ thuật)  
 **Bên tiếp nhận:**  
-- **Trụ cột 3:** Đặng Trung Hiếu (MSSV: `202416201`) — Phân tích Thống kê, Mô hình Tương quan & Phát hiện Bất thường  
-- **Trụ cột 4:** Bùi Anh Minh (MSSV: `202400059`) — Luồng Xử lý Dữ liệu Thời gian thực & Dashboard Phục vụ  
+- **Trụ cột 3:** Nguyễn Hùng Anh (MSSV: `202416113`) — Phân tích Thống kê, Mô hình Tương quan & Phát hiện Bất thường  
+- **Trụ cột 4:** Đặng Trung Hiếu (MSSV: `202416201`) — Luồng Xử lý Dữ liệu Thời gian thực & Dashboard Phục vụ  
 
 ---
 
@@ -22,7 +22,7 @@ Trụ cột 2 chịu trách nhiệm:
 
 ---
 
-## 2. ĐẶC TẢ DỮ LIỆU BÀN GIAO CHO TRỤ CỘT 3 (ĐẶNG TRUNG HIẾU)
+## 2. ĐẶC TẢ DỮ LIỆU BÀN GIAO CHO TRỤ CỘT 3 (NGUYỄN HÙNG ANH)
 
 ### 2.1. Tập dữ liệu Yellow Taxi đã làm sạch (Cleaned Taxi Dataset)
 - **Đường dẫn lưu trữ:**
@@ -68,7 +68,7 @@ Trụ cột 2 chịu trách nhiệm:
 
 ---
 
-## 3. ĐẶC TẢ DỮ LIỆU & SCHEMA BÀN GIAO CHO TRỤ CỘT 4 (BÙI ANH MINH)
+## 3. ĐẶC TẢ DỮ LIỆU & SCHEMA BÀN GIAO CHO TRỤ CỘT 4 (ĐẶNG TRUNG HIẾU)
 
 ### 3.1. Danh mục 263 Tọa độ tâm hình học (`Centroids`) & Khung bao (`BBox`)
 - **Đường dẫn lưu trữ:** `reports/p02_taxi_zone_centroids.json` và `reports/p02_taxi_zone_centroids.csv`
@@ -124,4 +124,4 @@ Trụ cột 2 chịu trách nhiệm:
 
 ---
 *Ký xác nhận hoàn tất bàn giao kỹ thuật:*  
-**Nguyễn Hùng Anh (MSSV: 202416113)** — Kỹ sư Trụ cột 2
+**Bùi Anh Minh (MSSV: 202400059)** — Kỹ sư Trụ cột 2

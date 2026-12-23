@@ -7,7 +7,7 @@ NẠP DỮ LIỆU BÁN CẤU TRÚC VÀO NOSQL MONGODB & TRÍCH XUẤT TÂM ĐA G
 Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
 Đề tài: Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi
         & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực
-Trụ cột 2: NoSQL MongoDB, Elasticsearch & Spark Batch ETL (Nguyễn Hùng Anh - MSSV: 202416113)
+Trụ cột 2: NoSQL MongoDB, Elasticsearch & Spark Batch ETL (Bùi Anh Minh - MSSV: 202400059)
 ==============================================================================
 Chức năng chính:
   1. Trích xuất chính xác 263 tâm hình học đa giác (Centroid: lat, lon) và Bounding Box

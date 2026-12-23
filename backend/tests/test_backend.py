@@ -106,7 +106,9 @@ class DataTest(unittest.TestCase):
     def test_zone_geojson_has_263_zones(self):
         gj = data.zone_geojson()
         self.assertEqual(gj["type"], "FeatureCollection")
-        self.assertEqual(len(gj["features"]), 263)
+        ids = [f["properties"]["location_id"] for f in gj["features"]]
+        self.assertEqual(len(ids), 263)
+        self.assertEqual(set(ids), set(range(1, 264)))
 
     def test_overview_kpis(self):
         ov = data.overview()
@@ -128,6 +130,115 @@ class DataTest(unittest.TestCase):
     def test_daily_trend_flags_anomalies(self):
         d = data.daily_trend()
         self.assertGreaterEqual(len(d["days"]), 360)
+
+
+class PostgresServingTest(unittest.TestCase):
+    """Kiểm chứng đọc PostgreSQL khi sẵn sàng và tự fallback về reports/ khi ngắt kết nối."""
+
+    def setUp(self):
+        data._reset_pg_state()
+
+    def tearDown(self):
+        data._reset_pg_state()
+
+    def test_file_mode_bypasses_postgres(self):
+        from unittest import mock
+        with mock.patch.object(data.config, "DATA_SOURCE", "file"), \
+             mock.patch.object(data.psycopg2, "connect") as mock_conn:
+            res = data.pg_query_df("SELECT 1")
+            self.assertIsNone(res)
+            mock_conn.assert_not_called()
+            self.assertEqual(data.batch_source()["source"], "file")
+
+    def test_fallback_and_circuit_breaker_when_pg_down(self):
+        from unittest import mock
+        with mock.patch.object(data.config, "DATA_SOURCE", "auto"), \
+             mock.patch.object(data.psycopg2, "connect", side_effect=OSError("down")) as mock_conn:
+            # Lần đầu thử PG thất bại -> fallback reports/
+            rows = data.thresholds(161)
+            self.assertEqual(len(rows), 24)
+            self.assertEqual(mock_conn.call_count, 1)
+            self.assertEqual(data.batch_source()["source"], "file")
+            # Lần thứ hai bị circuit breaker chặn, không gọi connect lại ngay
+            self.assertGreater(len(data.sri_heatmap()), 0)
+            self.assertEqual(mock_conn.call_count, 1)
+
+    def test_reads_from_postgres_when_available(self):
+        from unittest import mock
+        import pandas as pd
+        fake_od = pd.DataFrame([{
+            "pu_location_id": 161, "pu_zone": "Midtown Center", "pu_borough": "Manhattan",
+            "do_location_id": 162, "do_zone": "Midtown East", "trip_count": 99999,
+            "avg_speed_kmh": 14.5, "avg_duration_min": 8.2,
+        }])
+        with mock.patch.object(data, "pg_query_df", return_value=fake_od) as mock_q:
+            out = data.od_top("Manhattan", 5)
+            mock_q.assert_called_once()
+            self.assertEqual(out[0]["trip_count"], 99999)
+            self.assertEqual(out[0]["pu_zone"], "Midtown Center")
+
+
+class ElasticsearchServingTest(unittest.TestCase):
+    """Kiểm chứng đọc lưới tai nạn từ ES live (cache TTL ngắn + ngắt mạch) và fallback reports/."""
+
+    def setUp(self):
+        data._reset_es_state()
+
+    def tearDown(self):
+        data._reset_es_state()
+
+    def test_file_mode_bypasses_es(self):
+        from unittest import mock
+        with mock.patch.object(data.config, "MAP_DATA_SOURCE", "file"), \
+             mock.patch.object(data.requests, "get") as mock_get:
+            rows = data.crash_grid()
+            mock_get.assert_not_called()
+            self.assertEqual(len(rows), 974)
+            self.assertEqual(data.map_source()["source"], "file")
+
+    def test_es_live_with_ttl_cache(self):
+        from unittest import mock
+        fake_cnt = mock.MagicMock(status_code=200)
+        fake_cnt.json.return_value = {"count": 1915979}
+        fake_search = mock.MagicMock(status_code=200)
+        fake_search.json.return_value = {
+            "took": 120,
+            "aggregations": {
+                "grid": {
+                    "buckets": [
+                        {
+                            "key": "dr5ru7",
+                            "doc_count": 5000,
+                            "top_borough": {"buckets": [{"key": "MANHATTAN", "doc_count": 5000}]},
+                            "total_injured": {"value": 1200},
+                            "total_killed": {"value": 3},
+                        }
+                    ]
+                }
+            },
+        }
+        with mock.patch.object(data.config, "MAP_DATA_SOURCE", "auto"), \
+             mock.patch.object(data.requests, "get", return_value=fake_cnt) as m_get, \
+             mock.patch.object(data.requests, "post", return_value=fake_search) as m_post:
+            rows1 = data.crash_grid()
+            rows2 = data.crash_grid()  # hit TTL cache
+            self.assertEqual(m_get.call_count, 1)
+            self.assertEqual(m_post.call_count, 1)
+            self.assertEqual(rows1, rows2)
+            self.assertEqual(rows1[0]["total_crashes"], 5000)
+            self.assertEqual(rows1[0]["borough"], "MANHATTAN")
+            self.assertEqual(data.map_source()["source"], "elasticsearch")
+
+    def test_es_down_falls_back_with_circuit_breaker(self):
+        from unittest import mock
+        with mock.patch.object(data.config, "MAP_DATA_SOURCE", "auto"), \
+             mock.patch.object(data.requests, "get", side_effect=OSError("down")) as m_get:
+            rows1 = data.crash_grid()
+            rows2 = data.crash_grid()
+            self.assertEqual(m_get.call_count, 1)
+            self.assertEqual(len(rows1), 974)
+            self.assertEqual(len(rows2), 974)
+            self.assertEqual(data.map_source()["source"], "file")
 
 
 if __name__ == "__main__":

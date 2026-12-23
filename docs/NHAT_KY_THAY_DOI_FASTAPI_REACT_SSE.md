@@ -146,8 +146,8 @@ Tệp đã xóa: `src/04_streaming_dashboard/app.py`, `dashboard_tabs_1_2.py`, `
 - Bật Elasticsearch và đo lại khi có máy cấp được ≥ 9 GB RAM cho Docker.
 - Đối chiếu số cảnh báo của chế độ cụm với chế độ phát lại.
 - Đo giới hạn thông lượng thật (tăng `--max-offsets-per-trigger`, chạy producer trong cụm).
-- Bản phát lại sinh lại cho 178 cảnh báo ở 21 khu vực, tài liệu cũ ghi 175: cần kiểm tra lại.
-- Ngưỡng IQR đang chọn theo giờ đón khách gốc của bản ghi mẫu, không theo giờ hiện tại; ở chế độ trực tiếp, cửa sổ lúc 11h có thể bị so với ngưỡng của 1h sáng. Cần quyết định có đổi sang giờ của `event_time` không.
+- Chốt thiết kế 23/12/2026: **giữ đối chiếu ngưỡng IQR theo giờ đón khách gốc (`pickup_hour`, 23h–02h)** thay vì giờ `event_time`, để khớp đúng bối cảnh đêm giao thừa của `stream_sample_10k.json` ở cả chế độ trực tiếp lẫn phát lại (đã ghi chú rõ trên tab *Luồng thời gian thực* và chương 5).
+- Bản phát lại sinh lại ngày 23/12/2026 xác nhận tất định **175 cảnh báo ở 21 khu vực** (62 CRITICAL, 113 WARNING, 1.558 LOW_SAMPLE, 2.836 NORMAL).
 
 ---
 

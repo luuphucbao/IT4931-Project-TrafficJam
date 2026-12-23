@@ -1,7 +1,7 @@
 # Kịch bản demo dashboard (FastAPI + React + SSE)
 
 Thời lượng: khoảng 15 phút (4 người × 3 phút, mở đầu và kết luận 1,5 phút mỗi phần) cộng vấn đáp.
-Người cầm chuột: Minh. Dashboard: http://localhost:8000.
+Người cầm chuột: Hiếu. Dashboard: http://localhost:8000.
 
 Có hai chế độ, góc phải đầu trang cho biết đang ở chế độ nào:
 
@@ -152,9 +152,9 @@ Chế độ B chỉ cần dòng `uvicorn ...`.
 |---|---|---|
 | 00:00–01:30 | Bảo | Slide tiêu đề → Dashboard, chỉ vào đầu trang |
 | 01:30–04:30 | Bảo (Trụ cột 1) | Tab Hệ thống → NameNode UI |
-| 04:30–07:30 | Hùng Anh (Trụ cột 2) | Tab Hệ thống (quy mô) → Tab Bản đồ, lớp tai nạn |
-| 07:30–10:30 | Hiếu (Trụ cột 3) | Tab Ngưỡng và lịch sử |
-| 10:30–13:30 | Minh (Trụ cột 4) | Tab Luồng thời gian thực → Tab Bản đồ bám theo luồng → Spark UI |
+| 04:30–07:30 | Minh (Trụ cột 2) | Tab Hệ thống (quy mô) → Tab Bản đồ, lớp tai nạn |
+| 07:30–10:30 | Hùng Anh (Trụ cột 3) | Tab Ngưỡng và lịch sử |
+| 10:30–13:30 | Hiếu (Trụ cột 4) | Tab Luồng thời gian thực → Tab Bản đồ bám theo luồng → Spark UI |
 | 13:30–15:00 | Cả nhóm | Trở về đầu trang, kết luận |
 
 ### 00:00 — Mở đầu (Bảo)
@@ -178,7 +178,7 @@ Chỉ góc phải: "Đèn này cho biết cảnh báo đang đến trực tiếp
 **Ý chính:** block 128 MB và hệ số nhân bản 2 nên mất một DataNode vẫn đọc được; gộp theo tháng để tránh vấn đề
 nhiều tệp nhỏ; Kafka 3 partition, khóa theo khu vực đón khách để sự kiện của cùng khu vực giữ thứ tự.
 
-### 04:30 — Trụ cột 2: làm sạch và dữ liệu không gian (Hùng Anh)
+### 04:30 — Trụ cột 2: làm sạch và dữ liệu không gian (Minh)
 
 **Thao tác:**
 1. Ở tab **Hệ thống**, chỉ "Chuyến taxi sau làm sạch 39,04 triệu (giữ 94,82%)" và "456.990 vụ tai nạn được gán lại quận".
@@ -188,7 +188,7 @@ nhiều tệp nhỏ; Kafka 3 partition, khóa theo khu vực đón khách để 
 **Ý chính:** 5 bước lọc Spark ETL; spatial join GPS với 263 đa giác để khôi phục quận cho vụ tai nạn thiếu thông tin;
 gom 1,9 triệu điểm thành 974 ô Geohash nên trình duyệt chỉ nhận vài chục KB thay vì hàng trăm MB.
 
-### 07:30 — Trụ cột 3: ngưỡng IQR và phân tích lô (Hiếu)
+### 07:30 — Trụ cột 3: ngưỡng IQR và phân tích lô (Hùng Anh)
 
 **Thao tác:**
 1. Mở tab **Ngưỡng và lịch sử**. Chọn Manhattan, khu vực Garment District (hoặc Midtown Center), kéo khung giờ tới 18.
@@ -201,7 +201,7 @@ gom 1,9 triệu điểm thành 974 ô Geohash nên trình duyệt chỉ nhận v
 `percentile_approx` trong một lượt quét; ngưỡng minh bạch, giải thích được bằng một công thức. Mưa to có tác động
 nhưng tương quan theo giờ rất yếu, nên không phải yếu tố quyết định.
 
-### 10:30 — Trụ cột 4: luồng thời gian thực (Minh)
+### 10:30 — Trụ cột 4: luồng thời gian thực (Hiếu)
 
 **Thao tác:**
 1. Mở tab **Luồng thời gian thực**.

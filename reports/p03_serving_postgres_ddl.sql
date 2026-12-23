@@ -1,6 +1,6 @@
 -- ==============================================================================
 -- POSTGRESQL SERVING LAYER BATCH VIEWS DDL (PILLAR 3: SPARK BATCH ANALYTICS)
--- Author: Đặng Trung Hiếu (MSSV: 202416201)
+-- Author: Nguyễn Hùng Anh (MSSV: 202416113)
 -- ==============================================================================
 
 -- 1. Ma trận phân vị và ngưỡng ùn tắc IQR (6,312 dòng: 263 zones x 24 hours)
@@ -82,4 +82,17 @@ CREATE TABLE IF NOT EXISTS p03_weather_crash_correlation (
     persons_killed INT DEFAULT 0,
     weather_condition VARCHAR(50),
     PRIMARY KEY (date_str, hour_of_day, borough)
+);
+
+-- 5. Chuỗi thời gian vận tốc trung bình ngày và trung bình trượt 366 ngày
+CREATE TABLE IF NOT EXISTS p03_daily_timeseries (
+    date_str DATE PRIMARY KEY,
+    total_trips BIGINT NOT NULL,
+    daily_speed_kmh REAL NOT NULL,
+    morning_peak_speed_kmh REAL,
+    evening_peak_speed_kmh REAL,
+    ma_7_speed_kmh REAL,
+    ma_28_speed_kmh REAL,
+    ma_7_morning_speed_kmh REAL,
+    ma_7_evening_speed_kmh REAL
 );

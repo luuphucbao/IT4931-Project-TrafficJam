@@ -20,7 +20,20 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 
+from . import config
 from .config import RAW_DIR, REPORTS_DIR
+
+try:
+    import psycopg2
+except ImportError:
+    psycopg2 = None
+
+try:
+    import requests
+except ImportError:
+    requests = None
+
+_BASE32 = "0123456789bcdefghjkmnpqrstuvwxyz"
 
 # ---------------------------------------------------------------------------
 # Hằng số dùng chung với frontend (frontend lấy qua /api/meta, không tự định nghĩa lại)
@@ -56,6 +69,196 @@ def deviation_index(v) -> Optional[int]:
 # ---------------------------------------------------------------------------
 _cache: Dict[Tuple[str, str], Tuple[float, Any]] = {}
 _lock = threading.Lock()
+
+# ---------------------------------------------------------------------------
+# Truy vấn PostgreSQL Serving Layer có ngắt mạch (circuit breaker) + fallback reports/
+# ---------------------------------------------------------------------------
+_pg_lock = threading.Lock()
+_pg_retry_after: float = 0.0
+_batch_source: Dict[str, str] = {"source": "file", "detail": "Chưa thử kết nối PostgreSQL"}
+
+# ---------------------------------------------------------------------------
+# Truy vấn Elasticsearch live cho lớp tai nạn (cache TTL ngắn + ngắt mạch + fallback reports/)
+# ---------------------------------------------------------------------------
+_es_lock = threading.Lock()
+_es_retry_after: float = 0.0
+_es_crash_cache: Tuple[float, Optional[List[Dict[str, Any]]]] = (0.0, None)
+_map_source: Dict[str, str] = {"source": "file", "detail": "Chưa thử kết nối Elasticsearch"}
+
+
+def _reset_es_state() -> None:
+    """Đặt lại cache và trạng thái ngắt mạch Elasticsearch (chủ yếu dùng trong unit test)."""
+    global _es_retry_after, _es_crash_cache
+    with _es_lock:
+        _es_retry_after = 0.0
+        _es_crash_cache = (0.0, None)
+        _map_source.update({"source": "file", "detail": "Chưa thử kết nối Elasticsearch"})
+
+
+def map_source() -> Dict[str, str]:
+    with _es_lock:
+        return dict(_map_source)
+
+
+def _decode_geohash_center(gh: str) -> Tuple[float, float]:
+    lat_r = [-90.0, 90.0]
+    lon_r = [-180.0, 180.0]
+    even = True
+    for ch in gh:
+        val = _BASE32.find(ch)
+        if val < 0:
+            continue
+        for bit in (16, 8, 4, 2, 1):
+            if even:
+                mid = (lon_r[0] + lon_r[1]) / 2.0
+                if val & bit:
+                    lon_r[0] = mid
+                else:
+                    lon_r[1] = mid
+            else:
+                mid = (lat_r[0] + lat_r[1]) / 2.0
+                if val & bit:
+                    lat_r[0] = mid
+                else:
+                    lat_r[1] = mid
+            even = not even
+    return round((lat_r[0] + lat_r[1]) / 2.0, 5), round((lon_r[0] + lon_r[1]) / 2.0, 5)
+
+
+def _query_es_crash_grid() -> Optional[List[Dict[str, Any]]]:
+    """Đọc geohash_grid precision 6 từ Elasticsearch nypd_crashes kèm cache TTL ngắn và ngắt mạch."""
+    global _es_retry_after, _es_crash_cache
+    if config.MAP_DATA_SOURCE == "file":
+        with _es_lock:
+            _map_source.update({"source": "file", "detail": "MAP_DATA_SOURCE=file"})
+        return None
+    if requests is None:
+        with _es_lock:
+            _map_source.update({"source": "file", "detail": "Thiếu thư viện requests"})
+        return None
+    now = time.monotonic()
+    with _es_lock:
+        exp, cached = _es_crash_cache
+        if cached is not None and now < exp:
+            return cached
+        if now < _es_retry_after:
+            return None
+    try:
+        cnt_res = requests.get(f"{config.ES_HOST}/nypd_crashes/_count", timeout=1.5)
+        if cnt_res.status_code != 200 or cnt_res.json().get("count", 0) == 0:
+            raise RuntimeError("Index nypd_crashes trống hoặc chưa sẵn sàng")
+        payload = {
+            "size": 0,
+            "aggs": {
+                "grid": {
+                    "geohash_grid": {"field": "location", "precision": 6, "size": 10000},
+                    "aggs": {
+                        "top_borough": {"terms": {"field": "borough", "size": 1}},
+                        "total_injured": {"sum": {"field": "persons_injured"}},
+                        "total_killed": {"sum": {"field": "persons_killed"}},
+                    },
+                }
+            },
+        }
+        res = requests.post(f"{config.ES_HOST}/nypd_crashes/_search", json=payload, timeout=5.0)
+        if res.status_code != 200:
+            raise RuntimeError(f"ES trả mã HTTP {res.status_code}")
+        body = res.json()
+        took_ms = body.get("took")
+        buckets = body.get("aggregations", {}).get("grid", {}).get("buckets", [])
+        rows: List[Dict[str, Any]] = []
+        for b in buckets:
+            c = int(b["doc_count"])
+            if c < 10:
+                continue
+            lat, lon = _decode_geohash_center(b["key"])
+            b_terms = b.get("top_borough", {}).get("buckets", [])
+            rows.append({
+                "grid_lat": lat,
+                "grid_lon": lon,
+                "borough": b_terms[0]["key"] if b_terms else "UNKNOWN",
+                "total_crashes": c,
+                "total_injured": int(b.get("total_injured", {}).get("value", 0)),
+                "total_killed": int(b.get("total_killed", {}).get("value", 0)),
+            })
+        if not rows:
+            raise RuntimeError("Không có ô lưới tai nạn từ Elasticsearch")
+        rows.sort(key=lambda r: r["total_crashes"], reverse=True)
+        with _es_lock:
+            _es_retry_after = 0.0
+            _es_crash_cache = (time.monotonic() + config.ES_CACHE_TTL_SECONDS, rows)
+            _map_source.update({
+                "source": "elasticsearch",
+                "detail": f"{config.ES_HOST}/nypd_crashes ({len(rows)} ô, took={took_ms} ms, TTL={int(config.ES_CACHE_TTL_SECONDS)}s)",
+            })
+        return rows
+    except Exception as exc:
+        with _es_lock:
+            _es_retry_after = time.monotonic() + config.ES_RETRY_SECONDS
+            _map_source.update({"source": "file", "detail": f"Fallback reports/ ({type(exc).__name__})"})
+        return None
+
+
+def _reset_pg_state() -> None:
+    """Đặt lại trạng thái ngắt mạch PostgreSQL (chủ yếu dùng trong unit test)."""
+    global _pg_retry_after
+    with _pg_lock:
+        _pg_retry_after = 0.0
+        _batch_source.update({"source": "file", "detail": "Chưa thử kết nối PostgreSQL"})
+
+
+def batch_source() -> Dict[str, str]:
+    with _pg_lock:
+        return dict(_batch_source)
+
+
+def pg_query_df(sql: str, params: Optional[Tuple[Any, ...]] = None) -> Optional[pd.DataFrame]:
+    """Chạy câu lệnh SELECT trên PostgreSQL; trả về None để caller tự fallback về reports/."""
+    global _pg_retry_after
+    if config.DATA_SOURCE == "file":
+        with _pg_lock:
+            _batch_source.update({"source": "file", "detail": "DATA_SOURCE=file"})
+        return None
+    if psycopg2 is None:
+        with _pg_lock:
+            _batch_source.update({"source": "file", "detail": "Thiếu thư viện psycopg2"})
+        return None
+    now = time.monotonic()
+    with _pg_lock:
+        if now < _pg_retry_after:
+            return None
+    conn = None
+    try:
+        conn = psycopg2.connect(
+            host=config.PG_HOST,
+            port=config.PG_PORT,
+            dbname=config.PG_DB,
+            user=config.PG_USER,
+            password=config.PG_PASS,
+            connect_timeout=config.PG_CONNECT_TIMEOUT,
+        )
+        with conn.cursor() as cur:
+            cur.execute(sql, params)
+            cols = [d[0] for d in cur.description] if cur.description else []
+            rows = cur.fetchall()
+        with _pg_lock:
+            _pg_retry_after = 0.0
+            _batch_source.update({
+                "source": "postgres",
+                "detail": f"{config.PG_HOST}:{config.PG_PORT}/{config.PG_DB}",
+            })
+        return pd.DataFrame(rows, columns=cols)
+    except Exception as exc:
+        with _pg_lock:
+            _pg_retry_after = time.monotonic() + config.PG_RETRY_SECONDS
+            _batch_source.update({"source": "file", "detail": f"Fallback reports/ ({type(exc).__name__})"})
+        return None
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
 
 
 def _mtime(p: Path) -> float:
@@ -129,7 +332,9 @@ def _light_geojson(path: Path, tolerance_deg: float = 0.0002, digits: int = 5) -
     feats = []
     for f in raw.get("features", []):
         props = f.get("properties", {})
-        loc = props.get("location_id") or props.get("LocationID")
+        # taxi_zones.geojson có 263 objectid duy nhất (1..263), trong khi location_id bị trùng 56/103 và thiếu 57/104/105;
+        # ưu tiên objectid để khớp 1-1 với p02_taxi_zone_centroids.json và unified_zone_serving_view.
+        loc = props.get("objectid") or props.get("location_id") or props.get("LocationID")
         try:
             loc = int(loc)
         except (TypeError, ValueError):
@@ -224,6 +429,24 @@ def snapshot(window_start: Optional[str]) -> List[Dict[str, Any]]:
 
 
 def od_top(borough: Optional[str] = None, n: int = 10) -> List[Dict[str, Any]]:
+    cols = ["pu_location_id", "pu_zone", "pu_borough", "do_location_id", "do_zone", "trip_count",
+            "avg_speed_kmh", "avg_duration_min"]
+    if borough and borough in BOROUGHS:
+        pg_df = pg_query_df(
+            f"SELECT {', '.join(cols)} FROM p03_od_top_corridors "
+            "WHERE pu_location_id <> do_location_id AND pu_borough = %s "
+            "ORDER BY trip_count DESC LIMIT %s",
+            (borough, int(n)),
+        )
+    else:
+        pg_df = pg_query_df(
+            f"SELECT {', '.join(cols)} FROM p03_od_top_corridors "
+            "WHERE pu_location_id <> do_location_id "
+            "ORDER BY trip_count DESC LIMIT %s",
+            (int(n),),
+        )
+    if pg_df is not None and not pg_df.empty:
+        return records(pg_df)
     od = parquet("p03_od_corridor_matrix.parquet")
     if od.empty:
         return []
@@ -231,12 +454,13 @@ def od_top(borough: Optional[str] = None, n: int = 10) -> List[Dict[str, Any]]:
     if borough and borough in BOROUGHS:
         sub = sub[sub["pu_borough"] == borough]
     top = sub.nlargest(n, "trip_count")
-    cols = ["pu_location_id", "pu_zone", "pu_borough", "do_location_id", "do_zone", "trip_count",
-            "avg_speed_kmh", "avg_duration_min"]
     return records(top[[c for c in cols if c in top.columns]])
 
 
 def crash_grid() -> List[Dict[str, Any]]:
+    live = _query_es_crash_grid()
+    if live is not None:
+        return live
     c = parquet("p04_geohash_crash_clusters.parquet")
     cols = ["grid_lat", "grid_lon", "borough", "total_crashes", "total_injured", "total_killed"]
     return records(c[[x for x in cols if x in c.columns]]) if not c.empty else []
@@ -270,7 +494,8 @@ def overview() -> Dict[str, Any]:
     storage = p01.get("storage", {})
     execution = p01.get("execution", {})
     scale = {
-        "raw_records": 84_519_786,
+        "raw_records": 43_350_066,
+        "raw_records_with_csv_benchmark": 84_519_786,
         "cleaned_trips": 39_040_000,
         "csv_total_mb": storage.get("csv_total_mb"),
         "parquet_total_mb": storage.get("parquet_total_mb"),
@@ -292,39 +517,52 @@ def iqr_matrix() -> pd.DataFrame:
 
 
 def threshold_zones() -> Dict[str, List[Dict[str, Any]]]:
-    iqr = iqr_matrix()
-    if iqr.empty:
-        return {}
-    z = iqr[["borough", "location_id", "zone_name"]].drop_duplicates().sort_values(["borough", "zone_name"])
+    z = pg_query_df(
+        "SELECT DISTINCT borough, location_id, zone_name "
+        "FROM p03_congestion_iqr_matrix ORDER BY borough, zone_name"
+    )
+    if z is None or z.empty:
+        iqr = iqr_matrix()
+        if iqr.empty:
+            return {}
+        z = iqr[["borough", "location_id", "zone_name"]].drop_duplicates().sort_values(["borough", "zone_name"])
     return {b: records(g[["location_id", "zone_name"]]) for b, g in z.groupby("borough")}
 
 
 def thresholds(location_id: int) -> List[Dict[str, Any]]:
+    cols = ["hour_of_day", "p10_speed_kmh", "q1_speed_kmh", "median_speed_kmh", "q3_speed_kmh", "p90_speed_kmh",
+            "congestion_threshold_kmh", "tukey_lower_bound_kmh", "sample_count", "is_imputed"]
+    z = pg_query_df(
+        f"SELECT {', '.join(cols)} FROM p03_congestion_iqr_matrix "
+        "WHERE location_id = %s ORDER BY hour_of_day",
+        (int(location_id),),
+    )
+    if z is not None and not z.empty:
+        return records(z)
     iqr = iqr_matrix()
     if iqr.empty:
         return []
     z = iqr[iqr["location_id"] == location_id].sort_values("hour_of_day")
-    cols = ["hour_of_day", "p10_speed_kmh", "q1_speed_kmh", "median_speed_kmh", "q3_speed_kmh", "p90_speed_kmh",
-            "congestion_threshold_kmh", "tukey_lower_bound_kmh", "sample_count", "is_imputed"]
     return records(z[[c for c in cols if c in z.columns]])
 
 
 def sri_heatmap() -> List[Dict[str, Any]]:
+    cols = ["borough", "hour_of_day", "mean_speed_kmh", "speed_reduction_index_pct", "total_trips"]
+    h = pg_query_df(
+        f"SELECT {', '.join(cols)} FROM p03_hourly_borough_stats "
+        "WHERE borough = ANY(%s) ORDER BY borough, hour_of_day",
+        (BOROUGHS,),
+    )
+    if h is not None and not h.empty:
+        return records(h)
     h = parquet("p03_hourly_borough_profile.parquet")
     if h.empty or "speed_reduction_index_pct" not in h.columns:
         return []
     h = h[h["borough"].isin(BOROUGHS)]
-    return records(h[["borough", "hour_of_day", "mean_speed_kmh", "speed_reduction_index_pct", "total_trips"]])
+    return records(h[cols])
 
 
-def daily_trend() -> Dict[str, Any]:
-    """
-    Tách xu hướng (trung vị trượt 15 ngày) và mùa vụ tuần (độ lệch trung vị theo thứ), đánh dấu ngày có
-    phần dư vượt 3 lần độ lệch chuẩn ước lượng bền (1,4826·MAD).
-    """
-    ts = parquet("p03_timeseries_moving_average.parquet")
-    if ts.empty or "daily_speed_kmh" not in ts.columns:
-        return {"days": [], "weekdays": []}
+def _compute_daily_trend(ts: pd.DataFrame) -> Dict[str, Any]:
     d = ts.copy()
     d["date"] = pd.to_datetime(d["date_str"])
     d = d.sort_values("date")
@@ -344,6 +582,22 @@ def daily_trend() -> Dict[str, Any]:
                        expected=days["expected"].round(3), z=days["z"].round(2))
     return {"days": records(days),
             "weekdays": [{"weekday": WEEKDAYS_VI[i], "speed_kmh": _num(wk.get(i), 3)} for i in range(7)]}
+
+
+def daily_trend() -> Dict[str, Any]:
+    """
+    Tách xu hướng (trung vị trượt 15 ngày) và mùa vụ tuần (độ lệch trung vị theo thứ), đánh dấu ngày có
+    phần dư vượt 3 lần độ lệch chuẩn ước lượng bền (1,4826·MAD).
+    """
+    ts = pg_query_df(
+        "SELECT date_str::text AS date_str, total_trips, daily_speed_kmh, ma_28_speed_kmh "
+        "FROM p03_daily_timeseries ORDER BY date_str"
+    )
+    if ts is None or ts.empty:
+        ts = parquet("p03_timeseries_moving_average.parquet")
+    if ts.empty or "daily_speed_kmh" not in ts.columns:
+        return {"days": [], "weekdays": []}
+    return _compute_daily_trend(ts)
 
 
 def weather() -> Dict[str, Any]:

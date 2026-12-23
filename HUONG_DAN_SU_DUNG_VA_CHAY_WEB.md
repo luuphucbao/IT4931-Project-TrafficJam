@@ -3,7 +3,7 @@
 > **Học phần:** IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (GVHD: TS. Vũ Tuyết Trinh - HUST)  
 > **Đề tài:** Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực  
 > **Kiến trúc:** Lambda Architecture (Hadoop HDFS, Apache Kafka, Apache Spark, Elasticsearch 8.12, PostgreSQL 15, FastAPI + React)  
-> **Nhóm thực hiện:** 4 thành viên (Lưu Phúc Bảo, Nguyễn Hùng Anh, Đặng Trung Hiếu, Bùi Anh Minh)  
+> **Nhóm thực hiện:** 4 thành viên (Lưu Phúc Bảo, Bùi Anh Minh, Nguyễn Hùng Anh, Đặng Trung Hiếu)  
 > **Kho lưu trữ:** `IT4931-Project-TrafficJam` (Nhánh chính: `main`)
 
 ---
@@ -15,9 +15,9 @@ Mỗi thành viên trong nhóm phụ trách độc lập một phân hệ chuyê
 | Trụ cột | Kỹ sư phụ trách | MSSV | Vai trò & Phân hệ kỹ thuật |
 | :---: | :--- | :---: | :--- |
 | **Trụ cột 1** | **Lưu Phúc Bảo** *(Nhóm trưởng)* | `202416131` | Cấu hình Cụm Docker (HDFS, Kafka, Zookeeper, Spark); Quản trị Hồ dữ liệu HDFS (53 blocks, Replication=2); Lập trình Kafka Producer phát luồng GPS đêm Giao thừa (tiêm 8% bản ghi trễ mạng 4G). |
-| **Trụ cột 2** | **Nguyễn Hùng Anh** | `202416113` | Thiết kế CSDL NoSQL MongoDB & Elasticsearch Serving Layer; Pipeline Spark Batch ETL làm sạch 41.17M chuyến xe (retention 94.82%); Khôi phục không gian 456,990 vụ va chạm NYPD bằng STRtree Spatial Join. |
-| **Trụ cột 3** | **Đặng Trung Hiếu** | `202416201` | Động cơ Phân tích Phân tán Spark Batch; Phân tích xu hướng Moving Average 366 ngày; Thuật toán phân vị luồng Greenwald-Khanna tính ma trận 6,312 ngưỡng động IQR (độ phủ 100%, 0 NULL); Phân tích tương quan Đa nguồn (Variety Join). |
-| **Trụ cột 4** | **Bùi Anh Minh** | `202400059` | Pipeline Spark Structured Streaming với Event-Time Watermarking 10 phút; Cửa sổ trượt 5 phút phát hiện kẹt xe Times Square; Tầng phục vụ Lambda Serving Layer (< 100ms); Đẩy cảnh báo sang Kafka, luồng SSE tới Web Dashboard FastAPI + React & Điều phối Demo trực tiếp. |
+| **Trụ cột 2** | **Bùi Anh Minh** | `202400059` | Thiết kế CSDL NoSQL MongoDB & Elasticsearch Serving Layer; Pipeline Spark Batch ETL làm sạch 41.17M chuyến xe (retention 94.82%); Khôi phục không gian 456,990 vụ va chạm NYPD bằng STRtree Spatial Join. |
+| **Trụ cột 3** | **Nguyễn Hùng Anh** | `202416113` | Động cơ Phân tích Phân tán Spark Batch; Phân tích xu hướng Moving Average 366 ngày; Thuật toán phân vị luồng Greenwald-Khanna tính ma trận 6,312 ngưỡng động IQR (độ phủ 100%, 0 NULL); Phân tích tương quan Đa nguồn (Variety Join). |
+| **Trụ cột 4** | **Đặng Trung Hiếu** | `202416201` | Pipeline Spark Structured Streaming với Event-Time Watermarking 10 phút; Cửa sổ trượt 5 phút phát hiện kẹt xe Times Square; Tầng phục vụ Lambda Serving Layer (< 100ms); Đẩy cảnh báo sang Kafka, luồng SSE tới Web Dashboard FastAPI + React & Điều phối Demo trực tiếp. |
 
 ---
 
@@ -161,9 +161,9 @@ và component React trong `frontend/src/tabs/`. Sửa số liệu thì sửa ph�
 | Thành viên | Trụ cột đảm nhiệm | Phần giao diện phụ trách | Tệp cần mở |
 | :--- | :--- | :--- | :--- |
 | **Lưu Phúc Bảo** *(Lead)* | Trụ cột 1: HDFS & Kafka | Tab **Hệ thống** (kiến trúc, quy mô, container) | `frontend/src/tabs/SystemTab.tsx`, `backend/app/cluster.py` |
-| **Nguyễn Hùng Anh** | Trụ cột 2: NoSQL & Spark ETL | Lớp tai nạn NYPD trên **Bản đồ**, thời tiết ở tab **Ngưỡng và lịch sử** | `frontend/src/components/ZoneMap.tsx`, `backend/app/data.py` (`crash_grid`, `weather`) |
-| **Đặng Trung Hiếu** | Trụ cột 3: Spark Batch & IQR | Tab **Ngưỡng và lịch sử**, biểu đồ tuyến O-D ở tab **Bản đồ** | `frontend/src/tabs/HistoryTab.tsx`, `backend/app/data.py` (`thresholds`, `sri_heatmap`, `daily_trend`, `od_top`) |
-| **Bùi Anh Minh** | Trụ cột 4: Streaming & Serving | Chỉ số đầu trang, tab **Bản đồ điểm nghẽn**, tab **Luồng thời gian thực**, luồng SSE | `frontend/src/App.tsx`, `frontend/src/tabs/MapTab.tsx`, `frontend/src/tabs/LiveTab.tsx`, `frontend/src/useAlertStream.ts`, `backend/app/alert_stream.py` |
+| **Bùi Anh Minh** | Trụ cột 2: NoSQL & Spark ETL | Lớp tai nạn NYPD trên **Bản đồ**, thời tiết ở tab **Ngưỡng và lịch sử** | `frontend/src/components/ZoneMap.tsx`, `backend/app/data.py` (`crash_grid`, `weather`) |
+| **Nguyễn Hùng Anh** | Trụ cột 3: Spark Batch & IQR | Tab **Ngưỡng và lịch sử**, biểu đồ tuyến O-D ở tab **Bản đồ** | `frontend/src/tabs/HistoryTab.tsx`, `backend/app/data.py` (`thresholds`, `sri_heatmap`, `daily_trend`, `od_top`) |
+| **Đặng Trung Hiếu** | Trụ cột 4: Streaming & Serving | Chỉ số đầu trang, tab **Bản đồ điểm nghẽn**, tab **Luồng thời gian thực**, luồng SSE | `frontend/src/App.tsx`, `frontend/src/tabs/MapTab.tsx`, `frontend/src/tabs/LiveTab.tsx`, `frontend/src/useAlertStream.ts`, `backend/app/alert_stream.py` |
 
 ---
 
@@ -212,7 +212,7 @@ python src/01_ingestion_hdfs/kafka_trip_producer.py --rate 100 --late-prob 0.08
 
 ---
 
-### Bước 5.3: Công việc Cụ thể của Trụ Cột 2 (Nguyễn Hùng Anh)
+### Bước 5.3: Công việc Cụ thể của Trụ Cột 2 (Bùi Anh Minh)
 
 #### 1. Lệnh thực thi Pipeline Backend:
 ```bash
@@ -227,7 +227,7 @@ python src/02_nosql_elasticsearch_etl/plot_pillar2_charts.py --dpi 300
 ```
 *Sản phẩm đầu ra sinh ra:* `data/03_cleaned/nypd_crashes_cleaned.parquet`, `reports/p02_taxi_cleaning_report.json`, `reports/p02_nypd_spatial_recovery_report.json`, `reports/p02_taxi_zone_centroids.json`, và các biểu đồ `p02_*.pdf`.
 
-#### 2. Phân hệ Web phụ trách & Phần cần chỉnh sửa (Nguyễn Hùng Anh cần làm gì trên Web?):
+#### 2. Phân hệ Web phụ trách & Phần cần chỉnh sửa (Bùi Anh Minh cần làm gì trên Web?):
 - **Tab Web phụ trách:** lớp **mật độ tai nạn NYPD** trên tab Bản đồ điểm nghẽn và phần **thời tiết** ở tab Ngưỡng và lịch sử.
 - **Tệp mã nguồn cần mở:**
   - `frontend/src/components/ZoneMap.tsx` $\to$ `ScatterplotLayer` vẽ 974 ô lưới Geohash (bán kính, màu, độ trong suốt).
@@ -239,7 +239,7 @@ python src/02_nosql_elasticsearch_etl/plot_pillar2_charts.py --dpi 300
 
 ---
 
-### Bước 5.4: Công việc Cụ thể của Trụ Cột 3 (Đặng Trung Hiếu)
+### Bước 5.4: Công việc Cụ thể của Trụ Cột 3 (Nguyễn Hùng Anh)
 
 #### 1. Lệnh thực thi Pipeline Backend:
 ```bash
@@ -261,7 +261,7 @@ python src/03_spark_batch_analytics/plot_pillar3_charts.py --dpi 300
 ```
 *Sản phẩm đầu ra sinh ra:* `reports/p03_congestion_iqr_matrix.parquet` (6,312 dòng), `reports/p03_hourly_borough_profile.parquet`, `reports/p03_timeseries_moving_average.parquet`, `reports/p03_od_corridor_matrix.parquet`, và các biểu đồ `p03_*.pdf`.
 
-#### 2. Phân hệ Web phụ trách & Phần cần chỉnh sửa (Đặng Trung Hiếu cần làm gì trên Web?):
+#### 2. Phân hệ Web phụ trách & Phần cần chỉnh sửa (Nguyễn Hùng Anh cần làm gì trên Web?):
 - **Tab Web phụ trách:** **Ngưỡng và lịch sử** và biểu đồ 10 tuyến O-D ở tab Bản đồ.
 - **Tệp mã nguồn cần mở:**
   - `frontend/src/tabs/HistoryTab.tsx` $\to$ tra ngưỡng IQR, bản đồ nhiệt SRI, xu hướng 366 ngày, thời tiết.
@@ -274,7 +274,7 @@ python src/03_spark_batch_analytics/plot_pillar3_charts.py --dpi 300
 
 ---
 
-### Bước 5.5: Công việc Cụ thể của Trụ Cột 4 (Bùi Anh Minh)
+### Bước 5.5: Công việc Cụ thể của Trụ Cột 4 (Đặng Trung Hiếu)
 
 #### 1. Lệnh thực thi Pipeline Backend:
 ```bash
@@ -296,7 +296,7 @@ uvicorn backend.app.main:app --port 8000
 ```
 *Sản phẩm đầu ra sinh ra:* `reports/p04_watermark_late_data_stats.json`, `reports/p04_realtime_congestion_alerts.parquet`, `reports/p04_unified_zone_serving_view.parquet`, `reports/p04_lambda_serving_benchmark.json`, và toàn bộ ứng dụng Web.
 
-#### 2. Phân hệ Web phụ trách & Phần cần chỉnh sửa (Bùi Anh Minh cần làm gì trên Web?):
+#### 2. Phân hệ Web phụ trách & Phần cần chỉnh sửa (Đặng Trung Hiếu cần làm gì trên Web?):
 - **Phân hệ Web phụ trách:** khung trang và chỉ số đầu trang, tab **Bản đồ điểm nghẽn**, tab **Luồng thời gian thực** và đường đi của cảnh báo từ Spark tới trình duyệt.
 - **Tệp mã nguồn cần mở:**
   - `src/04_streaming_dashboard/spark_streaming_pipeline.py` $\to$ `_publish_alerts_to_kafka`: ghi cảnh báo của mỗi micro-batch vào topic `traffic-congestion-alerts`.

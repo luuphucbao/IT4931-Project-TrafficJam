@@ -37,9 +37,15 @@
   },
   "postgresql_serving_status": {
     "target_host": "localhost:5432/traffic_db",
-    "is_live": false,
-    "status": "OFFLINE_DDL_READY",
-    "upserted_row_counts": {},
+    "is_live": true,
+    "status": "LIVE_SYNC_UPSERTED",
+    "upserted_row_counts": {
+      "p03_congestion_iqr_matrix": 6312,
+      "p03_hourly_borough_stats": 144,
+      "p03_od_top_corridors": 148,
+      "p03_weather_crash_correlation": 35741,
+      "p03_daily_timeseries": 366
+    },
     "ddl_file": "D:\\Hust\\Junior_year\\First_semester\\IT4931\\IT4931-Project-TrafficJam\\reports\\p03_serving_postgres_ddl.sql"
   }
 }

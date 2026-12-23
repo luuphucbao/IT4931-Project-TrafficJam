@@ -14,6 +14,21 @@ TRIP_TOPIC = os.environ.get("TRIP_TOPIC", "traffic-trip-events")
 ALERT_TOPIC = os.environ.get("ALERT_TOPIC", "traffic-congestion-alerts")
 ALERT_CONSUMER_GROUP = os.environ.get("ALERT_CONSUMER_GROUP", "traffic-dashboard-sse")
 ES_HOST = os.environ.get("ES_HOST", "http://localhost:9200")
+ES_CACHE_TTL_SECONDS = float(os.environ.get("ES_CACHE_TTL_SECONDS", "60"))
+ES_RETRY_SECONDS = float(os.environ.get("ES_RETRY_SECONDS", "30"))
+# auto: đọc Elasticsearch nếu kết nối được (cache TTL ngắn), không thì fallback reports/; es / file: ép một nguồn
+MAP_DATA_SOURCE = os.environ.get("MAP_DATA_SOURCE", "auto").lower()
+
+# PostgreSQL Serving Layer (batch view: ngưỡng IQR, SRI, O-D, xu hướng ngày)
+PG_HOST = os.environ.get("PG_HOST", "localhost")
+PG_PORT = int(os.environ.get("PG_PORT", "5432"))
+PG_DB = os.environ.get("PG_DB", "traffic_db")
+PG_USER = os.environ.get("PG_USER", "postgres")
+PG_PASS = os.environ.get("PG_PASS", "postgres")
+PG_CONNECT_TIMEOUT = int(os.environ.get("PG_CONNECT_TIMEOUT", "2"))
+PG_RETRY_SECONDS = float(os.environ.get("PG_RETRY_SECONDS", "30"))
+# auto: đọc PostgreSQL nếu kết nối được, không thì fallback reports/; postgres / file: ép một nguồn
+DATA_SOURCE = os.environ.get("DATA_SOURCE", "auto").lower()
 
 # auto: dùng Kafka nếu kết nối được, không thì phát lại bản lưu; kafka / replay: ép một nguồn
 ALERT_SOURCE = os.environ.get("ALERT_SOURCE", "auto").lower()

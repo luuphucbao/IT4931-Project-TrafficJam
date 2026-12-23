@@ -7,7 +7,7 @@ QUẢN TRỊ LƯỢC ĐỒ CHỈ MỤC KHÔNG GIAN ĐỊA LÝ ELASTICSEARCH 8.12
 Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
 Đề tài: Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi
         & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực
-Trụ cột 2: NoSQL MongoDB, Elasticsearch & Spark Batch ETL (Nguyễn Hùng Anh - MSSV: 202416113)
+Trụ cột 2: NoSQL MongoDB, Elasticsearch & Spark Batch ETL (Bùi Anh Minh - MSSV: 202400059)
 ==============================================================================
 Mục tiêu kiến trúc:
   1. Bảo vệ bộ nhớ JVM Heap 1GB của Elasticsearch container:

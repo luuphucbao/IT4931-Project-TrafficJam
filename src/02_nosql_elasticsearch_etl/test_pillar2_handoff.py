@@ -3,7 +3,7 @@
 """
 Automated Verification & Handoff Acceptance Test Suite for Pillar 2.
 
-Author: Nguyễn Hùng Anh (MSSV: 202416113 - Trụ cột 2: IT4931)
+Author: Bùi Anh Minh (MSSV: 202400059 - Trụ cột 2: IT4931)
 References: KeHoach_BTL_IT4931_Nhom (1).tex (Mục 3.1.2 - Trụ cột 2)
 
 Tests:

@@ -1,0 +1,72 @@
+{
+  "dataset_name": "NYC Yellow Taxi Trip Records (2024)",
+  "pipeline_engine": "Apache Spark 3.5 Distributed Batch ETL",
+  "timestamp_utc": "2026-12-23T18:30:59Z",
+  "total_files_processed": 12,
+  "overall_summary": {
+    "total_raw_trips": 41169720,
+    "total_clean_trips": 39038895,
+    "total_filtered_trips": 2130825,
+    "overall_retention_rate_pct": 94.82,
+    "total_duplicates_removed": 5,
+    "total_processing_time_sec": 588.46,
+    "throughput_rows_per_sec": 69962.0
+  },
+  "quality_gates": {
+    "gate_1_spatial_boundaries": "PULocationID and DOLocationID in [1, 263]",
+    "gate_2_distance_and_fare": "0.1 <= trip_distance <= 100.0 miles, $2.50 <= fare_amount <= $500.00, total_amount > 0",
+    "gate_3_missing_imputation": "passenger_count=1 if null/<=0, RatecodeID=1 if null/invalid, surcharges=0.0 if null",
+    "gate_4_temporal_and_speed": "60 <= trip_duration_sec <= 18000 (1 min to 5 hours), 0.5 <= avg_speed_kmh <= 150.0, year=2024",
+    "gate_5_deduplication": "Natural key (VendorID, pickup, dropoff, PULocationID, DOLocationID, total_amount)"
+  },
+  "monthly_breakdown": [
+    {
+      "month": "yellow_tripdata_2024-01",
+      "final_clean_trips": 2828311
+    },
+    {
+      "month": "yellow_tripdata_2024-02",
+      "final_clean_trips": 2860859
+    },
+    {
+      "month": "yellow_tripdata_2024-03",
+      "final_clean_trips": 3384869
+    },
+    {
+      "month": "yellow_tripdata_2024-04",
+      "final_clean_trips": 3358855
+    },
+    {
+      "month": "yellow_tripdata_2024-05",
+      "final_clean_trips": 3556773
+    },
+    {
+      "month": "yellow_tripdata_2024-06",
+      "final_clean_trips": 3368771
+    },
+    {
+      "month": "yellow_tripdata_2024-07",
+      "final_clean_trips": 2921890
+    },
+    {
+      "month": "yellow_tripdata_2024-08",
+      "final_clean_trips": 2817943
+    },
+    {
+      "month": "yellow_tripdata_2024-09",
+      "final_clean_trips": 3418539
+    },
+    {
+      "month": "yellow_tripdata_2024-10",
+      "final_clean_trips": 3611986
+    },
+    {
+      "month": "yellow_tripdata_2024-11",
+      "final_clean_trips": 3451896
+    },
+    {
+      "month": "yellow_tripdata_2024-12",
+      "final_clean_trips": 3458203
+    }
+  ]
+}

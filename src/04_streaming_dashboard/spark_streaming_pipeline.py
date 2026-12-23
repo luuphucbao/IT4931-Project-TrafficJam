@@ -7,7 +7,7 @@ MODULE 1: PIPELINE SPARK STRUCTURED STREAMING VỚI EVENT-TIME WATERMARKING
 Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
 Đề tài: Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi
         & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực
-Trụ cột 4: Xử lý Luồng & Bảng Điều khiển Streamlit (Bùi Anh Minh - MSSV: 202400059)
+Trụ cột 4: Xử lý Luồng & Bảng Điều khiển Streamlit (Đặng Trung Hiếu - MSSV: 202416201)
 ==============================================================================
 Chức năng kỹ thuật:
   1. Hỗ trợ 2 chế độ:
@@ -677,7 +677,7 @@ def main():
     project_root, sample_stream_path, reports_dir = resolve_paths()
     print("================================================================================")
     print("      SPARK STRUCTURED STREAMING PIPELINE: 10-MIN WATERMARK & SLIDING WINDOW")
-    print("      Trụ cột 4: Bùi Anh Minh (MSSV: 202400059) | Chế độ:", args.mode.upper())
+    print("      Trụ cột 4: Đặng Trung Hiếu (MSSV: 202416201) | Chế độ:", args.mode.upper())
     print("================================================================================")
 
     if args.mode == "cluster":

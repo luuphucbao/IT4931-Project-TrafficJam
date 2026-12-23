@@ -3,7 +3,7 @@
 """
 Academic Publication Figures Generator for Pillar 3 (Spark Batch Analytics & IQR Congestion).
 
-Author: Đặng Trung Hiếu (MSSV: 202416201 - Trụ cột 3: IT4931)
+Author: Nguyễn Hùng Anh (MSSV: 202416113 - Trụ cột 3: IT4931)
 References: KeHoach_BTL_IT4931_Nhom (1).tex (Mục 3.1.3 - Trụ cột 3, dòng 460-508)
 
 Generates 4 publication-quality figures in dual format (.pdf vector & .png 300 DPI):

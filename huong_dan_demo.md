@@ -8,9 +8,9 @@
 > **Tổng thời lượng thuyết trình & Demo:** **12 — 15 Phút** (Trung bình 3 phút/thành viên + 2 phút mở đầu/kết luận + Q&A)  
 > **Nhóm thực hiện (4 thành viên):**  
 > 1. **Lưu Phúc Bảo** *(Nhóm trưởng)* — MSSV: `202416131` (Trụ cột 1: Hạ tầng Cụm Docker, Hồ dữ liệu HDFS, Kafka Ingestion)  
-> 2. **Nguyễn Hùng Anh** — MSSV: `202416113` (Trụ cột 2: CSDL NoSQL MongoDB, Spark ETL & STRtree Spatial Join khôi phục NYPD)  
-> 3. **Đặng Trung Hiếu** — MSSV: `202416201` (Trụ cột 3: Động cơ Spark Batch, Thuật toán Greenwald-Khanna 6,312 Ngưỡng IQR)  
-> 4. **Bùi Anh Minh** — MSSV: `202400059` (Trụ cột 4: Spark Structured Streaming, Watermarking 10m, Dashboard Web & Điều phối)  
+> 2. **Bùi Anh Minh** — MSSV: `202400059` (Trụ cột 2: CSDL NoSQL MongoDB, Spark ETL & STRtree Spatial Join khôi phục NYPD)  
+> 3. **Nguyễn Hùng Anh** — MSSV: `202416113` (Trụ cột 3: Động cơ Spark Batch, Thuật toán Greenwald-Khanna 6,312 Ngưỡng IQR)  
+> 4. **Đặng Trung Hiếu** — MSSV: `202416201` (Trụ cột 4: Spark Structured Streaming, Watermarking 10m, Dashboard Web & Điều phối)  
 
 ---
 
@@ -20,9 +20,9 @@
 3. [KỊCH BẢN THUYẾT MINH CHI TIẾT THEO TỪNG THÀNH VIÊN](#3-kịch-bản-thuyết-minh-chi-tiết-theo-từng-thành-viên)
    - [3.1. Mở đầu: Tuyên ngôn Định vị Đề tài (1.5 phút — Lưu Phúc Bảo)](#31-mở-đầu-tuyên-ngôn-định-vị-đề-tài-15-phút--lưu-phúc-bảo)
    - [3.2. Demo Trụ Cột 1: Hạ Tầng Cụm Docker, HDFS Data Lake & Kafka Ingestion (3 phút — Lưu Phúc Bảo)](#32-demo-trụ-cột-1-hạ-tầng-cụm-docker-hdfs-data-lake--kafka-ingestion-3-phút--lưu-phúc-bảo)
-   - [3.3. Demo Trụ Cột 2: NoSQL MongoDB, Spark ETL & Khôi Phục Không Gian NYPD (3 phút — Nguyễn Hùng Anh)](#33-demo-trụ-cột-2-nosql-mongodb-spark-etl--khôi-phục-không-gian-nypd-3-phút--nguyễn-hùng-anh)
-   - [3.4. Demo Trụ Cột 3: Động Cơ Spark Batch, Thuật Toán Phân Vị IQR & Đa Nguồn Variety (3 phút — Đặng Trung Hiếu)](#34-demo-trụ-cột-3-động-cơ-spark-batch-thuật-toán-phân-vị-iqr--đa-nguồn-variety-3-phút--đặng-trung-hiếu)
-   - [3.5. Demo Trụ Cột 4: Spark Streaming Watermarking 10m & Bản Đồ Phục Vụ 2D (3 phút — Bùi Anh Minh)](#35-demo-trụ-cột-4-spark-streaming-watermarking-10m--bản-đồ-phục-vụ-2d-3-phút--bùi-anh-minh)
+   - [3.3. Demo Trụ Cột 2: NoSQL MongoDB, Spark ETL & Khôi Phục Không Gian NYPD (3 phút — Bùi Anh Minh)](#33-demo-trụ-cột-2-nosql-mongodb-spark-etl--khôi-phục-không-gian-nypd-3-phút--bùi-anh-minh)
+   - [3.4. Demo Trụ Cột 3: Động Cơ Spark Batch, Thuật Toán Phân Vị IQR & Đa Nguồn Variety (3 phút — Nguyễn Hùng Anh)](#34-demo-trụ-cột-3-động-cơ-spark-batch-thuật-toán-phân-vị-iqr--đa-nguồn-variety-3-phút--nguyễn-hùng-anh)
+   - [3.5. Demo Trụ Cột 4: Spark Streaming Watermarking 10m & Bản Đồ Phục Vụ 2D (3 phút — Đặng Trung Hiếu)](#35-demo-trụ-cột-4-spark-streaming-watermarking-10m--bản-đồ-phục-vụ-2d-3-phút--đặng-trung-hiếu)
    - [3.6. Kết luận & Chuyển giao phần Vấn đáp (1.5 phút — Lưu Phúc Bảo & Cả nhóm)](#36-kết-luận--chuyển-giao-phần-vấn-đáp-15-phút--lưu-phúc-bảo--cả-nhóm)
 4. [BỘ CÂU HỎI VẤN ĐÁP DỰ ĐOÁN & CHIẾN THUẬT PHÒNG THỦ (FAQ DEFENSE STRATEGY)](#4-bộ-câu-hỏi-vấn-đáp-dự-đoán--chiến-thuật-phòng-thủ)
 5. [CÁC QUY TẮC "SỐNG CÒN" ĐỂ ĐẠT ĐIỂM TỐI ĐA (A+)](#5-các-quy-tắc-sống-còn-để-đạt-điểm-tối-đa-a)
@@ -33,7 +33,7 @@
 
 Để buổi Demo không xảy ra bất kỳ sự cố ngoài ý muốn nào (Lag mạng, đơ máy, lỗi cổng, sập container), nhóm trưởng và người điều khiển màn hình (Minh) cần kiểm tra kỹ checklist sau trước khi bước vào phòng bảo vệ:
 
-- [ ] **Môi trường máy tính:** Dùng laptop của **Bùi Anh Minh** (đã test mượt Web Dashboard và kết nối Docker). Cắm sạc pin, mang chuột rời và đầu chuyển HDMI.
+- [ ] **Môi trường máy tính:** Dùng laptop của **Đặng Trung Hiếu** (đã test mượt Web Dashboard và kết nối Docker). Cắm sạc pin, mang chuột rời và đầu chuyển HDMI.
 - [ ] **Chạy lệnh tự kiểm thử trước khi lên bục (Pre-flight Validation):**
   ```powershell
   cd D:\Hust\Junior_year\First_semester\IT4931\IT4931-Project-TrafficJam
@@ -67,9 +67,9 @@
 | :---: | :---: | :--- | :--- |
 | **00:00 — 01:30**<br>*(1.5 phút)* | **Lưu Phúc Bảo** *(Lead)* | Mở đầu, tuyên ngôn kiến trúc Big Data, giới thiệu quy mô đề tài & 4 trụ cột. | **Slide tiêu đề** $\to$ Chuyển sang Web Dashboard (`localhost:8000`), chỉ vào **4 chỉ số đầu trang**. |
 | **01:30 — 04:30**<br>*(3.0 phút)* | **Lưu Phúc Bảo** *(TV 1)* | **Trụ cột 1:** Hồ dữ liệu HDFS, băm khối 128MB, chịu lỗi sập Node, Benchmark I/O, Kafka Producer. | **Tab Hệ thống:** bảng trạng thái container, quy mô lưu trữ HDFS $\to$ Chuyển nhanh sang **NameNode UI** (`localhost:9870`). |
-| **04:30 — 07:30**<br>*(3.0 phút)* | **Nguyễn Hùng Anh** *(TV 2)* | **Trụ cột 2:** NoSQL MongoDB, Spark ETL làm sạch 41.17M chuyến xe, Spatial Join STRtree cứu 456K vụ tai nạn NYPD, Geohash Grid. | **Tab Hệ thống:** quy mô dữ liệu sau làm sạch $\to$ **Tab Bản đồ điểm nghẽn:** lớp mật độ tai nạn NYPD trên 263 khu vực TLC. |
-| **07:30 — 10:30**<br>*(3.0 phút)* | **Đặng Trung Hiếu** *(TV 3)* | **Trụ cột 3:** Động cơ Spark Batch, Chuỗi thời gian 366 ngày, Ma trận 6,312 ngưỡng IQR không thiên vị, Tương quan Đa nguồn mưa lớn. | **Tab Ngưỡng và lịch sử:** tra phân vị $Q_1, Q_3, \text{IQR}$, bản đồ nhiệt SRI, xu hướng 366 ngày, tác động của mưa. |
-| **10:30 — 13:30**<br>*(3.0 phút)* | **Bùi Anh Minh** *(TV 4)* | **Trụ cột 4:** Spark Structured Streaming, Watermarking 10m cứu tin trễ, Sliding Window 5m, Web Dashboard 2D phẳng siêu tốc. | **Tab Luồng thời gian thực:** bấm phát sự kiện vào Kafka, chỉ vào thanh Watermark, dòng cảnh báo SSE $\to$ **Tab Bản đồ điểm nghẽn** (bật "Bám theo luồng"). |
+| **04:30 — 07:30**<br>*(3.0 phút)* | **Bùi Anh Minh** *(TV 2)* | **Trụ cột 2:** NoSQL MongoDB, Spark ETL làm sạch 41.17M chuyến xe, Spatial Join STRtree cứu 456K vụ tai nạn NYPD, Geohash Grid. | **Tab Hệ thống:** quy mô dữ liệu sau làm sạch $\to$ **Tab Bản đồ điểm nghẽn:** lớp mật độ tai nạn NYPD trên 263 khu vực TLC. |
+| **07:30 — 10:30**<br>*(3.0 phút)* | **Nguyễn Hùng Anh** *(TV 3)* | **Trụ cột 3:** Động cơ Spark Batch, Chuỗi thời gian 366 ngày, Ma trận 6,312 ngưỡng IQR không thiên vị, Tương quan Đa nguồn mưa lớn. | **Tab Ngưỡng và lịch sử:** tra phân vị $Q_1, Q_3, \text{IQR}$, bản đồ nhiệt SRI, xu hướng 366 ngày, tác động của mưa. |
+| **10:30 — 13:30**<br>*(3.0 phút)* | **Đặng Trung Hiếu** *(TV 4)* | **Trụ cột 4:** Spark Structured Streaming, Watermarking 10m cứu tin trễ, Sliding Window 5m, Web Dashboard 2D phẳng siêu tốc. | **Tab Luồng thời gian thực:** bấm phát sự kiện vào Kafka, chỉ vào thanh Watermark, dòng cảnh báo SSE $\to$ **Tab Bản đồ điểm nghẽn** (bật "Bám theo luồng"). |
 | **13:30 — 15:00**<br>*(1.5 phút)* | **Cả nhóm** | Khẳng định tính hoàn thiện thực nghiệm, cảm ơn Cô và Hội đồng, sẵn sàng trả lời vấn đáp. | Trả màn hình về **chỉ số đầu trang** và sẵn sàng mở terminal/code theo yêu cầu của Cô. |
 
 ---
@@ -125,13 +125,13 @@
 > 
 > *Cuối cùng, ở khâu thu nạp luồng (Velocity Ingestion), em đã lập trình bộ phát luồng **Kafka Producer** đọc 10,000 sự kiện GPS đêm Giao thừa. Dữ liệu được băm Partition theo khoá `PULocationID`, đảm bảo tính tuần tự thời gian cho từng khu vực đón khách, đồng thời chủ động tiêm $8\%$ bản ghi trễ mạng 4G để thử thách năng lực xử lý của Trụ cột 4.*
 > 
-> *Tiếp theo, em xin trân trọng kính mời bạn **Nguyễn Hùng Anh** trình bày về Trụ cột 2: CSDL NoSQL và Pipeline Spark ETL."*
+> *Tiếp theo, em xin trân trọng kính mời bạn **Bùi Anh Minh** trình bày về Trụ cột 2: CSDL NoSQL và Pipeline Spark ETL."*
 
 ---
 
-### 3.3. Demo Trụ Cột 2: NoSQL MongoDB, Spark ETL & Khôi Phục Không Gian NYPD (3 phút — Nguyễn Hùng Anh)
+### 3.3. Demo Trụ Cột 2: NoSQL MongoDB, Spark ETL & Khôi Phục Không Gian NYPD (3 phút — Bùi Anh Minh)
 
-* **Người nói:** **Nguyễn Hùng Anh**.
+* **Người nói:** **Bùi Anh Minh**.
 * **Thao tác màn hình (Minh):**
   1. Quay lại Web Dashboard, tab **Hệ thống**, chỉ vào bảng **Quy mô dữ liệu** (chuyến taxi sau làm sạch).
   2. Sau đó chuyển sang tab **Bản đồ điểm nghẽn**.
@@ -139,7 +139,7 @@
 
 > **Lời thoại của Hùng Anh:**
 > 
-> *"Kính thưa Cô và Hội đồng, em là **Nguyễn Hùng Anh**, phụ trách Trụ cột 2: Thiết kế CSDL NoSQL, Pipeline Spark ETL và Xử lý dữ liệu không gian địa lý.*
+> *"Kính thưa Cô và Hội đồng, em là **Bùi Anh Minh**, phụ trách Trụ cột 2: Thiết kế CSDL NoSQL, Pipeline Spark ETL và Xử lý dữ liệu không gian địa lý.*
 > 
 > *Về mặt kiến trúc NoSQL, nhóm em chọn **MongoDB** làm cơ sở dữ liệu phi quan hệ chính. Lý do là MongoDB hỗ trợ native chuẩn dữ liệu không gian GeoJSON (`Point`, `Polygon`), cung cấp chỉ mục `2dsphere` cực mạnh, và thỏa mãn tính nhất quán vững chắc (CP theo định lý CAP) cho hồ sơ siêu dữ liệu 263 khu vực giao thông TLC.*
 > 
@@ -157,13 +157,13 @@
 > - *Do đó, em áp dụng cấu trúc dữ liệu cây không gian **STRtree Spatial Join (R-Tree tối ưu)** kết hợp thư viện `shapely`, đối soát từng tọa độ điểm với $263$ đa giác WGS-84 của New York TLC. Kết quả khôi phục thành công **$456,990 / 668,540$ bản ghi khuyết Quận (đạt $68.36\%$)** về đúng địa bàn quận quản lý.*
 > - *Đồng thời, để Web Dashboard hiển thị bản đồ mượt mà, em áp dụng thuật toán **Geohash Grid Aggregation**: Rút gọn $1,915,979$ điểm GPS hợp lệ thành **đúng 974 ô lưới đại diện** ($\sim 1.1\text{ km}$). Nhờ đó, lượng dữ liệu đẩy lên trình duyệt giảm $99.9\%$, giúp tầng cache phục vụ bản đồ tức thì trong **$11.05\text{ ms}$** ($< 100\text{ ms}$ SLA) mà không bao giờ bị đơ trình duyệt.*
 > 
-> *Sau đây, em xin kính mời bạn **Đặng Trung Hiếu** trình bày về Trụ cột 3: Động cơ Spark Batch Analytics và Giải thuật thống kê IQR."*
+> *Sau đây, em xin kính mời bạn **Nguyễn Hùng Anh** trình bày về Trụ cột 3: Động cơ Spark Batch Analytics và Giải thuật thống kê IQR."*
 
 ---
 
-### 3.4. Demo Trụ Cột 3: Động Cơ Spark Batch, Thuật Toán Phân Vị IQR & Đa Nguồn Variety (3 phút — Đặng Trung Hiếu)
+### 3.4. Demo Trụ Cột 3: Động Cơ Spark Batch, Thuật Toán Phân Vị IQR & Đa Nguồn Variety (3 phút — Nguyễn Hùng Anh)
 
-* **Người nói:** **Đặng Trung Hiếu**.
+* **Người nói:** **Nguyễn Hùng Anh**.
 * **Thao tác màn hình (Minh):**
   1. Nhấp chọn tab **Ngưỡng và lịch sử**.
   2. Chọn Quận `Manhattan`, khu vực `Garment District`, kéo thanh khung giờ tới `18`.
@@ -171,7 +171,7 @@
 
 > **Lời thoại của Hiếu:**
 > 
-> *"Kính thưa Cô và Hội đồng, em là **Đặng Trung Hiếu**, chịu trách nhiệm thiết kế Động cơ Phân tích Phân tán Spark Batch và Thuật toán phát hiện kẹt xe.*
+> *"Kính thưa Cô và Hội đồng, em là **Nguyễn Hùng Anh**, chịu trách nhiệm thiết kế Động cơ Phân tích Phân tán Spark Batch và Thuật toán phát hiện kẹt xe.*
 > 
 > *Tuân thủ chỉ đạo của Cô về việc **không sử dụng Machine Learning hộp đen**, nhóm em tiếp cận bài toán phát hiện ùn tắc bằng **Thống kê Vững (Robust Non-parametric Statistics)** thông qua Khoảng Tứ phân vị (Interquartile Range - IQR).*
 > 
@@ -188,13 +188,13 @@
 > 1. *Thứ nhất là **Chỉ số Suy Giảm Vận Tốc Đô Thị (Speed Reduction Index - SRI):** Tại trung tâm Manhattan, vận tốc ban đêm thông thoáng đạt $28.64\text{ km/h}$. Nhưng vào giờ cao điểm chiều, vận tốc chạm đáy $13.26\text{ km/h}$ lúc 15h ($\text{SRI} = \mathbf{53.70\%}$) và cao điểm tối giảm **$\mathbf{53.21\%}$**.*
 > 2. *Thứ hai là **Phân Tích Tương Quan Đa Nguồn (Variety Join):** Bằng việc kết hợp 3 nguồn dữ liệu Taxi $\times$ Thời tiết 8,784 giờ $\times$ Tai nạn giao thông, Spark chứng minh định lượng: Khi có mưa lớn ($> 5\text{ mm/h}$) tại Manhattan, vận tốc trung bình giảm **$5.92\%$** ($18.59 \to 17.49\text{ km/h}$) và tần suất va chạm giao thông tăng **$+21.2\%$** ($1.65 \to 2.00\text{ vụ/giờ}$, $p < 0.05$).*
 > 
-> *Tiếp theo, em xin nhường lời cho bạn **Bùi Anh Minh** trình bày về Trụ cột 4: Xử lý luồng Spark Streaming và Web Dashboard."*
+> *Tiếp theo, em xin nhường lời cho bạn **Đặng Trung Hiếu** trình bày về Trụ cột 4: Xử lý luồng Spark Streaming và Web Dashboard."*
 
 ---
 
-### 3.5. Demo Trụ Cột 4: Spark Streaming Watermarking 10m & Bản Đồ Phục Vụ 2D (3 phút — Bùi Anh Minh)
+### 3.5. Demo Trụ Cột 4: Spark Streaming Watermarking 10m & Bản Đồ Phục Vụ 2D (3 phút — Đặng Trung Hiếu)
 
-* **Người nói:** **Bùi Anh Minh**.
+* **Người nói:** **Đặng Trung Hiếu**.
 * **Thao tác màn hình (Minh tự nói tự điều khiển chuột):**
   1. Nhấp chọn tab **Luồng thời gian thực**.
   2. Bấm nút **"Phát sự kiện vào Kafka"** (khi cụm Kafka đang chạy).
@@ -203,7 +203,7 @@
 
 > **Lời thoại của Minh:**
 > 
-> *"Kính thưa Cô và Hội đồng, em là **Bùi Anh Minh**, phụ trách Trụ cột 4: Xử lý luồng Spark Structured Streaming và Xây dựng Giao diện Web Dashboard phục vụ.*
+> *"Kính thưa Cô và Hội đồng, em là **Đặng Trung Hiếu**, phụ trách Trụ cột 4: Xử lý luồng Spark Structured Streaming và Xây dựng Giao diện Web Dashboard phục vụ.*
 > 
 > *Trong môi trường giao thông thời gian thực, sự cố nghẽn mạng 4G/GPS khiến dữ liệu chuyến đi thường xuyên bị gửi trễ (Late-arriving data). Nếu không kiểm soát, bộ nhớ RAM của các Spark Executor sẽ nhanh chóng bị tràn bộ nhớ (Out-Of-Memory) vì phải lưu trữ vô hạn trạng thái cũ.*
 > 
@@ -259,7 +259,7 @@ Dưới đây là 5 câu hỏi "kinh điển" mà các giảng viên bộ môn B
 
 ### Câu hỏi 1: *"Tại sao nhóm không dùng Machine Learning (như XGBoost, Random Forest, LSTM, Graph Neural Network) để dự đoán kẹt xe mà lại dùng Thuật toán Thống kê IQR?"*
 
-* **Người trả lời chỉ định:** **Đặng Trung Hiếu** (TV 3).
+* **Người trả lời chỉ định:** **Nguyễn Hùng Anh** (TV 3).
 * **Chiến thuật trả lời (Thuyết phục 100% bằng chuyên môn Data Engineering):**
   > *"Thưa Cô, nhóm em đã cân nhắc rất kỹ và quyết định chọn IQR dựa trên 4 nguyên tắc kỹ thuật cốt lõi:*
   > 1. * **Tính Giải thích được (Explainability):** Trong điều hành giao thông đô thị, các quyết định điều tiết đèn tín hiệu hoặc phân luồng cảnh sát đòi hỏi tính minh bạch toán học tuyệt đối. Nếu dùng Deep Learning, mô hình là một 'hộp đen' (Black-box), không thể giải thích cho cơ quan chức năng vì sao lại cảnh báo kẹt xe. Ngược lại, IQR đưa ra công thức phân vị rõ ràng: WARNING tại $\max(5.0, Q_1 - 0.5\times\text{IQR})$ và CRITICAL tại $\max(3.0, Q_1 - 1.5\times\text{IQR})$ cho chính vùng đó trong khung giờ đó.*
@@ -282,7 +282,7 @@ Dưới đây là 5 câu hỏi "kinh điển" mà các giảng viên bộ môn B
 
 ### Câu hỏi 3: *"Cơ chế Watermarking 10 phút trong Spark Streaming hoạt động như thế nào? Tại sao lại chọn 10 phút mà không phải 1 phút hay 60 phút?"*
 
-* **Người trả lời chỉ định:** **Bùi Anh Minh** (TV 4).
+* **Người trả lời chỉ định:** **Đặng Trung Hiếu** (TV 4).
 * **Chiến thuật trả lời:**
   > *"Thưa Cô, Event-Time Watermarking là ranh giới thời gian trễ tối đa mà hệ thống chấp nhận chờ đợi dữ liệu muộn:*
   > $$\text{Watermark} = \max(\text{Event Time}) - \text{Threshold (10 phút)}$$
@@ -297,7 +297,7 @@ Dưới đây là 5 câu hỏi "kinh điển" mà các giảng viên bộ môn B
 
 ### Câu hỏi 4: *"Làm thế nào mà Web Dashboard của nhóm có thể vẽ hàng triệu vụ va chạm NYPD trên bản đồ New York mà phản hồi chỉ mất vài mili-giây?"*
 
-* **Người trả lời chỉ định:** **Nguyễn Hùng Anh** (TV 2).
+* **Người trả lời chỉ định:** **Bùi Anh Minh** (TV 2).
 * **Chiến thuật trả lời:**
   > *"Thưa Cô, bí quyết nằm ở kỹ thuật **Tổng hợp Lưới Không Gian (Geohash Grid Aggregation) tại Tầng Phục Vụ (Serving Layer)**:*
   > - *Nếu chuyển toàn bộ $1,915,979$ toạ độ GPS hợp lệ (từ $2.16$ triệu vụ tai nạn NYPD) về trình duyệt Web, payload JSON sẽ nặng hàng trăm MB, gây đơ hoặc tràn RAM trình duyệt.*
@@ -324,7 +324,7 @@ Dưới đây là 5 câu hỏi "kinh điển" mà các giảng viên bộ môn B
    - Đứng thẳng, nhìn trực diện vào mắt Cô và Hội đồng, nói dõng dạc, dứt khoát.
    - Nói bằng sự thấu hiểu bản chất kỹ thuật của chính mình sau quá trình lập trình thực tế.
 2. **Quy tắc "Nhịp nhàng giữa Lời nói và Chuột máy tính":**
-   - Bùi Anh Minh là người giữ chuột: Khi Bảo, Anh, Hiếu chuẩn bị nói đến phần nào, Minh phải di chuyển chuột và nhấp tab sẵn sàng trước 2 giây. Tránh tình trạng người nói một đằng, màn hình chiếu một nẻo.
+   - Đặng Trung Hiếu là người giữ chuột: Khi Bảo, Anh, Hiếu chuẩn bị nói đến phần nào, Minh phải di chuyển chuột và nhấp tab sẵn sàng trước 2 giây. Tránh tình trạng người nói một đằng, màn hình chiếu một nẻo.
 3. **Quy tắc "Số liệu định lượng là chân lý":**
    - Tuyệt đối không nói chung chung: *"Dữ liệu rất lớn"*, *"Nén rất tốt"*, *"Chạy khá nhanh"*.
    - Phải nói bằng số liệu định lượng cụ thể: *"Dữ liệu 84.52 triệu dòng"*, *"Hệ số nén 6.41 lần"*, *"974 ô lưới Geohash"*, *"6,312 ngưỡng IQR"*, *"Độ trễ cache 11.05 mili-giây (< 100ms SLA)"*.

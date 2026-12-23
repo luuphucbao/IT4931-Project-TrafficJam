@@ -176,7 +176,7 @@ export default function App() {
             {tab === 'system' && <SystemTab scale={overview.data?.scale ?? {}} />}
           </main>
         )}
-        <footer>Nhóm 5, IT4931 Lưu trữ và xử lý dữ liệu lớn. GVHD: TS. Vũ Tuyết Trinh. Lưu Phúc Bảo, Nguyễn Hùng Anh, Đặng Trung Hiếu, Bùi Anh Minh.</footer>
+        <footer>Nhóm 5, IT4931 Lưu trữ và xử lý dữ liệu lớn. GVHD: TS. Vũ Tuyết Trinh. Lưu Phúc Bảo, Bùi Anh Minh, Nguyễn Hùng Anh, Đặng Trung Hiếu.</footer>
       </div>
     </>
   )

@@ -1,15 +1,15 @@
 {
   "benchmark_name": "Lambda Serving Layer & Geohash Grid Latency Test",
-  "timestamp": "2026-12-01T19:05:14.587015",
+  "timestamp": "2026-12-23T07:52:37.897908",
   "serving_mode": "OFFLINE_DUCKDB_FALLBACK",
   "total_nypd_crashes_evaluated": 1915979,
   "total_geohash_grid_clusters": 974,
   "total_unified_zones": 263,
-  "latency_raw_gps_scan_ms": 68.05,
-  "latency_server_geohash_grid_ms": 263.7,
-  "latency_cached_serving_query_ms": 4.84,
+  "latency_raw_gps_scan_ms": 79.73,
+  "latency_server_geohash_grid_ms": 165.71,
+  "latency_cached_serving_query_ms": 8.46,
   "target_dashboard_sla_ms": 100.0,
   "sla_met_sub_100ms": true,
-  "speedup_factor_vs_raw_scan": 14.1,
-  "evaluation_verdict": "EXCELLENT (OFFLINE_DUCKDB_FALLBACK): Cached serving query takes 4.84ms (< 100ms SLA, 14.1x faster than raw scan)."
+  "speedup_factor_vs_raw_scan": 9.4,
+  "evaluation_verdict": "EXCELLENT (OFFLINE_DUCKDB_FALLBACK): Cached serving query takes 8.46ms (< 100ms SLA, 9.4x faster than raw scan)."
 }

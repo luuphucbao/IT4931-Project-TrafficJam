@@ -46,7 +46,7 @@ export default function SystemTab({ scale }: { scale: Record<string, number | nu
         <table style={{ marginTop: '0.8rem' }}>
           <thead><tr><th>Chỉ số</th><th className="num">Giá trị</th><th>Ghi chú</th></tr></thead>
           <tbody>
-            <tr><td>Bản ghi gốc (29 tệp)</td><td className="num">84,52 triệu</td><td>Taxi, NYPD, thời tiết, bản đồ</td></tr>
+            <tr><td>Bản ghi gốc không trùng (17 tệp)</td><td className="num">43,35 triệu</td><td>41,17 triệu Taxi Parquet + NYPD, thời tiết, bản đồ, mẫu 10k (thêm 12 tệp CSV đối chứng cùng dữ liệu Taxi để đo I/O; tổng kho 29 tệp / 4,98 GB)</td></tr>
             <tr><td>Chuyến taxi sau làm sạch</td><td className="num">39,04 triệu</td><td>Giữ lại 94,82% sau 5 bước lọc</td></tr>
             <tr><td>Parquet so với CSV</td><td className="num">−{fmtDec(scale.compression_savings_pct)}%</td>
               <td>{fmtInt(scale.csv_total_mb)} MB còn {fmtInt(scale.parquet_total_mb)} MB; quét toàn bảng nhanh hơn {fmtDec(scale.scan_speedup)} lần, có lọc nhanh hơn {fmtDec(scale.pushdown_speedup)} lần</td></tr>

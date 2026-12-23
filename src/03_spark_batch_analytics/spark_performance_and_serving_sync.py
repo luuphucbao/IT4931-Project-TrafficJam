@@ -3,7 +3,7 @@
 """
 Spark In-Memory Caching Benchmark, Catalyst Optimizer Inspection & PostgreSQL Serving Sync.
 
-Author: Đặng Trung Hiếu (MSSV: 202416201 - Trụ cột 3: IT4931)
+Author: Nguyễn Hùng Anh (MSSV: 202416113 - Trụ cột 3: IT4931)
 References: KeHoach_BTL_IT4931_Nhom (1).tex (Mục 3.1.3 - Trụ cột 3, dòng 460-508)
 
 Key Features:
@@ -52,7 +52,7 @@ def generate_postgres_ddl() -> str:
     """Generates standard PostgreSQL DDL for Pillar 3 Serving Views."""
     return """-- ==============================================================================
 -- POSTGRESQL SERVING LAYER BATCH VIEWS DDL (PILLAR 3: SPARK BATCH ANALYTICS)
--- Author: Đặng Trung Hiếu (MSSV: 202416201)
+-- Author: Nguyễn Hùng Anh (MSSV: 202416113)
 -- ==============================================================================
 
 -- 1. Ma trận phân vị và ngưỡng ùn tắc IQR (6,312 dòng: 263 zones x 24 hours)
@@ -135,6 +135,19 @@ CREATE TABLE IF NOT EXISTS p03_weather_crash_correlation (
     weather_condition VARCHAR(50),
     PRIMARY KEY (date_str, hour_of_day, borough)
 );
+
+-- 5. Chuỗi thời gian vận tốc trung bình ngày và trung bình trượt 366 ngày
+CREATE TABLE IF NOT EXISTS p03_daily_timeseries (
+    date_str DATE PRIMARY KEY,
+    total_trips BIGINT NOT NULL,
+    daily_speed_kmh REAL NOT NULL,
+    morning_peak_speed_kmh REAL,
+    evening_peak_speed_kmh REAL,
+    ma_7_speed_kmh REAL,
+    ma_28_speed_kmh REAL,
+    ma_7_morning_speed_kmh REAL,
+    ma_7_evening_speed_kmh REAL
+);
 """
 
 
@@ -142,18 +155,23 @@ def benchmark_caching_and_persistence(
     raw_dir: Path,
     reports_dir: Path,
     cleaned_dir: Optional[Path] = None,
-    engine: str = "auto"
+    engine: str = "auto",
+    hdfs: bool = False
 ) -> Dict[str, Any]:
     """
     Benchmarks Spark multi-action query execution (No-Cache Disk vs persist(MEMORY_AND_DISK))
     and extracts real Catalyst queryExecution plans when running under --engine pyspark.
     """
     print("[*] Running In-Memory Persistence & Catalyst Optimizer Benchmark...")
-    if cleaned_dir is None:
-        cleaned_dir = raw_dir.parent / "03_cleaned"
-    cleaned_files = sorted((cleaned_dir / "taxi").glob("year=2024/month=*/*.parquet"))
-    is_precleaned = len(cleaned_files) >= 12
-    source_glob = str(cleaned_dir / "taxi" / "year=2024" / "month=*" / "*.parquet").replace('\\', '/') if is_precleaned else str(raw_dir / "yellow_tripdata_2024-*.parquet").replace('\\', '/')
+    if hdfs:
+        is_precleaned = True
+        source_glob = "hdfs://namenode:9000/bigdata/traffic/cleaned/taxi/year=2024/month=*/*.parquet"
+    else:
+        if cleaned_dir is None:
+            cleaned_dir = raw_dir.parent / "03_cleaned"
+        cleaned_files = sorted((cleaned_dir / "taxi").glob("year=2024/month=*/*.parquet"))
+        is_precleaned = len(cleaned_files) >= 12
+        source_glob = str(cleaned_dir / "taxi" / "year=2024" / "month=*" / "*.parquet").replace('\\', '/') if is_precleaned else str(raw_dir / "yellow_tripdata_2024-*.parquet").replace('\\', '/')
 
     catalyst_plan_str = None
     engine_mode = "DUCKDB_LOCAL_CACHE_SIMULATION"
@@ -345,7 +363,14 @@ def _upsert_postgres_serving_tables(cur, reports_dir: Path) -> Dict[str, int]:
 
     od_path = reports_dir / "p03_od_corridor_matrix.parquet"
     if od_path.exists():
-        df = pd.read_parquet(od_path).head(50)
+        raw_od = pd.read_parquet(od_path)
+        cross_od = raw_od[raw_od["pu_location_id"] != raw_od["do_location_id"]]
+        # Giữ Top 50 toàn thành phố + Top 20 mỗi quận để /api/od/top?borough=... không bị thiếu tuyến
+        top_global = cross_od.nlargest(50, "trip_count")
+        top_by_borough = cross_od.sort_values("trip_count", ascending=False).groupby("pu_borough").head(20)
+        df = pd.concat([top_global, top_by_borough], ignore_index=True).drop_duplicates(
+            subset=["pu_location_id", "do_location_id"]
+        )
         cols = [
             "pu_location_id", "pu_borough", "pu_zone", "do_location_id", "do_borough", "do_zone",
             "trip_count", "avg_speed_kmh", "avg_duration_min", "avg_distance_miles",
@@ -364,6 +389,8 @@ def _upsert_postgres_serving_tables(cur, reports_dir: Path) -> Dict[str, int]:
     variety_path = reports_dir / "p03_variety_hourly_joined.parquet"
     if variety_path.exists():
         df = pd.read_parquet(variety_path)
+        # Giờ quay lui DST (2024-11-03 01:00) có 2 bản ghi thời tiết cho cùng (date, hour, borough)
+        df = df.drop_duplicates(subset=["date_str", "hour_of_day", "borough"], keep="first")
         cols = [
             "date_str", "hour_of_day", "borough", "trip_count", "avg_speed_kmh", "avg_fare_usd",
             "temperature_2m_c", "precipitation_mm", "is_heavy_rain", "is_rainy",
@@ -379,6 +406,25 @@ def _upsert_postgres_serving_tables(cur, reports_dir: Path) -> Dict[str, int]:
         )
         upserted["p03_weather_crash_correlation"] = len(rows)
 
+    ts_path = reports_dir / "p03_timeseries_moving_average.parquet"
+    if ts_path.exists():
+        df = pd.read_parquet(ts_path)
+        cols = [
+            "date_str", "total_trips", "daily_speed_kmh",
+            "morning_peak_speed_kmh", "evening_peak_speed_kmh",
+            "ma_7_speed_kmh", "ma_28_speed_kmh",
+            "ma_7_morning_speed_kmh", "ma_7_evening_speed_kmh"
+        ]
+        rows = [tuple(r) for r in df[cols].itertuples(index=False, name=None)]
+        update_cols = ", ".join([f"{c} = EXCLUDED.{c}" for c in cols if c != "date_str"])
+        execute_values(
+            cur,
+            f"INSERT INTO p03_daily_timeseries ({', '.join(cols)}) VALUES %s "
+            f"ON CONFLICT (date_str) DO UPDATE SET {update_cols}",
+            rows, page_size=500
+        )
+        upserted["p03_daily_timeseries"] = len(rows)
+
     return upserted
 
 
@@ -391,20 +437,26 @@ def run_performance_and_serving_sync(
     raw_dir: Path,
     reports_dir: Path,
     cleaned_dir: Optional[Path] = None,
-    engine: str = "auto"
+    engine: str = "auto",
+    sync_only: bool = False,
+    hdfs: bool = False
 ) -> Dict[str, Any]:
-    """Runs Spark caching benchmark and synchronizes results with PostgreSQL."""
+    """Runs Spark caching benchmark (unless sync_only=True) and synchronizes results with PostgreSQL."""
     print("=" * 70)
     print("RUNNING SPARK CACHING BENCHMARK & POSTGRESQL SERVING SYNC (P03)")
     print("=" * 70)
 
     reports_dir.mkdir(parents=True, exist_ok=True)
-    benchmark_data = benchmark_caching_and_persistence(raw_dir, reports_dir, cleaned_dir=cleaned_dir, engine=engine)
-
     bench_file = reports_dir / "p03_spark_caching_benchmark.json"
-    with open(bench_file, "w", encoding="utf-8") as f:
-        json.dump(benchmark_data, f, indent=2, ensure_ascii=False)
-    print(f"[*] Saved Caching Benchmark Report to: {bench_file}")
+    if sync_only and bench_file.exists():
+        with open(bench_file, "r", encoding="utf-8") as f:
+            benchmark_data = json.load(f)
+        print(f"[*] --sync-only: reusing existing benchmark from {bench_file}")
+    else:
+        benchmark_data = benchmark_caching_and_persistence(raw_dir, reports_dir, cleaned_dir=cleaned_dir, engine=engine, hdfs=hdfs)
+        with open(bench_file, "w", encoding="utf-8") as f:
+            json.dump(benchmark_data, f, indent=2, ensure_ascii=False)
+        print(f"[*] Saved Caching Benchmark Report to: {bench_file}")
 
     ddl_content = generate_postgres_ddl()
     ddl_file = reports_dir / "p03_serving_postgres_ddl.sql"
@@ -415,21 +467,32 @@ def run_performance_and_serving_sync(
     is_live = False
     upserted_rows: Dict[str, int] = {}
     if HAS_PSYCOPG2:
+        conn = None
         try:
             conn = psycopg2.connect(
                 host=pg_host, port=pg_port, dbname=pg_db,
                 user=pg_user, password=pg_pass, connect_timeout=2
             )
-            is_live = True
             cur = conn.cursor()
             cur.execute(ddl_content)
             upserted_rows = _upsert_postgres_serving_tables(cur, reports_dir)
             conn.commit()
             cur.close()
-            conn.close()
-            print(f"[+] Connected to PostgreSQL & upserted 4 serving tables: {upserted_rows}")
+            is_live = True
+            print(f"[+] Connected to PostgreSQL & upserted {len(upserted_rows)} serving tables: {upserted_rows}")
         except Exception as e:
-            print(f"[-] PostgreSQL connection offline at {pg_host}:{pg_port} ({e}). Tables exported via DDL script.")
+            if conn is not None:
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
+            print(f"[-] PostgreSQL sync failed at {pg_host}:{pg_port} ({e}). Tables exported via DDL script.")
+        finally:
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
     else:
         print("[-] psycopg2 not available. Tables exported via DDL script.")
 
@@ -458,6 +521,8 @@ def main():
     parser.add_argument("--cleaned-dir", type=str, default="data/03_cleaned")
     parser.add_argument("--reports-dir", type=str, default="reports")
     parser.add_argument("--engine", choices=["auto", "duckdb", "pyspark"], default="auto")
+    parser.add_argument("--hdfs", action="store_true", help="Read cleaned Parquet from HDFS for PySpark caching benchmark")
+    parser.add_argument("--sync-only", action="store_true", help="Skip benchmark and only sync existing Parquet reports to PostgreSQL")
 
     args = parser.parse_args()
     project_root = Path(__file__).resolve().parent.parent.parent
@@ -474,7 +539,9 @@ def main():
         raw_dir=raw_dir,
         reports_dir=reports_dir,
         cleaned_dir=cleaned_dir,
-        engine=args.engine
+        engine=args.engine,
+        sync_only=args.sync_only,
+        hdfs=args.hdfs
     )
 
 

@@ -1,0 +1,100 @@
+{
+  "mode": "CLUSTER_KAFKA",
+  "min_trips": 3,
+  "checkpoint_dir": "hdfs://namenode:9000/checkpoints/c2_ceiling_test",
+  "trigger_seconds": 10,
+  "max_offsets_per_trigger": 60000,
+  "query_progress": [
+    {
+      "batch_id": 0,
+      "timestamp": "2026-12-23T19:06:21.081Z",
+      "num_input_rows": 0,
+      "input_rows_per_sec": 0.0,
+      "processed_rows_per_sec": 0.0,
+      "trigger_execution_ms": 4519,
+      "state_rows_total": 0,
+      "watermark": "1970-01-01T00:00:00.000Z"
+    },
+    {
+      "batch_id": 1,
+      "timestamp": "2026-12-23T19:09:20.001Z",
+      "num_input_rows": 60000,
+      "input_rows_per_sec": 6000.0,
+      "processed_rows_per_sec": 8713.3,
+      "trigger_execution_ms": 6886,
+      "state_rows_total": 2593,
+      "watermark": "1970-01-01T00:00:00.000Z"
+    },
+    {
+      "batch_id": 2,
+      "timestamp": "2026-12-23T19:09:30.000Z",
+      "num_input_rows": 60000,
+      "input_rows_per_sec": 6000.6,
+      "processed_rows_per_sec": 16506.2,
+      "trigger_execution_ms": 3635,
+      "state_rows_total": 2583,
+      "watermark": "2026-12-23T18:58:34.000Z"
+    },
+    {
+      "batch_id": 3,
+      "timestamp": "2026-12-23T19:09:40.001Z",
+      "num_input_rows": 30000,
+      "input_rows_per_sec": 2999.7,
+      "processed_rows_per_sec": 8225.9,
+      "trigger_execution_ms": 3647,
+      "state_rows_total": 2628,
+      "watermark": "2026-12-23T18:58:46.000Z"
+    },
+    {
+      "batch_id": 4,
+      "timestamp": "2026-12-23T19:09:50.001Z",
+      "num_input_rows": 0,
+      "input_rows_per_sec": 0.0,
+      "processed_rows_per_sec": 0.0,
+      "trigger_execution_ms": 525,
+      "state_rows_total": 2628,
+      "watermark": "2026-12-23T18:58:52.000Z"
+    }
+  ],
+  "micro_batches": [
+    {
+      "batch_id": 1,
+      "finished_at": "2026-12-23T14:09:26",
+      "window_rows": 2593,
+      "evaluated_windows": 2094,
+      "alerts": 105,
+      "sink_duration_sec": 6.481,
+      "kafka_publish_sec": 1.133,
+      "data_lag_sec_p50": 11.8,
+      "data_lag_sec_max": 12.8,
+      "es_status": "disabled",
+      "kafka_alert_status": "ok_2094"
+    },
+    {
+      "batch_id": 2,
+      "finished_at": "2026-12-23T14:09:33",
+      "window_rows": 2546,
+      "evaluated_windows": 2278,
+      "alerts": 115,
+      "sink_duration_sec": 3.274,
+      "kafka_publish_sec": 0.433,
+      "data_lag_sec_p50": 18.6,
+      "data_lag_sec_max": 18.6,
+      "es_status": "disabled",
+      "kafka_alert_status": "ok_2278"
+    },
+    {
+      "batch_id": 3,
+      "finished_at": "2026-12-23T14:09:43",
+      "window_rows": 2152,
+      "evaluated_windows": 2086,
+      "alerts": 97,
+      "sink_duration_sec": 3.355,
+      "kafka_publish_sec": 0.381,
+      "data_lag_sec_p50": 28.6,
+      "data_lag_sec_max": 28.6,
+      "es_status": "disabled",
+      "kafka_alert_status": "ok_2086"
+    }
+  ]
+}

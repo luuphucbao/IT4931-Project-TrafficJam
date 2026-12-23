@@ -7,4 +7,6 @@
 FROM bitnamilegacy/spark:3.5.0
 USER root
 RUN pip install --no-cache-dir numpy==1.26.4 pandas==2.2.2 pyarrow==16.1.0 requests==2.32.3 duckdb==1.1.3
+# shapely: phục vụ spark_nypd_spatial_etl.py --hdfs (tách lớp riêng để tận dụng cache build)
+RUN pip install --no-cache-dir shapely==2.1.2
 USER 1001

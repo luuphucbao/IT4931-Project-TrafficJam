@@ -1,6 +1,6 @@
 % ==============================================================================
 % CHƯƠNG 5 & CHƯƠNG 6: BÁO CÁO HỌC THUẬT CHUYÊN MÔN TRỤ CỘT 4 (IT4931)
-% Người thực hiện: Bùi Anh Minh (MSSV: 202400059 - Thành viên kỹ thuật)
+% Người thực hiện: Đặng Trung Hiếu (MSSV: 202416201 - Thành viên kỹ thuật)
 % Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (GVHD: TS. Vũ Tuyết Trinh - HUST)
 % ==============================================================================
 
@@ -59,14 +59,15 @@ Mỗi cửa sổ trượt gom nhóm theo cặp \texttt{(window, PULocationID, pi
 \begin{equation}
     \texttt{streaming\_window} \bowtie_{\texttt{location\_id} = \texttt{PULocationID} \,\land\, \texttt{hour\_of\_day} = \texttt{pickup\_hour}} \texttt{broadcast(iqr\_matrix)}
 \end{equation}
-Nhờ cơ chế *Hierarchical Fallback Imputation* của Trụ cột 3, ma trận ngưỡng bao phủ $100\%$ không gian - thời gian, đảm bảo không bao giờ phát sinh giá trị \texttt{NULL} khi Join luồng.
+Nhờ cơ chế *Hierarchical Fallback Imputation* của Trụ cột 3, ma trận ngưỡng bao phủ $100\%$ không gian - thời gian, đảm bảo không bao giờ phát sinh giá trị \texttt{NULL} khi Join luồng. Lưu ý thiết kế: dù chạy ở chế độ phát lại hay trực tiếp qua Kafka, khóa tra cứu vẫn dùng \textbf{giờ đón khách gốc (\texttt{pickup\_hour}, $23\text{h}$--$02\text{h}$)} thay vì giờ phát \texttt{event\_time}, nhằm giữ đúng bối cảnh giao thông đêm giao thừa của tập mẫu \texttt{stream\_sample\_10k.json} và đảm bảo nhất quán giữa hai chế độ.
 
 \subsection{Phân tầng Cảnh báo và Điểm nóng Đêm Giao Thừa (New Year's Eve Peak)}
-Mức độ nghiêm trọng của sự kiện được phân tầng tự động:
+Quy tắc phân loại dùng chung giữa chế độ phát lại (DuckDB) và chế độ cụm (Spark) được tách riêng tại \texttt{alert\_rules.py}: chỉ đánh giá các cửa sổ có tối thiểu $3$ chuyến xe (cửa sổ ít hơn gắn nhãn \texttt{LOW\_SAMPLE}, tránh nhiễu từ mẫu 1 chuyến), dùng \textbf{trung vị vận tốc} đại diện cho cửa sổ, và phân tầng tự động:
 \begin{itemize}
-    \item \textbf{Cảnh báo Đỏ (CRITICAL):} Vận tốc tức thời rơi xuống dưới ngưỡng ngoại lai Tukey $v < \max(3.0, Q_1 - 1.5\times\text{IQR})$ hoặc sụt giảm $\ge 35\%$ so với trung vị lịch sử $Q_2$. Đêm Giao thừa ghi nhận $589$ phân nhóm CRITICAL (và $1$ cảnh báo WARNING, tổng $590$ cửa sổ ùn tắc trên $4,569$ cửa sổ), tập trung tại các khu vực huyết mạch Manhattan như Garment District ($3.71\text{ km/h}$, giảm $78.1\%$), Upper East Side South ($4.65\text{ km/h}$, giảm $77.9\%$), Central Park ($5.54\text{ km/h}$, giảm $73.3\%$) và East Chelsea ($4.85\text{ km/h}$, giảm $72.3\%$).
-    \item \textbf{Cảnh báo Vàng (WARNING):} Vận tốc nằm trong khoảng $[Q_1 - 1.5\times\text{IQR}, Q_1 - 0.5\times\text{IQR})$.
-    \item \textbf{Thông thoáng (NORMAL):} Vận tốc duy trì trên ngưỡng động $Q_1 - 0.5\times\text{IQR}$.
+    \item \textbf{Cảnh báo Đỏ (CRITICAL):} Vận tốc trung vị dưới ngưỡng IQR \emph{và} đồng thời rơi xuống dưới ngưỡng ngoại lai Tukey $v < \max(3.0, Q_1 - 1.5\times\text{IQR})$ hoặc sụt giảm $\ge 50\%$ so với trung vị lịch sử $Q_2$. Đêm Giao thừa ghi nhận \textbf{$62$ phân nhóm CRITICAL} (cùng \textbf{$113$ WARNING}, tổng \textbf{$175$ cửa sổ ùn tắc} tại \textbf{$21$ khu vực} trên $4,569$ cửa sổ; $1,558$ cửa sổ \texttt{LOW\_SAMPLE} bị bỏ qua và $2,836$ cửa sổ \texttt{NORMAL}), tập trung tại các khu vực huyết mạch Manhattan như Garment District ($2.9\text{ km/h}$, giảm $82.9\%$), Clinton West ($5.2\text{ km/h}$, giảm $73.9\%$), Lenox Hill West ($7.9\text{ km/h}$, giảm $63.7\%$), Penn Station/Madison Sq West ($7.1\text{ km/h}$, giảm $63.5\%$) và East Chelsea ($7.2\text{ km/h}$, giảm $61.5\%$).
+    \item \textbf{Cảnh báo Vàng (WARNING):} Trung vị vận tốc thấp hơn ngưỡng IQR $\max(5.0, Q_1 - 0.5\times\text{IQR})$ nhưng chưa chạm mức nghiêm trọng.
+    \item \textbf{Chưa đủ chuyến (LOW\_SAMPLE):} Cửa sổ có $< 3$ chuyến xe, không phát cảnh báo.
+    \item \textbf{Thông thoáng (NORMAL):} Vận tốc duy trì trên ngưỡng động $\max(5.0, Q_1 - 0.5\times\text{IQR})$.
 \end{itemize}
 
 \begin{figure}[htbp]
@@ -76,13 +77,32 @@ Mức độ nghiêm trọng của sự kiện được phân tầng tự động
     \label{fig:p04_realtime_alerts}
 \end{figure}
 
-\section{Đồng Bộ Lũy Đẳng vào Elasticsearch Real-time Sink (\texttt{traffic\_realtime\_alerts})}
-Toàn bộ cảnh báo ùn tắc được ghi trực tiếp sang chỉ mục \texttt{traffic\_realtime\_alerts} của Elasticsearch 8.12 qua cơ chế \texttt{foreachBatch} / \texttt{\_bulk} Upsert.  
+\section{Đồng Bộ Lũy Đẳng vào Elasticsearch Real-time Sink (\texttt{traffic\_realtime\_alerts}) \& Đo Tải Cụm Docker}
+Toàn bộ cảnh báo ùn tắc được ghi trực tiếp sang chỉ mục \texttt{traffic\_realtime\_alerts} của Elasticsearch 8.12 qua cơ chế \texttt{foreachBatch} / \texttt{\_bulk} Upsert (kèm cơ chế ngắt mạch 60 giây nếu ES không phản hồi, để luồng cảnh báo Kafka không bị nghẽn).  
 Để đảm bảo tính nhất quán **Exactly-once / Idempotent Sink** (ngay cả khi một micro-batch bị tính toán lại do lỗi mạng), khóa định danh tài liệu được tạo lũy đẳng:
 \begin{equation}
     \texttt{alert\_id} = \texttt{"alert\_"} + \texttt{location\_id} + \texttt{"\_"} + \texttt{epoch\_seconds}(\texttt{window\_start})
 \end{equation}
-Tài liệu được bổ sung sẵn tọa độ tâm thực tế dạng \texttt{geo\_point: \{"lat": centroid\_lat, "lon": centroid\_lon\}} giúp tầng phục vụ truy vấn không gian tức thì.
+Tài liệu được bổ sung sẵn tọa độ tâm thực tế dạng \texttt{geo\_point: \{"lat": centroid\_lat, "lon": centroid\_lon\}} giúp tầng phục vụ truy vấn không gian tức thì. Khi cửa sổ được đánh giá lại và không còn kẹt, sink gửi lệnh \texttt{delete} theo cùng \texttt{alert\_id}.
+
+\subsection{Kết quả đo thông lượng và khôi phục Checkpoint trên cụm Docker (22/12/2026)}
+Cấu hình cụm: Spark standalone 2 worker (mỗi executor 1 core / 1 GB), Kafka 1 broker (topic 3 partition), trigger $10\text{ s}$, \texttt{maxOffsetsPerTrigger=20000} (trần cấu hình $2,000$ sự kiện/s), checkpoint trên HDFS (2 DataNode), sink ghi cảnh báo vào Kafka \texttt{traffic-congestion-alerts} (tắt Elasticsearch do máy giới hạn $7.4\text{ GB}$ RAM cho Docker). Mỗi mức tốc độ phát $150\text{ s}$:
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{rrrrrr}
+        \hline
+        \textbf{Tốc độ phát} & \textbf{Spark nhận} & \textbf{Xử lý batch} & \textbf{Trigger p50 / p95} & \textbf{State max} & \textbf{Lag p50 cuối bậc} \\
+        \hline
+        $100$/s & $100.0$/s & $462.4$ dòng/s & $2,152 / 2,721\text{ ms}$ & $2,077$ & $6.7\text{ s}$ \\
+        $500$/s & $499.9$/s & $2,489.2$ dòng/s & $2,007 / 3,077\text{ ms}$ & $2,784$ & $10.6\text{ s}$ \\
+        $1,000$/s & $999.7$/s & $4,425.8$ dòng/s & $2,262 / 3,052\text{ ms}$ & $3,081$ & $14.6\text{ s}$ \\
+        $2,000$/s & $1,999.8$/s & $7,483.1$ dòng/s & $2,671 / 2,946\text{ ms}$ & $3,150$ & $16.6\text{ s}$ \\
+        \hline
+    \end{tabular}
+    \caption{Thông lượng Spark Structured Streaming trên cụm Docker (\texttt{p04\_streaming\_cluster\_load\_summary.json}).}
+\end{table}
+\textbf{Kiểm chứng checkpoint HDFS:} Dừng driver sau batch 71, chờ khoảng $60\text{ s}$ rồi chạy lại đúng lệnh: ứng dụng tiếp tục từ batch 73, chỉ đọc đúng $9,463$ thông điệp tồn đọng (không đọc lại từ đầu), khôi phục $3,219$ dòng state; batch đầu mất $22.9\text{ s}$, sau 2 batch (batch 75) độ trễ đầu-cuối p50 trở về $3.6\text{ s}$ (\texttt{p04\_streaming\_checkpoint\_restart.json}).
 
 % ==============================================================================
 \chapter{Thiết Kế Tầng Phục Vụ Kiến Trúc Lambda \& Bảng Điều Khiển Web Thời Gian Thực}
@@ -103,7 +123,7 @@ Bảng nhìn hợp nhất \texttt{p04\_unified\_zone\_serving\_view.parquet} bao
 \section{Động Cơ Gom Cụm Lưới Địa Lý (Server-Side Geohash Grid Aggregation)}
 Việc hiển thị bản đồ nhiệt từ $2,161,034$ điểm tọa độ GPS va chạm giao thông NYPD là một thách thức lớn đối với hiệu năng trình duyệt. Nếu tải trực tiếp dữ liệu thô, khối lượng JSON vượt quá $150\text{ MB}$, khiến máy khách bị tràn RAM và treo giao diện.  
 Đề tài áp dụng giải thuật \textbf{Server-side Geohash Grid Aggregation}: toàn bộ $2.16$ triệu điểm GPS được tổng hợp tại server thành các ô lưới băm không gian $\sim 1.1\text{ km} \times 1.1\text{ km}$ ($0.01^\circ$).  
-Kết quả rút gọn dữ liệu từ $1,915,979$ tọa độ GPS NYPD hợp lệ (trong $2,161,034$ vụ va chạm gốc) xuống còn đúng \textbf{$974$ ô lưới đại diện}, giảm tải hơn $99.9\%$ băng thông và đưa thời gian truy vấn tầng phục vụ cache cục bộ xuống còn \textbf{$11.05\text{ ms}$} (nhanh hơn $9.4\times$ so với quét GPS thô $103.68\text{ ms}$, \textbf{đáp ứng xuất sắc cam kết SLA $< 100\text{ ms}$}; truy vấn server \texttt{geohash\_grid} trên Elasticsearch live đạt $< 25\text{ ms}$).
+Kết quả rút gọn dữ liệu từ $1,915,979$ tọa độ GPS NYPD hợp lệ (trong $2,161,034$ vụ va chạm gốc) xuống còn đúng \textbf{$974$ ô lưới đại diện}, giảm tải hơn $99.9\%$ băng thông và đưa thời gian truy vấn tầng phục vụ cache cục bộ xuống còn \textbf{$8.46\text{ ms}$} (nhanh hơn $9.4\times$ so với quét GPS thô $79.73\text{ ms}$, \textbf{đáp ứng xuất sắc cam kết SLA $< 100\text{ ms}$}; truy vấn server \texttt{geohash\_grid} trên Elasticsearch live chưa đo cùng lúc do giới hạn RAM $7.4\text{ GB}$ của Docker).
 
 \begin{figure}[htbp]
     \centering
@@ -135,6 +155,6 @@ Các tệp JSON lớn ít thay đổi (ranh giới 263 khu vực) được seria
 \section{Tổng Kết Đóng Góp Kỹ Thuật Trụ Cột 4}
 Phân hệ Trụ cột 4 đã hoàn thành xuất sắc toàn bộ các mục tiêu kỹ thuật được giao:
 1. Vận hành ổn định pipeline Spark Structured Streaming với cơ chế Event-Time Watermarking 10 phút, cứu sống thành công $575$ gói tin trễ mạng 4G ($77.91\%$) và dọn dẹp bộ nhớ RAM ngăn ngừa triệt để lỗi OOM.
-2. Thực thi Broadcast Join với ma trận 6,312 ngưỡng động IQR, nhận diện chính xác $590$ cửa sổ ùn tắc đêm Giao thừa quanh Garment District / Upper East Side South và đồng bộ lũy đẳng sang Elasticsearch Sink.
-3. Thiết lập tầng phục vụ Lambda Serving Layer với độ trễ phản hồi cache cục bộ $11.05\text{ ms}$ (đạt SLA $< 100\text{ ms}$), kết hợp công nghệ Geohash Grid Aggregation rút gọn $1,915,979$ điểm GPS NYPD hợp lệ thành $974$ ô lưới trên bản đồ nhiệt 2D.
+2. Thực thi Broadcast Join với ma trận 6,312 ngưỡng động IQR theo quy tắc thống nhất (\texttt{alert\_rules.py}: tối thiểu $3$ chuyến/cửa sổ, trung vị vận tốc), nhận diện \textbf{$175$ cửa sổ ùn tắc tại $21$ khu vực} đêm Giao thừa ($62$ \texttt{CRITICAL}, $113$ \texttt{WARNING}), đo thông lượng thật trên cụm Docker tới $2,000$ sự kiện/s và kiểm chứng khôi phục checkpoint trên HDFS.
+3. Thiết lập tầng phục vụ Lambda Serving Layer với độ trễ phản hồi cache cục bộ $8.46\text{ ms}$ (đạt SLA $< 100\text{ ms}$), kết hợp công nghệ Geohash Grid Aggregation rút gọn $1,915,979$ điểm GPS NYPD hợp lệ thành $974$ ô lưới trên bản đồ nhiệt 2D.
 4. Đưa cảnh báo từ Spark qua Kafka tới trình duyệt bằng Server-Sent Events (nối lại không mất sự kiện), và xây dựng Web Dashboard FastAPI + React 4 tab phục vụ Demo trực tiếp trước hội đồng.

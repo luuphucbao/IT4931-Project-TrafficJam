@@ -5,7 +5,7 @@
 UNIT TEST SUITE FOR PILLAR 4 (SPARK STREAMING & FASTAPI/REACT DASHBOARD)
 ==============================================================================
 Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh - HUST)
-Trụ cột 4: Bùi Anh Minh (MSSV: 202400059 - Thành viên kỹ thuật)
+Trụ cột 4: Đặng Trung Hiếu (MSSV: 202416201 - Thành viên kỹ thuật)
 ==============================================================================
 Bộ kiểm thử tự động 06 bài test thẩm định toàn bộ sản phẩm đầu ra của Trụ cột 4:
   1. test_01_streaming_watermark_and_sliding_window_metrics
@@ -75,14 +75,15 @@ class TestPillar4Handoff(unittest.TestCase):
         self.assertGreater(len(df_alerts), 1000)
         
         required_cols = {
-            "alert_id", "location_id", "borough", "zone_name", 
-            "current_speed_kmh", "congestion_threshold_kmh", "severity", "is_congested"
+            "alert_id", "location_id", "borough", "zone_name",
+            "current_speed_kmh", "congestion_threshold_kmh", "severity", "is_congested", "is_evaluated"
         }
         self.assertTrue(required_cols.issubset(set(df_alerts.columns)))
-        
-        # Kiểm tra đủ 3 phân tầng cảnh báo
+
+        # Kiểm tra đủ các phân tầng cảnh báo theo alert_rules.py (chặn parquet cũ chưa có LOW_SAMPLE)
         severities = set(df_alerts["severity"].unique())
-        self.assertTrue({"CRITICAL", "NORMAL"}.issubset(severities))
+        self.assertTrue({"CRITICAL", "WARNING", "NORMAL", "LOW_SAMPLE"}.issubset(severities))
+        self.assertTrue((df_alerts.loc[df_alerts["severity"] == "LOW_SAMPLE", "active_trip_count"] < 3).all())
         
         # Kiểm tra phát hiện các điểm nóng Manhattan đêm Giao thừa
         congested_zones = set(df_alerts[df_alerts["is_congested"] == True]["location_id"].unique())
@@ -156,7 +157,7 @@ class TestPillar4Handoff(unittest.TestCase):
         
         with open(runbook_path, "r", encoding="utf-8") as f:
             runbook_content = f.read()
-        self.assertIn("Bùi Anh Minh", runbook_content)
+        self.assertIn("Đặng Trung Hiếu", runbook_content)
         self.assertIn("Watermarking", runbook_content)
         self.assertIn("Geohash", runbook_content)
         

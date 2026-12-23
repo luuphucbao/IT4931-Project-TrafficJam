@@ -1,0 +1,4473 @@
+[
+  {
+    "location_id": 1,
+    "borough": "EWR",
+    "zone_name": "Newark Airport",
+    "service_zone": "EWR",
+    "centroid": {
+      "lat": 40.691831,
+      "lon": -74.174
+    },
+    "centroid_lat": 40.691831,
+    "centroid_lon": -74.174,
+    "total_trips": 238,
+    "avg_speed_kmh": 36.42,
+    "avg_fare_usd": 79.81,
+    "avg_duration_min": 28.51,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 2,
+    "borough": "Queens",
+    "zone_name": "Jamaica Bay",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.616745,
+      "lon": -73.831299
+    },
+    "centroid_lat": 40.616745,
+    "centroid_lon": -73.831299,
+    "total_trips": 56,
+    "avg_speed_kmh": 41.17,
+    "avg_fare_usd": 53.16,
+    "avg_duration_min": 36.8,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 3,
+    "borough": "Bronx",
+    "zone_name": "Allerton/Pelham Gardens",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.864474,
+      "lon": -73.847422
+    },
+    "centroid_lat": 40.864474,
+    "centroid_lon": -73.847422,
+    "total_trips": 1498,
+    "avg_speed_kmh": 22.85,
+    "avg_fare_usd": 35.62,
+    "avg_duration_min": 43.22,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 4,
+    "borough": "Manhattan",
+    "zone_name": "Alphabet City",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.723752,
+      "lon": -73.976968
+    },
+    "centroid_lat": 40.723752,
+    "centroid_lon": -73.976968,
+    "total_trips": 65821,
+    "avg_speed_kmh": 18.03,
+    "avg_fare_usd": 17.86,
+    "avg_duration_min": 15.47,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 5,
+    "borough": "Staten Island",
+    "zone_name": "Arden Heights",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.552659,
+      "lon": -74.188484
+    },
+    "centroid_lat": 40.552659,
+    "centroid_lon": -74.188484,
+    "total_trips": 2,
+    "avg_speed_kmh": 28.93,
+    "avg_fare_usd": 37.7,
+    "avg_duration_min": 43.61,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 6,
+    "borough": "Staten Island",
+    "zone_name": "Arrochar/Fort Wadsworth",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.600324,
+      "lon": -74.071771
+    },
+    "centroid_lat": 40.600324,
+    "centroid_lon": -74.071771,
+    "total_trips": 154,
+    "avg_speed_kmh": 38.22,
+    "avg_fare_usd": 31.38,
+    "avg_duration_min": 23.5,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 7,
+    "borough": "Queens",
+    "zone_name": "Astoria",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.761493,
+      "lon": -73.919694
+    },
+    "centroid_lat": 40.761493,
+    "centroid_lon": -73.919694,
+    "total_trips": 24887,
+    "avg_speed_kmh": 21.07,
+    "avg_fare_usd": 22.67,
+    "avg_duration_min": 19.87,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 8,
+    "borough": "Queens",
+    "zone_name": "Astoria Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.778559,
+      "lon": -73.923086
+    },
+    "centroid_lat": 40.778559,
+    "centroid_lon": -73.923086,
+    "total_trips": 186,
+    "avg_speed_kmh": 32.37,
+    "avg_fare_usd": 49.46,
+    "avg_duration_min": 22.07,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 9,
+    "borough": "Queens",
+    "zone_name": "Auburndale",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.751035,
+      "lon": -73.787949
+    },
+    "centroid_lat": 40.751035,
+    "centroid_lon": -73.787949,
+    "total_trips": 681,
+    "avg_speed_kmh": 26.36,
+    "avg_fare_usd": 32.11,
+    "avg_duration_min": 32.52,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 10,
+    "borough": "Queens",
+    "zone_name": "Baisley Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.678953,
+      "lon": -73.790986
+    },
+    "centroid_lat": 40.678953,
+    "centroid_lon": -73.790986,
+    "total_trips": 13123,
+    "avg_speed_kmh": 32.36,
+    "avg_fare_usd": 56.89,
+    "avg_duration_min": 39.99,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 11,
+    "borough": "Brooklyn",
+    "zone_name": "Bath Beach",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.604273,
+      "lon": -74.007488
+    },
+    "centroid_lat": 40.604273,
+    "centroid_lon": -74.007488,
+    "total_trips": 1107,
+    "avg_speed_kmh": 23.3,
+    "avg_fare_usd": 35.91,
+    "avg_duration_min": 40.02,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 12,
+    "borough": "Manhattan",
+    "zone_name": "Battery Park",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.702946,
+      "lon": -74.015564
+    },
+    "centroid_lat": 40.702946,
+    "centroid_lon": -74.015564,
+    "total_trips": 16108,
+    "avg_speed_kmh": 19.42,
+    "avg_fare_usd": 25.13,
+    "avg_duration_min": 22.03,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 13,
+    "borough": "Manhattan",
+    "zone_name": "Battery Park City",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.712038,
+      "lon": -74.016079
+    },
+    "centroid_lat": 40.712038,
+    "centroid_lon": -74.016079,
+    "total_trips": 242070,
+    "avg_speed_kmh": 21.58,
+    "avg_fare_usd": 23.25,
+    "avg_duration_min": 18.9,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 14,
+    "borough": "Brooklyn",
+    "zone_name": "Bay Ridge",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.624835,
+      "lon": -74.029892
+    },
+    "centroid_lat": 40.624835,
+    "centroid_lon": -74.029892,
+    "total_trips": 5526,
+    "avg_speed_kmh": 23.62,
+    "avg_fare_usd": 35.99,
+    "avg_duration_min": 41.62,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 15,
+    "borough": "Queens",
+    "zone_name": "Bay Terrace/Fort Totten",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.783333,
+      "lon": -73.785972
+    },
+    "centroid_lat": 40.783333,
+    "centroid_lon": -73.785972,
+    "total_trips": 617,
+    "avg_speed_kmh": 33.19,
+    "avg_fare_usd": 37.98,
+    "avg_duration_min": 37.49,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 16,
+    "borough": "Queens",
+    "zone_name": "Bayside",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.762738,
+      "lon": -73.773422
+    },
+    "centroid_lat": 40.762738,
+    "centroid_lon": -73.773422,
+    "total_trips": 955,
+    "avg_speed_kmh": 29.62,
+    "avg_fare_usd": 34.93,
+    "avg_duration_min": 36.4,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 17,
+    "borough": "Brooklyn",
+    "zone_name": "Bedford",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.691507,
+      "lon": -73.949905
+    },
+    "centroid_lat": 40.691507,
+    "centroid_lon": -73.949905,
+    "total_trips": 12114,
+    "avg_speed_kmh": 17.03,
+    "avg_fare_usd": 27.11,
+    "avg_duration_min": 30.51,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 18,
+    "borough": "Bronx",
+    "zone_name": "Bedford Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.867682,
+      "lon": -73.890183
+    },
+    "centroid_lat": 40.867682,
+    "centroid_lon": -73.890183,
+    "total_trips": 2497,
+    "avg_speed_kmh": 21.44,
+    "avg_fare_usd": 34.53,
+    "avg_duration_min": 40.55,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 19,
+    "borough": "Queens",
+    "zone_name": "Bellerose",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.735487,
+      "lon": -73.726655
+    },
+    "centroid_lat": 40.735487,
+    "centroid_lon": -73.726655,
+    "total_trips": 1391,
+    "avg_speed_kmh": 34.46,
+    "avg_fare_usd": 36.79,
+    "avg_duration_min": 32.6,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 20,
+    "borough": "Bronx",
+    "zone_name": "Belmont",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.85778,
+      "lon": -73.885867
+    },
+    "centroid_lat": 40.85778,
+    "centroid_lon": -73.885867,
+    "total_trips": 1661,
+    "avg_speed_kmh": 20.4,
+    "avg_fare_usd": 33.59,
+    "avg_duration_min": 42.13,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 21,
+    "borough": "Brooklyn",
+    "zone_name": "Bensonhurst East",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.601429,
+      "lon": -73.983537
+    },
+    "centroid_lat": 40.601429,
+    "centroid_lon": -73.983537,
+    "total_trips": 2000,
+    "avg_speed_kmh": 17.91,
+    "avg_fare_usd": 31.6,
+    "avg_duration_min": 42.07,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 22,
+    "borough": "Brooklyn",
+    "zone_name": "Bensonhurst West",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.612218,
+      "lon": -73.995259
+    },
+    "centroid_lat": 40.612218,
+    "centroid_lon": -73.995259,
+    "total_trips": 2899,
+    "avg_speed_kmh": 17.87,
+    "avg_fare_usd": 31.44,
+    "avg_duration_min": 41.03,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 23,
+    "borough": "Staten Island",
+    "zone_name": "Bloomfield/Emerson Hill",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.606448,
+      "lon": -74.170887
+    },
+    "centroid_lat": 40.606448,
+    "centroid_lon": -74.170887,
+    "total_trips": 126,
+    "avg_speed_kmh": 41.79,
+    "avg_fare_usd": 51.96,
+    "avg_duration_min": 37.68,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 24,
+    "borough": "Manhattan",
+    "zone_name": "Bloomingdale",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.80197,
+      "lon": -73.96548
+    },
+    "centroid_lat": 40.80197,
+    "centroid_lon": -73.96548,
+    "total_trips": 100661,
+    "avg_speed_kmh": 17.85,
+    "avg_fare_usd": 16.45,
+    "avg_duration_min": 14.08,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 25,
+    "borough": "Brooklyn",
+    "zone_name": "Boerum Hill",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.685634,
+      "lon": -73.986114
+    },
+    "centroid_lat": 40.685634,
+    "centroid_lon": -73.986114,
+    "total_trips": 21302,
+    "avg_speed_kmh": 19.0,
+    "avg_fare_usd": 25.55,
+    "avg_duration_min": 25.35,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 26,
+    "borough": "Brooklyn",
+    "zone_name": "Borough Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.63095,
+      "lon": -73.988661
+    },
+    "centroid_lat": 40.63095,
+    "centroid_lon": -73.988661,
+    "total_trips": 3955,
+    "avg_speed_kmh": 14.6,
+    "avg_fare_usd": 28.08,
+    "avg_duration_min": 39.09,
+    "congestion_level": "Severe Congestion"
+  },
+  {
+    "location_id": 27,
+    "borough": "Queens",
+    "zone_name": "Breezy Point/Fort Tilden/Riis Beach",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.559133,
+      "lon": -73.906908
+    },
+    "centroid_lat": 40.559133,
+    "centroid_lon": -73.906908,
+    "total_trips": 157,
+    "avg_speed_kmh": 34.09,
+    "avg_fare_usd": 40.91,
+    "avg_duration_min": 33.58,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 28,
+    "borough": "Queens",
+    "zone_name": "Briarwood/Jamaica Hills",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.711596,
+      "lon": -73.808729
+    },
+    "centroid_lat": 40.711596,
+    "centroid_lon": -73.808729,
+    "total_trips": 4980,
+    "avg_speed_kmh": 34.31,
+    "avg_fare_usd": 42.18,
+    "avg_duration_min": 29.33,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 29,
+    "borough": "Brooklyn",
+    "zone_name": "Brighton Beach",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.580922,
+      "lon": -73.961217
+    },
+    "centroid_lat": 40.580922,
+    "centroid_lon": -73.961217,
+    "total_trips": 2693,
+    "avg_speed_kmh": 20.44,
+    "avg_fare_usd": 39.01,
+    "avg_duration_min": 50.55,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 30,
+    "borough": "Queens",
+    "zone_name": "Broad Channel",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.603687,
+      "lon": -73.821927
+    },
+    "centroid_lat": 40.603687,
+    "centroid_lon": -73.821927,
+    "total_trips": 78,
+    "avg_speed_kmh": 30.01,
+    "avg_fare_usd": 29.53,
+    "avg_duration_min": 25.87,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 31,
+    "borough": "Bronx",
+    "zone_name": "Bronx Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.857747,
+      "lon": -73.875476
+    },
+    "centroid_lat": 40.857747,
+    "centroid_lon": -73.875476,
+    "total_trips": 307,
+    "avg_speed_kmh": 26.22,
+    "avg_fare_usd": 41.2,
+    "avg_duration_min": 37.49,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 32,
+    "borough": "Bronx",
+    "zone_name": "Bronxdale",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.864002,
+      "lon": -73.864901
+    },
+    "centroid_lat": 40.864002,
+    "centroid_lon": -73.864901,
+    "total_trips": 1755,
+    "avg_speed_kmh": 20.91,
+    "avg_fare_usd": 36.18,
+    "avg_duration_min": 47.27,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 33,
+    "borough": "Brooklyn",
+    "zone_name": "Brooklyn Heights",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.695798,
+      "lon": -73.99525
+    },
+    "centroid_lat": 40.695798,
+    "centroid_lon": -73.99525,
+    "total_trips": 27332,
+    "avg_speed_kmh": 21.15,
+    "avg_fare_usd": 26.81,
+    "avg_duration_min": 24.4,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 34,
+    "borough": "Brooklyn",
+    "zone_name": "Brooklyn Navy Yard",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.700856,
+      "lon": -73.971189
+    },
+    "centroid_lat": 40.700856,
+    "centroid_lon": -73.971189,
+    "total_trips": 2301,
+    "avg_speed_kmh": 22.7,
+    "avg_fare_usd": 27.11,
+    "avg_duration_min": 22.59,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 35,
+    "borough": "Brooklyn",
+    "zone_name": "Brownsville",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.664003,
+      "lon": -73.910258
+    },
+    "centroid_lat": 40.664003,
+    "centroid_lon": -73.910258,
+    "total_trips": 10742,
+    "avg_speed_kmh": 15.59,
+    "avg_fare_usd": 28.34,
+    "avg_duration_min": 37.81,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 36,
+    "borough": "Brooklyn",
+    "zone_name": "Bushwick North",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.700522,
+      "lon": -73.917711
+    },
+    "centroid_lat": 40.700522,
+    "centroid_lon": -73.917711,
+    "total_trips": 7951,
+    "avg_speed_kmh": 21.83,
+    "avg_fare_usd": 27.75,
+    "avg_duration_min": 25.18,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 37,
+    "borough": "Brooklyn",
+    "zone_name": "Bushwick South",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.694994,
+      "lon": -73.92224
+    },
+    "centroid_lat": 40.694994,
+    "centroid_lon": -73.92224,
+    "total_trips": 12420,
+    "avg_speed_kmh": 19.32,
+    "avg_fare_usd": 27.92,
+    "avg_duration_min": 29.63,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 38,
+    "borough": "Queens",
+    "zone_name": "Cambria Heights",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.694341,
+      "lon": -73.735554
+    },
+    "centroid_lat": 40.694341,
+    "centroid_lon": -73.735554,
+    "total_trips": 1945,
+    "avg_speed_kmh": 27.4,
+    "avg_fare_usd": 45.55,
+    "avg_duration_min": 50.29,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 39,
+    "borough": "Brooklyn",
+    "zone_name": "Canarsie",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.638037,
+      "lon": -73.899735
+    },
+    "centroid_lat": 40.638037,
+    "centroid_lon": -73.899735,
+    "total_trips": 14246,
+    "avg_speed_kmh": 18.47,
+    "avg_fare_usd": 30.97,
+    "avg_duration_min": 37.56,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 40,
+    "borough": "Brooklyn",
+    "zone_name": "Carroll Gardens",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.679199,
+      "lon": -73.995956
+    },
+    "centroid_lat": 40.679199,
+    "centroid_lon": -73.995956,
+    "total_trips": 7036,
+    "avg_speed_kmh": 20.75,
+    "avg_fare_usd": 25.01,
+    "avg_duration_min": 21.92,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 41,
+    "borough": "Manhattan",
+    "zone_name": "Central Harlem",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.804334,
+      "lon": -73.951292
+    },
+    "centroid_lat": 40.804334,
+    "centroid_lon": -73.951292,
+    "total_trips": 109203,
+    "avg_speed_kmh": 17.6,
+    "avg_fare_usd": 17.66,
+    "avg_duration_min": 15.69,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 42,
+    "borough": "Manhattan",
+    "zone_name": "Central Harlem North",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.818258,
+      "lon": -73.940772
+    },
+    "centroid_lat": 40.818258,
+    "centroid_lon": -73.940772,
+    "total_trips": 53256,
+    "avg_speed_kmh": 18.83,
+    "avg_fare_usd": 21.29,
+    "avg_duration_min": 20.7,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 43,
+    "borough": "Manhattan",
+    "zone_name": "Central Park",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.782478,
+      "lon": -73.965554
+    },
+    "centroid_lat": 40.782478,
+    "centroid_lon": -73.965554,
+    "total_trips": 628336,
+    "avg_speed_kmh": 14.79,
+    "avg_fare_usd": 15.54,
+    "avg_duration_min": 14.58,
+    "congestion_level": "Severe Congestion"
+  },
+  {
+    "location_id": 44,
+    "borough": "Staten Island",
+    "zone_name": "Charleston/Tottenville",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.525495,
+      "lon": -74.233534
+    },
+    "centroid_lat": 40.525495,
+    "centroid_lon": -74.233534,
+    "total_trips": 6,
+    "avg_speed_kmh": 63.03,
+    "avg_fare_usd": 60.87,
+    "avg_duration_min": 36.78,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 45,
+    "borough": "Manhattan",
+    "zone_name": "Chinatown",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.712459,
+      "lon": -73.998151
+    },
+    "centroid_lat": 40.712459,
+    "centroid_lon": -73.998151,
+    "total_trips": 60583,
+    "avg_speed_kmh": 17.13,
+    "avg_fare_usd": 21.2,
+    "avg_duration_min": 19.64,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 46,
+    "borough": "Bronx",
+    "zone_name": "City Island",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.849086,
+      "lon": -73.781987
+    },
+    "centroid_lat": 40.849086,
+    "centroid_lon": -73.781987,
+    "total_trips": 291,
+    "avg_speed_kmh": 29.72,
+    "avg_fare_usd": 44.16,
+    "avg_duration_min": 46.96,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 47,
+    "borough": "Bronx",
+    "zone_name": "Claremont/Bathgate",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.842749,
+      "lon": -73.900316
+    },
+    "centroid_lat": 40.842749,
+    "centroid_lon": -73.900316,
+    "total_trips": 2616,
+    "avg_speed_kmh": 20.36,
+    "avg_fare_usd": 31.57,
+    "avg_duration_min": 38.49,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 48,
+    "borough": "Manhattan",
+    "zone_name": "Clinton East",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.762253,
+      "lon": -73.989845
+    },
+    "centroid_lat": 40.762253,
+    "centroid_lon": -73.989845,
+    "total_trips": 990130,
+    "avg_speed_kmh": 16.46,
+    "avg_fare_usd": 16.07,
+    "avg_duration_min": 14.18,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 49,
+    "borough": "Brooklyn",
+    "zone_name": "Clinton Hill",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.687967,
+      "lon": -73.962364
+    },
+    "centroid_lat": 40.687967,
+    "centroid_lon": -73.962364,
+    "total_trips": 12051,
+    "avg_speed_kmh": 17.7,
+    "avg_fare_usd": 27.58,
+    "avg_duration_min": 30.44,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 50,
+    "borough": "Manhattan",
+    "zone_name": "Clinton West",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.766238,
+      "lon": -73.995135
+    },
+    "centroid_lat": 40.766238,
+    "centroid_lon": -73.995135,
+    "total_trips": 237677,
+    "avg_speed_kmh": 17.58,
+    "avg_fare_usd": 16.48,
+    "avg_duration_min": 14.17,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 51,
+    "borough": "Bronx",
+    "zone_name": "Co-Op City",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.873973,
+      "lon": -73.828264
+    },
+    "centroid_lat": 40.873973,
+    "centroid_lon": -73.828264,
+    "total_trips": 5242,
+    "avg_speed_kmh": 24.22,
+    "avg_fare_usd": 39.71,
+    "avg_duration_min": 48.93,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 52,
+    "borough": "Brooklyn",
+    "zone_name": "Cobble Hill",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.686651,
+      "lon": -73.996724
+    },
+    "centroid_lat": 40.686651,
+    "centroid_lon": -73.996724,
+    "total_trips": 8680,
+    "avg_speed_kmh": 19.15,
+    "avg_fare_usd": 25.04,
+    "avg_duration_min": 22.75,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 53,
+    "borough": "Queens",
+    "zone_name": "College Point",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.780912,
+      "lon": -73.842813
+    },
+    "centroid_lat": 40.780912,
+    "centroid_lon": -73.842813,
+    "total_trips": 1092,
+    "avg_speed_kmh": 29.43,
+    "avg_fare_usd": 33.99,
+    "avg_duration_min": 30.42,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 54,
+    "borough": "Brooklyn",
+    "zone_name": "Columbia Street",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.687201,
+      "lon": -74.002911
+    },
+    "centroid_lat": 40.687201,
+    "centroid_lon": -74.002911,
+    "total_trips": 1554,
+    "avg_speed_kmh": 23.37,
+    "avg_fare_usd": 29.05,
+    "avg_duration_min": 23.87,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 55,
+    "borough": "Brooklyn",
+    "zone_name": "Coney Island",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.576961,
+      "lon": -73.987943
+    },
+    "centroid_lat": 40.576961,
+    "centroid_lon": -73.987943,
+    "total_trips": 5473,
+    "avg_speed_kmh": 21.24,
+    "avg_fare_usd": 41.6,
+    "avg_duration_min": 54.02,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 56,
+    "borough": "Queens",
+    "zone_name": "Corona",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.741407,
+      "lon": -73.858845
+    },
+    "centroid_lat": 40.741407,
+    "centroid_lon": -73.858845,
+    "total_trips": 4291,
+    "avg_speed_kmh": 27.58,
+    "avg_fare_usd": 38.25,
+    "avg_duration_min": 30.89,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 57,
+    "borough": "Queens",
+    "zone_name": "Corona",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.751819,
+      "lon": -73.853582
+    },
+    "centroid_lat": 40.751819,
+    "centroid_lon": -73.853582,
+    "total_trips": 248,
+    "avg_speed_kmh": 31.75,
+    "avg_fare_usd": 33.79,
+    "avg_duration_min": 26.49,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 58,
+    "borough": "Bronx",
+    "zone_name": "Country Club",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.841452,
+      "lon": -73.820393
+    },
+    "centroid_lat": 40.841452,
+    "centroid_lon": -73.820393,
+    "total_trips": 142,
+    "avg_speed_kmh": 30.59,
+    "avg_fare_usd": 32.95,
+    "avg_duration_min": 29.03,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 59,
+    "borough": "Bronx",
+    "zone_name": "Crotona Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.83855,
+      "lon": -73.894986
+    },
+    "centroid_lat": 40.83855,
+    "centroid_lon": -73.894986,
+    "total_trips": 87,
+    "avg_speed_kmh": 22.78,
+    "avg_fare_usd": 33.1,
+    "avg_duration_min": 39.69,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 60,
+    "borough": "Bronx",
+    "zone_name": "Crotona Park East",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.83399,
+      "lon": -73.8859
+    },
+    "centroid_lat": 40.83399,
+    "centroid_lon": -73.8859,
+    "total_trips": 1953,
+    "avg_speed_kmh": 20.81,
+    "avg_fare_usd": 31.49,
+    "avg_duration_min": 38.69,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 61,
+    "borough": "Brooklyn",
+    "zone_name": "Crown Heights North",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.674469,
+      "lon": -73.939287
+    },
+    "centroid_lat": 40.674469,
+    "centroid_lon": -73.939287,
+    "total_trips": 24231,
+    "avg_speed_kmh": 16.36,
+    "avg_fare_usd": 27.89,
+    "avg_duration_min": 33.33,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 62,
+    "borough": "Brooklyn",
+    "zone_name": "Crown Heights South",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.66654,
+      "lon": -73.948789
+    },
+    "centroid_lat": 40.66654,
+    "centroid_lon": -73.948789,
+    "total_trips": 7964,
+    "avg_speed_kmh": 15.58,
+    "avg_fare_usd": 27.52,
+    "avg_duration_min": 34.02,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 63,
+    "borough": "Brooklyn",
+    "zone_name": "Cypress Hills",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.68384,
+      "lon": -73.878173
+    },
+    "centroid_lat": 40.68384,
+    "centroid_lon": -73.878173,
+    "total_trips": 3690,
+    "avg_speed_kmh": 20.51,
+    "avg_fare_usd": 30.87,
+    "avg_duration_min": 35.1,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 64,
+    "borough": "Queens",
+    "zone_name": "Douglaston",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.760616,
+      "lon": -73.739337
+    },
+    "centroid_lat": 40.760616,
+    "centroid_lon": -73.739337,
+    "total_trips": 597,
+    "avg_speed_kmh": 39.37,
+    "avg_fare_usd": 36.55,
+    "avg_duration_min": 30.52,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 65,
+    "borough": "Brooklyn",
+    "zone_name": "Downtown Brooklyn/MetroTech",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.695338,
+      "lon": -73.986086
+    },
+    "centroid_lat": 40.695338,
+    "centroid_lon": -73.986086,
+    "total_trips": 29624,
+    "avg_speed_kmh": 22.0,
+    "avg_fare_usd": 26.29,
+    "avg_duration_min": 23.33,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 66,
+    "borough": "Brooklyn",
+    "zone_name": "DUMBO/Vinegar Hill",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.702259,
+      "lon": -73.985702
+    },
+    "centroid_lat": 40.702259,
+    "centroid_lon": -73.985702,
+    "total_trips": 19155,
+    "avg_speed_kmh": 21.92,
+    "avg_fare_usd": 26.65,
+    "avg_duration_min": 22.37,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 67,
+    "borough": "Brooklyn",
+    "zone_name": "Dyker Heights",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.619619,
+      "lon": -74.013801
+    },
+    "centroid_lat": 40.619619,
+    "centroid_lon": -74.013801,
+    "total_trips": 1500,
+    "avg_speed_kmh": 21.01,
+    "avg_fare_usd": 31.91,
+    "avg_duration_min": 35.19,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 68,
+    "borough": "Manhattan",
+    "zone_name": "East Chelsea",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.748428,
+      "lon": -73.999917
+    },
+    "centroid_lat": 40.748428,
+    "centroid_lon": -73.999917,
+    "total_trips": 1065890,
+    "avg_speed_kmh": 14.29,
+    "avg_fare_usd": 17.66,
+    "avg_duration_min": 17.06,
+    "congestion_level": "Severe Congestion"
+  },
+  {
+    "location_id": 69,
+    "borough": "Bronx",
+    "zone_name": "East Concourse/Concourse Village",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.831417,
+      "lon": -73.915029
+    },
+    "centroid_lat": 40.831417,
+    "centroid_lon": -73.915029,
+    "total_trips": 5999,
+    "avg_speed_kmh": 18.91,
+    "avg_fare_usd": 29.59,
+    "avg_duration_min": 35.79,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 70,
+    "borough": "Queens",
+    "zone_name": "East Elmhurst",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.763352,
+      "lon": -73.868396
+    },
+    "centroid_lat": 40.763352,
+    "centroid_lon": -73.868396,
+    "total_trips": 149412,
+    "avg_speed_kmh": 33.05,
+    "avg_fare_usd": 42.44,
+    "avg_duration_min": 30.75,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 71,
+    "borough": "Brooklyn",
+    "zone_name": "East Flatbush/Farragut",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.644288,
+      "lon": -73.937966
+    },
+    "centroid_lat": 40.644288,
+    "centroid_lon": -73.937966,
+    "total_trips": 8636,
+    "avg_speed_kmh": 15.04,
+    "avg_fare_usd": 26.87,
+    "avg_duration_min": 34.89,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 72,
+    "borough": "Brooklyn",
+    "zone_name": "East Flatbush/Remsen Village",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.652365,
+      "lon": -73.922251
+    },
+    "centroid_lat": 40.652365,
+    "centroid_lon": -73.922251,
+    "total_trips": 10204,
+    "avg_speed_kmh": 15.82,
+    "avg_fare_usd": 28.0,
+    "avg_duration_min": 35.99,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 73,
+    "borough": "Queens",
+    "zone_name": "East Flushing",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.754109,
+      "lon": -73.807294
+    },
+    "centroid_lat": 40.754109,
+    "centroid_lon": -73.807294,
+    "total_trips": 474,
+    "avg_speed_kmh": 22.52,
+    "avg_fare_usd": 31.92,
+    "avg_duration_min": 38.43,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 74,
+    "borough": "Manhattan",
+    "zone_name": "East Harlem North",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.801169,
+      "lon": -73.937346
+    },
+    "centroid_lat": 40.801169,
+    "centroid_lon": -73.937346,
+    "total_trips": 97898,
+    "avg_speed_kmh": 19.69,
+    "avg_fare_usd": 17.67,
+    "avg_duration_min": 15.54,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 75,
+    "borough": "Manhattan",
+    "zone_name": "East Harlem South",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.790011,
+      "lon": -73.94575
+    },
+    "centroid_lat": 40.790011,
+    "centroid_lon": -73.94575,
+    "total_trips": 247019,
+    "avg_speed_kmh": 18.56,
+    "avg_fare_usd": 16.25,
+    "avg_duration_min": 14.39,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 76,
+    "borough": "Brooklyn",
+    "zone_name": "East New York",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.660935,
+      "lon": -73.876821
+    },
+    "centroid_lat": 40.660935,
+    "centroid_lon": -73.876821,
+    "total_trips": 18048,
+    "avg_speed_kmh": 18.5,
+    "avg_fare_usd": 30.67,
+    "avg_duration_min": 38.97,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 77,
+    "borough": "Brooklyn",
+    "zone_name": "East New York/Pennsylvania Avenue",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.666559,
+      "lon": -73.895364
+    },
+    "centroid_lat": 40.666559,
+    "centroid_lon": -73.895364,
+    "total_trips": 4284,
+    "avg_speed_kmh": 17.7,
+    "avg_fare_usd": 30.02,
+    "avg_duration_min": 38.72,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 78,
+    "borough": "Bronx",
+    "zone_name": "East Tremont",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.84496,
+      "lon": -73.885522
+    },
+    "centroid_lat": 40.84496,
+    "centroid_lon": -73.885522,
+    "total_trips": 3124,
+    "avg_speed_kmh": 20.28,
+    "avg_fare_usd": 32.16,
+    "avg_duration_min": 40.4,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 79,
+    "borough": "Manhattan",
+    "zone_name": "East Village",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.72762,
+      "lon": -73.985937
+    },
+    "centroid_lat": 40.72762,
+    "centroid_lon": -73.985937,
+    "total_trips": 907541,
+    "avg_speed_kmh": 16.93,
+    "avg_fare_usd": 15.54,
+    "avg_duration_min": 13.66,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 80,
+    "borough": "Brooklyn",
+    "zone_name": "East Williamsburg",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.71537,
+      "lon": -73.936793
+    },
+    "centroid_lat": 40.71537,
+    "centroid_lon": -73.936793,
+    "total_trips": 17999,
+    "avg_speed_kmh": 24.97,
+    "avg_fare_usd": 28.32,
+    "avg_duration_min": 22.08,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 81,
+    "borough": "Bronx",
+    "zone_name": "Eastchester",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.880935,
+      "lon": -73.836643
+    },
+    "centroid_lat": 40.880935,
+    "centroid_lon": -73.836643,
+    "total_trips": 1984,
+    "avg_speed_kmh": 23.64,
+    "avg_fare_usd": 37.84,
+    "avg_duration_min": 46.57,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 82,
+    "borough": "Queens",
+    "zone_name": "Elmhurst",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.739496,
+      "lon": -73.877118
+    },
+    "centroid_lat": 40.739496,
+    "centroid_lon": -73.877118,
+    "total_trips": 8936,
+    "avg_speed_kmh": 25.1,
+    "avg_fare_usd": 31.49,
+    "avg_duration_min": 23.3,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 83,
+    "borough": "Queens",
+    "zone_name": "Elmhurst/Maspeth",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.738324,
+      "lon": -73.892173
+    },
+    "centroid_lat": 40.738324,
+    "centroid_lon": -73.892173,
+    "total_trips": 3343,
+    "avg_speed_kmh": 28.96,
+    "avg_fare_usd": 31.79,
+    "avg_duration_min": 20.4,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 84,
+    "borough": "Staten Island",
+    "zone_name": "Eltingville/Annadale/Prince's Bay",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.528686,
+      "lon": -74.187674
+    },
+    "centroid_lat": 40.528686,
+    "centroid_lon": -74.187674,
+    "total_trips": 10,
+    "avg_speed_kmh": 45.13,
+    "avg_fare_usd": 48.82,
+    "avg_duration_min": 34.29,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 85,
+    "borough": "Brooklyn",
+    "zone_name": "Erasmus",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.646116,
+      "lon": -73.951623
+    },
+    "centroid_lat": 40.646116,
+    "centroid_lon": -73.951623,
+    "total_trips": 5337,
+    "avg_speed_kmh": 15.84,
+    "avg_fare_usd": 28.47,
+    "avg_duration_min": 35.79,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 86,
+    "borough": "Queens",
+    "zone_name": "Far Rockaway",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.602433,
+      "lon": -73.755244
+    },
+    "centroid_lat": 40.602433,
+    "centroid_lon": -73.755244,
+    "total_trips": 3594,
+    "avg_speed_kmh": 23.27,
+    "avg_fare_usd": 50.23,
+    "avg_duration_min": 65.88,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 87,
+    "borough": "Manhattan",
+    "zone_name": "Financial District North",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.706808,
+      "lon": -74.007496
+    },
+    "centroid_lat": 40.706808,
+    "centroid_lon": -74.007496,
+    "total_trips": 221196,
+    "avg_speed_kmh": 21.37,
+    "avg_fare_usd": 23.36,
+    "avg_duration_min": 19.38,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 88,
+    "borough": "Manhattan",
+    "zone_name": "Financial District South",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.703358,
+      "lon": -74.011515
+    },
+    "centroid_lat": 40.703358,
+    "centroid_lon": -74.011515,
+    "total_trips": 118260,
+    "avg_speed_kmh": 22.3,
+    "avg_fare_usd": 24.78,
+    "avg_duration_min": 20.83,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 89,
+    "borough": "Brooklyn",
+    "zone_name": "Flatbush/Ditmas Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.6379,
+      "lon": -73.960968
+    },
+    "centroid_lat": 40.6379,
+    "centroid_lon": -73.960968,
+    "total_trips": 13106,
+    "avg_speed_kmh": 16.3,
+    "avg_fare_usd": 29.28,
+    "avg_duration_min": 37.49,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 90,
+    "borough": "Manhattan",
+    "zone_name": "Flatiron",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.742279,
+      "lon": -73.996971
+    },
+    "centroid_lat": 40.742279,
+    "centroid_lon": -73.996971,
+    "total_trips": 626764,
+    "avg_speed_kmh": 14.77,
+    "avg_fare_usd": 15.12,
+    "avg_duration_min": 14.0,
+    "congestion_level": "Severe Congestion"
+  },
+  {
+    "location_id": 91,
+    "borough": "Brooklyn",
+    "zone_name": "Flatlands",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.626273,
+      "lon": -73.930097
+    },
+    "centroid_lat": 40.626273,
+    "centroid_lon": -73.930097,
+    "total_trips": 9194,
+    "avg_speed_kmh": 16.07,
+    "avg_fare_usd": 28.92,
+    "avg_duration_min": 38.84,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 92,
+    "borough": "Queens",
+    "zone_name": "Flushing",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.761102,
+      "lon": -73.828859
+    },
+    "centroid_lat": 40.761102,
+    "centroid_lon": -73.828859,
+    "total_trips": 3746,
+    "avg_speed_kmh": 26.71,
+    "avg_fare_usd": 32.22,
+    "avg_duration_min": 32.06,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 93,
+    "borough": "Queens",
+    "zone_name": "Flushing Meadows-Corona Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.740676,
+      "lon": -73.840867
+    },
+    "centroid_lat": 40.740676,
+    "centroid_lon": -73.840867,
+    "total_trips": 17703,
+    "avg_speed_kmh": 39.97,
+    "avg_fare_usd": 50.79,
+    "avg_duration_min": 26.0,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 94,
+    "borough": "Bronx",
+    "zone_name": "Fordham South",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.858155,
+      "lon": -73.899536
+    },
+    "centroid_lat": 40.858155,
+    "centroid_lon": -73.899536,
+    "total_trips": 1287,
+    "avg_speed_kmh": 19.4,
+    "avg_fare_usd": 32.05,
+    "avg_duration_min": 39.85,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 95,
+    "borough": "Queens",
+    "zone_name": "Forest Hills",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.721432,
+      "lon": -73.847669
+    },
+    "centroid_lat": 40.721432,
+    "centroid_lon": -73.847669,
+    "total_trips": 9188,
+    "avg_speed_kmh": 24.66,
+    "avg_fare_usd": 30.28,
+    "avg_duration_min": 28.76,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 96,
+    "borough": "Queens",
+    "zone_name": "Forest Park/Highland Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.697001,
+      "lon": -73.871558
+    },
+    "centroid_lat": 40.697001,
+    "centroid_lon": -73.871558,
+    "total_trips": 241,
+    "avg_speed_kmh": 26.87,
+    "avg_fare_usd": 30.89,
+    "avg_duration_min": 22.94,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 97,
+    "borough": "Brooklyn",
+    "zone_name": "Fort Greene",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.690787,
+      "lon": -73.974882
+    },
+    "centroid_lat": 40.690787,
+    "centroid_lon": -73.974882,
+    "total_trips": 23474,
+    "avg_speed_kmh": 19.18,
+    "avg_fare_usd": 24.96,
+    "avg_duration_min": 24.3,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 98,
+    "borough": "Queens",
+    "zone_name": "Fresh Meadows",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.734463,
+      "lon": -73.777253
+    },
+    "centroid_lat": 40.734463,
+    "centroid_lon": -73.777253,
+    "total_trips": 1011,
+    "avg_speed_kmh": 25.7,
+    "avg_fare_usd": 32.87,
+    "avg_duration_min": 35.99,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 99,
+    "borough": "Staten Island",
+    "zone_name": "Freshkills Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.576774,
+      "lon": -74.186419
+    },
+    "centroid_lat": 40.576774,
+    "centroid_lon": -74.186419,
+    "total_trips": 2,
+    "avg_speed_kmh": 46.75,
+    "avg_fare_usd": 43.7,
+    "avg_duration_min": 29.58,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 100,
+    "borough": "Manhattan",
+    "zone_name": "Garment District",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.753513,
+      "lon": -73.988787
+    },
+    "centroid_lat": 40.753513,
+    "centroid_lon": -73.988787,
+    "total_trips": 597943,
+    "avg_speed_kmh": 13.91,
+    "avg_fare_usd": 16.91,
+    "avg_duration_min": 15.76,
+    "congestion_level": "Severe Congestion"
+  },
+  {
+    "location_id": 101,
+    "borough": "Queens",
+    "zone_name": "Glen Oaks",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.745994,
+      "lon": -73.711026
+    },
+    "centroid_lat": 40.745994,
+    "centroid_lon": -73.711026,
+    "total_trips": 848,
+    "avg_speed_kmh": 35.11,
+    "avg_fare_usd": 39.29,
+    "avg_duration_min": 36.13,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 102,
+    "borough": "Queens",
+    "zone_name": "Glendale",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.703546,
+      "lon": -73.875736
+    },
+    "centroid_lat": 40.703546,
+    "centroid_lon": -73.875736,
+    "total_trips": 1861,
+    "avg_speed_kmh": 21.75,
+    "avg_fare_usd": 27.89,
+    "avg_duration_min": 27.57,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 103,
+    "borough": "Manhattan",
+    "zone_name": "Governor's Island/Ellis Island/Liberty Island",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.68986,
+      "lon": -74.045288
+    },
+    "centroid_lat": 40.68986,
+    "centroid_lon": -74.045288,
+    "total_trips": 0,
+    "avg_speed_kmh": 0.0,
+    "avg_fare_usd": 0.0,
+    "avg_duration_min": 0.0,
+    "congestion_level": "No Data"
+  },
+  {
+    "location_id": 104,
+    "borough": "Manhattan",
+    "zone_name": "Governor's Island/Ellis Island/Liberty Island",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.698769,
+      "lon": -74.040771
+    },
+    "centroid_lat": 40.698769,
+    "centroid_lon": -74.040771,
+    "total_trips": 0,
+    "avg_speed_kmh": 0.0,
+    "avg_fare_usd": 0.0,
+    "avg_duration_min": 0.0,
+    "congestion_level": "No Data"
+  },
+  {
+    "location_id": 105,
+    "borough": "Manhattan",
+    "zone_name": "Governor's Island/Ellis Island/Liberty Island",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.688784,
+      "lon": -74.019073
+    },
+    "centroid_lat": 40.688784,
+    "centroid_lon": -74.019073,
+    "total_trips": 4,
+    "avg_speed_kmh": 21.35,
+    "avg_fare_usd": 20.67,
+    "avg_duration_min": 16.44,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 106,
+    "borough": "Brooklyn",
+    "zone_name": "Gowanus",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.673513,
+      "lon": -73.990647
+    },
+    "centroid_lat": 40.673513,
+    "centroid_lon": -73.990647,
+    "total_trips": 3229,
+    "avg_speed_kmh": 19.82,
+    "avg_fare_usd": 27.92,
+    "avg_duration_min": 26.99,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 107,
+    "borough": "Manhattan",
+    "zone_name": "Gramercy",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.736824,
+      "lon": -73.984052
+    },
+    "centroid_lat": 40.736824,
+    "centroid_lon": -73.984052,
+    "total_trips": 790488,
+    "avg_speed_kmh": 15.73,
+    "avg_fare_usd": 14.88,
+    "avg_duration_min": 13.46,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 108,
+    "borough": "Brooklyn",
+    "zone_name": "Gravesend",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.588403,
+      "lon": -73.981431
+    },
+    "centroid_lat": 40.588403,
+    "centroid_lon": -73.981431,
+    "total_trips": 2098,
+    "avg_speed_kmh": 20.55,
+    "avg_fare_usd": 37.75,
+    "avg_duration_min": 48.42,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 109,
+    "borough": "Staten Island",
+    "zone_name": "Great Kills",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.551863,
+      "lon": -74.15089
+    },
+    "centroid_lat": 40.551863,
+    "centroid_lon": -74.15089,
+    "total_trips": 25,
+    "avg_speed_kmh": 36.92,
+    "avg_fare_usd": 47.62,
+    "avg_duration_min": 41.04,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 110,
+    "borough": "Staten Island",
+    "zone_name": "Great Kills Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.54578,
+      "lon": -74.128342
+    },
+    "centroid_lat": 40.54578,
+    "centroid_lon": -74.128342,
+    "total_trips": 1,
+    "avg_speed_kmh": 28.34,
+    "avg_fare_usd": 10.0,
+    "avg_duration_min": 6.13,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 111,
+    "borough": "Brooklyn",
+    "zone_name": "Green-Wood Cemetery",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.652137,
+      "lon": -73.990235
+    },
+    "centroid_lat": 40.652137,
+    "centroid_lon": -73.990235,
+    "total_trips": 60,
+    "avg_speed_kmh": 19.31,
+    "avg_fare_usd": 34.03,
+    "avg_duration_min": 37.09,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 112,
+    "borough": "Brooklyn",
+    "zone_name": "Greenpoint",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.729506,
+      "lon": -73.94954
+    },
+    "centroid_lat": 40.729506,
+    "centroid_lon": -73.94954,
+    "total_trips": 14856,
+    "avg_speed_kmh": 22.18,
+    "avg_fare_usd": 24.84,
+    "avg_duration_min": 21.17,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 113,
+    "borough": "Manhattan",
+    "zone_name": "Greenwich Village North",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.732579,
+      "lon": -73.994305
+    },
+    "centroid_lat": 40.732579,
+    "centroid_lon": -73.994305,
+    "total_trips": 560540,
+    "avg_speed_kmh": 14.26,
+    "avg_fare_usd": 15.13,
+    "avg_duration_min": 14.26,
+    "congestion_level": "Severe Congestion"
+  },
+  {
+    "location_id": 114,
+    "borough": "Manhattan",
+    "zone_name": "Greenwich Village South",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.72834,
+      "lon": -73.99738
+    },
+    "centroid_lat": 40.72834,
+    "centroid_lon": -73.99738,
+    "total_trips": 573227,
+    "avg_speed_kmh": 15.56,
+    "avg_fare_usd": 15.49,
+    "avg_duration_min": 14.16,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 115,
+    "borough": "Staten Island",
+    "zone_name": "Grymes Hill/Clifton",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.617971,
+      "lon": -74.087839
+    },
+    "centroid_lat": 40.617971,
+    "centroid_lon": -74.087839,
+    "total_trips": 78,
+    "avg_speed_kmh": 38.29,
+    "avg_fare_usd": 38.01,
+    "avg_duration_min": 29.28,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 116,
+    "borough": "Manhattan",
+    "zone_name": "Hamilton Heights",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.827013,
+      "lon": -73.948522
+    },
+    "centroid_lat": 40.827013,
+    "centroid_lon": -73.948522,
+    "total_trips": 35236,
+    "avg_speed_kmh": 21.13,
+    "avg_fare_usd": 21.8,
+    "avg_duration_min": 18.85,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 117,
+    "borough": "Queens",
+    "zone_name": "Hammels/Arverne",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.594059,
+      "lon": -73.789622
+    },
+    "centroid_lat": 40.594059,
+    "centroid_lon": -73.789622,
+    "total_trips": 3602,
+    "avg_speed_kmh": 22.62,
+    "avg_fare_usd": 46.96,
+    "avg_duration_min": 60.8,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 118,
+    "borough": "Staten Island",
+    "zone_name": "Heartland Village/Todt Hill",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.586555,
+      "lon": -74.132979
+    },
+    "centroid_lat": 40.586555,
+    "centroid_lon": -74.132979,
+    "total_trips": 71,
+    "avg_speed_kmh": 38.43,
+    "avg_fare_usd": 48.24,
+    "avg_duration_min": 39.15,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 119,
+    "borough": "Bronx",
+    "zone_name": "Highbridge",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.837827,
+      "lon": -73.926157
+    },
+    "centroid_lat": 40.837827,
+    "centroid_lon": -73.926157,
+    "total_trips": 3409,
+    "avg_speed_kmh": 22.92,
+    "avg_fare_usd": 31.75,
+    "avg_duration_min": 33.28,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 120,
+    "borough": "Manhattan",
+    "zone_name": "Highbridge Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.846668,
+      "lon": -73.930182
+    },
+    "centroid_lat": 40.846668,
+    "centroid_lon": -73.930182,
+    "total_trips": 212,
+    "avg_speed_kmh": 29.79,
+    "avg_fare_usd": 32.11,
+    "avg_duration_min": 19.3,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 121,
+    "borough": "Queens",
+    "zone_name": "Hillcrest/Pomonok",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.728333,
+      "lon": -73.802444
+    },
+    "centroid_lat": 40.728333,
+    "centroid_lon": -73.802444,
+    "total_trips": 2724,
+    "avg_speed_kmh": 23.39,
+    "avg_fare_usd": 30.66,
+    "avg_duration_min": 34.89,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 122,
+    "borough": "Queens",
+    "zone_name": "Hollis",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.710639,
+      "lon": -73.761137
+    },
+    "centroid_lat": 40.710639,
+    "centroid_lon": -73.761137,
+    "total_trips": 1296,
+    "avg_speed_kmh": 23.77,
+    "avg_fare_usd": 35.73,
+    "avg_duration_min": 41.72,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 123,
+    "borough": "Brooklyn",
+    "zone_name": "Homecrest",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.599954,
+      "lon": -73.964334
+    },
+    "centroid_lat": 40.599954,
+    "centroid_lon": -73.964334,
+    "total_trips": 2818,
+    "avg_speed_kmh": 16.61,
+    "avg_fare_usd": 29.8,
+    "avg_duration_min": 39.43,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 124,
+    "borough": "Queens",
+    "zone_name": "Howard Beach",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.658248,
+      "lon": -73.844919
+    },
+    "centroid_lat": 40.658248,
+    "centroid_lon": -73.844919,
+    "total_trips": 2548,
+    "avg_speed_kmh": 31.26,
+    "avg_fare_usd": 38.85,
+    "avg_duration_min": 30.62,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 125,
+    "borough": "Manhattan",
+    "zone_name": "Hudson Sq",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.72629,
+      "lon": -74.007486
+    },
+    "centroid_lat": 40.72629,
+    "centroid_lon": -74.007486,
+    "total_trips": 199462,
+    "avg_speed_kmh": 16.14,
+    "avg_fare_usd": 16.8,
+    "avg_duration_min": 15.12,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 126,
+    "borough": "Bronx",
+    "zone_name": "Hunts Point",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.812074,
+      "lon": -73.885538
+    },
+    "centroid_lat": 40.812074,
+    "centroid_lon": -73.885538,
+    "total_trips": 2265,
+    "avg_speed_kmh": 22.32,
+    "avg_fare_usd": 30.37,
+    "avg_duration_min": 33.06,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 127,
+    "borough": "Manhattan",
+    "zone_name": "Inwood",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.866075,
+      "lon": -73.919308
+    },
+    "centroid_lat": 40.866075,
+    "centroid_lon": -73.919308,
+    "total_trips": 4019,
+    "avg_speed_kmh": 24.56,
+    "avg_fare_usd": 30.42,
+    "avg_duration_min": 31.76,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 128,
+    "borough": "Manhattan",
+    "zone_name": "Inwood Hill Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.872379,
+      "lon": -73.92437
+    },
+    "centroid_lat": 40.872379,
+    "centroid_lon": -73.92437,
+    "total_trips": 356,
+    "avg_speed_kmh": 25.99,
+    "avg_fare_usd": 30.75,
+    "avg_duration_min": 27.0,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 129,
+    "borough": "Queens",
+    "zone_name": "Jackson Heights",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.757312,
+      "lon": -73.885317
+    },
+    "centroid_lat": 40.757312,
+    "centroid_lon": -73.885317,
+    "total_trips": 13837,
+    "avg_speed_kmh": 25.91,
+    "avg_fare_usd": 28.85,
+    "avg_duration_min": 21.89,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 130,
+    "borough": "Queens",
+    "zone_name": "Jamaica",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.704369,
+      "lon": -73.79398
+    },
+    "centroid_lat": 40.704369,
+    "centroid_lon": -73.79398,
+    "total_trips": 11759,
+    "avg_speed_kmh": 31.36,
+    "avg_fare_usd": 37.39,
+    "avg_duration_min": 29.39,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 131,
+    "borough": "Queens",
+    "zone_name": "Jamaica Estates",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.720655,
+      "lon": -73.776101
+    },
+    "centroid_lat": 40.720655,
+    "centroid_lon": -73.776101,
+    "total_trips": 2434,
+    "avg_speed_kmh": 26.05,
+    "avg_fare_usd": 33.71,
+    "avg_duration_min": 37.18,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 132,
+    "borough": "Queens",
+    "zone_name": "JFK Airport",
+    "service_zone": "Airports",
+    "centroid": {
+      "lat": 40.646985,
+      "lon": -73.786533
+    },
+    "centroid_lat": 40.646985,
+    "centroid_lon": -73.786533,
+    "total_trips": 1764475,
+    "avg_speed_kmh": 38.14,
+    "avg_fare_usd": 62.4,
+    "avg_duration_min": 44.15,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 133,
+    "borough": "Brooklyn",
+    "zone_name": "Kensington",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.64059,
+      "lon": -73.976199
+    },
+    "centroid_lat": 40.64059,
+    "centroid_lon": -73.976199,
+    "total_trips": 2754,
+    "avg_speed_kmh": 19.28,
+    "avg_fare_usd": 29.23,
+    "avg_duration_min": 33.38,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 134,
+    "borough": "Queens",
+    "zone_name": "Kew Gardens",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.708051,
+      "lon": -73.828712
+    },
+    "centroid_lat": 40.708051,
+    "centroid_lon": -73.828712,
+    "total_trips": 4636,
+    "avg_speed_kmh": 31.35,
+    "avg_fare_usd": 46.01,
+    "avg_duration_min": 24.43,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 135,
+    "borough": "Queens",
+    "zone_name": "Kew Gardens Hills",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.728378,
+      "lon": -73.821196
+    },
+    "centroid_lat": 40.728378,
+    "centroid_lon": -73.821196,
+    "total_trips": 2007,
+    "avg_speed_kmh": 24.88,
+    "avg_fare_usd": 32.72,
+    "avg_duration_min": 34.72,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 136,
+    "borough": "Bronx",
+    "zone_name": "Kingsbridge Heights",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.865264,
+      "lon": -73.905911
+    },
+    "centroid_lat": 40.865264,
+    "centroid_lon": -73.905911,
+    "total_trips": 1958,
+    "avg_speed_kmh": 20.76,
+    "avg_fare_usd": 33.08,
+    "avg_duration_min": 40.67,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 137,
+    "borough": "Manhattan",
+    "zone_name": "Kips Bay",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.740439,
+      "lon": -73.976495
+    },
+    "centroid_lat": 40.740439,
+    "centroid_lon": -73.976495,
+    "total_trips": 417043,
+    "avg_speed_kmh": 16.98,
+    "avg_fare_usd": 15.16,
+    "avg_duration_min": 13.74,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 138,
+    "borough": "Queens",
+    "zone_name": "LaGuardia Airport",
+    "service_zone": "Airports",
+    "centroid": {
+      "lat": 40.774376,
+      "lon": -73.873629
+    },
+    "centroid_lat": 40.774376,
+    "centroid_lon": -73.873629,
+    "total_trips": 1233025,
+    "avg_speed_kmh": 32.63,
+    "avg_fare_usd": 42.98,
+    "avg_duration_min": 31.45,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 139,
+    "borough": "Queens",
+    "zone_name": "Laurelton",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.677098,
+      "lon": -73.744234
+    },
+    "centroid_lat": 40.677098,
+    "centroid_lon": -73.744234,
+    "total_trips": 2092,
+    "avg_speed_kmh": 25.08,
+    "avg_fare_usd": 43.09,
+    "avg_duration_min": 51.14,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 140,
+    "borough": "Manhattan",
+    "zone_name": "Lenox Hill East",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.765484,
+      "lon": -73.954739
+    },
+    "centroid_lat": 40.765484,
+    "centroid_lon": -73.954739,
+    "total_trips": 773670,
+    "avg_speed_kmh": 16.67,
+    "avg_fare_usd": 15.55,
+    "avg_duration_min": 13.93,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 141,
+    "borough": "Manhattan",
+    "zone_name": "Lenox Hill West",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.766948,
+      "lon": -73.959635
+    },
+    "centroid_lat": 40.766948,
+    "centroid_lon": -73.959635,
+    "total_trips": 896016,
+    "avg_speed_kmh": 15.99,
+    "avg_fare_usd": 13.65,
+    "avg_duration_min": 12.15,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 142,
+    "borough": "Manhattan",
+    "zone_name": "Lincoln Square East",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.773633,
+      "lon": -73.981532
+    },
+    "centroid_lat": 40.773633,
+    "centroid_lon": -73.981532,
+    "total_trips": 1271436,
+    "avg_speed_kmh": 15.94,
+    "avg_fare_usd": 14.58,
+    "avg_duration_min": 13.1,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 143,
+    "borough": "Manhattan",
+    "zone_name": "Lincoln Square West",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.775965,
+      "lon": -73.987646
+    },
+    "centroid_lat": 40.775965,
+    "centroid_lon": -73.987646,
+    "total_trips": 439475,
+    "avg_speed_kmh": 16.76,
+    "avg_fare_usd": 14.51,
+    "avg_duration_min": 12.71,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 144,
+    "borough": "Manhattan",
+    "zone_name": "Little Italy/NoLiTa",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.720889,
+      "lon": -73.996919
+    },
+    "centroid_lat": 40.720889,
+    "centroid_lon": -73.996919,
+    "total_trips": 404689,
+    "avg_speed_kmh": 15.35,
+    "avg_fare_usd": 17.08,
+    "avg_duration_min": 15.91,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 145,
+    "borough": "Queens",
+    "zone_name": "Long Island City/Hunters Point",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.745379,
+      "lon": -73.948891
+    },
+    "centroid_lat": 40.745379,
+    "centroid_lon": -73.948891,
+    "total_trips": 25250,
+    "avg_speed_kmh": 24.98,
+    "avg_fare_usd": 34.07,
+    "avg_duration_min": 21.48,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 146,
+    "borough": "Queens",
+    "zone_name": "Long Island City/Queens Plaza",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.754243,
+      "lon": -73.934829
+    },
+    "centroid_lat": 40.754243,
+    "centroid_lon": -73.934829,
+    "total_trips": 18541,
+    "avg_speed_kmh": 19.82,
+    "avg_fare_usd": 21.62,
+    "avg_duration_min": 18.2,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 147,
+    "borough": "Bronx",
+    "zone_name": "Longwood",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.819676,
+      "lon": -73.898956
+    },
+    "centroid_lat": 40.819676,
+    "centroid_lon": -73.898956,
+    "total_trips": 1913,
+    "avg_speed_kmh": 19.47,
+    "avg_fare_usd": 29.72,
+    "avg_duration_min": 35.25,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 148,
+    "borough": "Manhattan",
+    "zone_name": "Lower East Side",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.718938,
+      "lon": -73.990896
+    },
+    "centroid_lat": 40.718938,
+    "centroid_lon": -73.990896,
+    "total_trips": 427630,
+    "avg_speed_kmh": 18.03,
+    "avg_fare_usd": 17.92,
+    "avg_duration_min": 15.28,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 149,
+    "borough": "Brooklyn",
+    "zone_name": "Madison",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.604914,
+      "lon": -73.948136
+    },
+    "centroid_lat": 40.604914,
+    "centroid_lon": -73.948136,
+    "total_trips": 2303,
+    "avg_speed_kmh": 16.3,
+    "avg_fare_usd": 29.85,
+    "avg_duration_min": 40.04,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 150,
+    "borough": "Brooklyn",
+    "zone_name": "Manhattan Beach",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.580473,
+      "lon": -73.943629
+    },
+    "centroid_lat": 40.580473,
+    "centroid_lon": -73.943629,
+    "total_trips": 1270,
+    "avg_speed_kmh": 22.5,
+    "avg_fare_usd": 34.47,
+    "avg_duration_min": 40.01,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 151,
+    "borough": "Manhattan",
+    "zone_name": "Manhattan Valley",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.797962,
+      "lon": -73.968168
+    },
+    "centroid_lat": 40.797962,
+    "centroid_lon": -73.968168,
+    "total_trips": 311656,
+    "avg_speed_kmh": 17.59,
+    "avg_fare_usd": 15.19,
+    "avg_duration_min": 12.99,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 152,
+    "borough": "Manhattan",
+    "zone_name": "Manhattanville",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.817975,
+      "lon": -73.953782
+    },
+    "centroid_lat": 40.817975,
+    "centroid_lon": -73.953782,
+    "total_trips": 28424,
+    "avg_speed_kmh": 20.51,
+    "avg_fare_usd": 19.13,
+    "avg_duration_min": 16.24,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 153,
+    "borough": "Manhattan",
+    "zone_name": "Marble Hill",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.875968,
+      "lon": -73.910379
+    },
+    "centroid_lat": 40.875968,
+    "centroid_lon": -73.910379,
+    "total_trips": 667,
+    "avg_speed_kmh": 22.39,
+    "avg_fare_usd": 29.54,
+    "avg_duration_min": 32.8,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 154,
+    "borough": "Brooklyn",
+    "zone_name": "Marine Park/Floyd Bennett Field",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.593571,
+      "lon": -73.902597
+    },
+    "centroid_lat": 40.593571,
+    "centroid_lon": -73.902597,
+    "total_trips": 600,
+    "avg_speed_kmh": 38.54,
+    "avg_fare_usd": 31.65,
+    "avg_duration_min": 21.27,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 155,
+    "borough": "Brooklyn",
+    "zone_name": "Marine Park/Mill Basin",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.614591,
+      "lon": -73.915277
+    },
+    "centroid_lat": 40.614591,
+    "centroid_lon": -73.915277,
+    "total_trips": 4090,
+    "avg_speed_kmh": 18.92,
+    "avg_fare_usd": 31.45,
+    "avg_duration_min": 38.22,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 156,
+    "borough": "Staten Island",
+    "zone_name": "Mariners Harbor",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.631308,
+      "lon": -74.167235
+    },
+    "centroid_lat": 40.631308,
+    "centroid_lon": -74.167235,
+    "total_trips": 34,
+    "avg_speed_kmh": 44.34,
+    "avg_fare_usd": 64.51,
+    "avg_duration_min": 36.81,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 157,
+    "borough": "Queens",
+    "zone_name": "Maspeth",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.723995,
+      "lon": -73.90233
+    },
+    "centroid_lat": 40.723995,
+    "centroid_lon": -73.90233,
+    "total_trips": 6687,
+    "avg_speed_kmh": 29.17,
+    "avg_fare_usd": 35.95,
+    "avg_duration_min": 21.67,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 158,
+    "borough": "Manhattan",
+    "zone_name": "Meatpacking/West Village West",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.735035,
+      "lon": -74.008984
+    },
+    "centroid_lat": 40.735035,
+    "centroid_lon": -74.008984,
+    "total_trips": 397337,
+    "avg_speed_kmh": 15.68,
+    "avg_fare_usd": 17.25,
+    "avg_duration_min": 15.88,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 159,
+    "borough": "Bronx",
+    "zone_name": "Melrose South",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.81826,
+      "lon": -73.912849
+    },
+    "centroid_lat": 40.81826,
+    "centroid_lon": -73.912849,
+    "total_trips": 5273,
+    "avg_speed_kmh": 18.11,
+    "avg_fare_usd": 27.14,
+    "avg_duration_min": 31.93,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 160,
+    "borough": "Queens",
+    "zone_name": "Middle Village",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.718337,
+      "lon": -73.880051
+    },
+    "centroid_lat": 40.718337,
+    "centroid_lon": -73.880051,
+    "total_trips": 2230,
+    "avg_speed_kmh": 25.24,
+    "avg_fare_usd": 33.41,
+    "avg_duration_min": 27.47,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 161,
+    "borough": "Manhattan",
+    "zone_name": "Midtown Center",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.758028,
+      "lon": -73.977698
+    },
+    "centroid_lat": 40.758028,
+    "centroid_lon": -73.977698,
+    "total_trips": 1844591,
+    "avg_speed_kmh": 13.69,
+    "avg_fare_usd": 16.65,
+    "avg_duration_min": 15.58,
+    "congestion_level": "Severe Congestion"
+  },
+  {
+    "location_id": 162,
+    "borough": "Manhattan",
+    "zone_name": "Midtown East",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.756688,
+      "lon": -73.972356
+    },
+    "centroid_lat": 40.756688,
+    "centroid_lon": -73.972356,
+    "total_trips": 1369728,
+    "avg_speed_kmh": 14.42,
+    "avg_fare_usd": 16.13,
+    "avg_duration_min": 14.96,
+    "congestion_level": "Severe Congestion"
+  },
+  {
+    "location_id": 163,
+    "borough": "Manhattan",
+    "zone_name": "Midtown North",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.764421,
+      "lon": -73.977569
+    },
+    "centroid_lat": 40.764421,
+    "centroid_lon": -73.977569,
+    "total_trips": 1126066,
+    "avg_speed_kmh": 14.28,
+    "avg_fare_usd": 16.75,
+    "avg_duration_min": 15.38,
+    "congestion_level": "Severe Congestion"
+  },
+  {
+    "location_id": 164,
+    "borough": "Manhattan",
+    "zone_name": "Midtown South",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.748575,
+      "lon": -73.985156
+    },
+    "centroid_lat": 40.748575,
+    "centroid_lon": -73.985156,
+    "total_trips": 896261,
+    "avg_speed_kmh": 14.62,
+    "avg_fare_usd": 16.52,
+    "avg_duration_min": 14.98,
+    "congestion_level": "Severe Congestion"
+  },
+  {
+    "location_id": 165,
+    "borough": "Brooklyn",
+    "zone_name": "Midwood",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.620924,
+      "lon": -73.956825
+    },
+    "centroid_lat": 40.620924,
+    "centroid_lon": -73.956825,
+    "total_trips": 4324,
+    "avg_speed_kmh": 14.54,
+    "avg_fare_usd": 27.57,
+    "avg_duration_min": 39.33,
+    "congestion_level": "Severe Congestion"
+  },
+  {
+    "location_id": 166,
+    "borough": "Manhattan",
+    "zone_name": "Morningside Heights",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.809457,
+      "lon": -73.961764
+    },
+    "centroid_lat": 40.809457,
+    "centroid_lon": -73.961764,
+    "total_trips": 188366,
+    "avg_speed_kmh": 18.11,
+    "avg_fare_usd": 17.74,
+    "avg_duration_min": 15.37,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 167,
+    "borough": "Bronx",
+    "zone_name": "Morrisania/Melrose",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.827513,
+      "lon": -73.902352
+    },
+    "centroid_lat": 40.827513,
+    "centroid_lon": -73.902352,
+    "total_trips": 3765,
+    "avg_speed_kmh": 18.04,
+    "avg_fare_usd": 29.39,
+    "avg_duration_min": 36.15,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 168,
+    "borough": "Bronx",
+    "zone_name": "Mott Haven/Port Morris",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.807347,
+      "lon": -73.916822
+    },
+    "centroid_lat": 40.807347,
+    "centroid_lon": -73.916822,
+    "total_trips": 10365,
+    "avg_speed_kmh": 23.33,
+    "avg_fare_usd": 26.75,
+    "avg_duration_min": 25.76,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 169,
+    "borough": "Bronx",
+    "zone_name": "Mount Hope",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.849058,
+      "lon": -73.905122
+    },
+    "centroid_lat": 40.849058,
+    "centroid_lon": -73.905122,
+    "total_trips": 3305,
+    "avg_speed_kmh": 20.75,
+    "avg_fare_usd": 30.35,
+    "avg_duration_min": 35.42,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 170,
+    "borough": "Manhattan",
+    "zone_name": "Murray Hill",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.747746,
+      "lon": -73.978492
+    },
+    "centroid_lat": 40.747746,
+    "centroid_lon": -73.978492,
+    "total_trips": 1129024,
+    "avg_speed_kmh": 14.74,
+    "avg_fare_usd": 16.1,
+    "avg_duration_min": 14.76,
+    "congestion_level": "Severe Congestion"
+  },
+  {
+    "location_id": 171,
+    "borough": "Queens",
+    "zone_name": "Murray Hill-Queens",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.768352,
+      "lon": -73.809546
+    },
+    "centroid_lat": 40.768352,
+    "centroid_lon": -73.809546,
+    "total_trips": 1142,
+    "avg_speed_kmh": 24.62,
+    "avg_fare_usd": 33.11,
+    "avg_duration_min": 36.58,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 172,
+    "borough": "Staten Island",
+    "zone_name": "New Dorp/Midland Beach",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.571769,
+      "lon": -74.105019
+    },
+    "centroid_lat": 40.571769,
+    "centroid_lon": -74.105019,
+    "total_trips": 66,
+    "avg_speed_kmh": 34.55,
+    "avg_fare_usd": 36.72,
+    "avg_duration_min": 30.31,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 173,
+    "borough": "Queens",
+    "zone_name": "North Corona",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.752579,
+      "lon": -73.863038
+    },
+    "centroid_lat": 40.752579,
+    "centroid_lon": -73.863038,
+    "total_trips": 1737,
+    "avg_speed_kmh": 24.59,
+    "avg_fare_usd": 27.22,
+    "avg_duration_min": 25.82,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 174,
+    "borough": "Bronx",
+    "zone_name": "Norwood",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.877138,
+      "lon": -73.879022
+    },
+    "centroid_lat": 40.877138,
+    "centroid_lon": -73.879022,
+    "total_trips": 2021,
+    "avg_speed_kmh": 23.58,
+    "avg_fare_usd": 38.55,
+    "avg_duration_min": 45.86,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 175,
+    "borough": "Queens",
+    "zone_name": "Oakland Gardens",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.742672,
+      "lon": -73.754622
+    },
+    "centroid_lat": 40.742672,
+    "centroid_lon": -73.754622,
+    "total_trips": 848,
+    "avg_speed_kmh": 30.92,
+    "avg_fare_usd": 35.78,
+    "avg_duration_min": 35.68,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 176,
+    "borough": "Staten Island",
+    "zone_name": "Oakwood",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.561994,
+      "lon": -74.122584
+    },
+    "centroid_lat": 40.561994,
+    "centroid_lon": -74.122584,
+    "total_trips": 27,
+    "avg_speed_kmh": 30.53,
+    "avg_fare_usd": 36.4,
+    "avg_duration_min": 31.88,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 177,
+    "borough": "Brooklyn",
+    "zone_name": "Ocean Hill",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.676644,
+      "lon": -73.913632
+    },
+    "centroid_lat": 40.676644,
+    "centroid_lon": -73.913632,
+    "total_trips": 8085,
+    "avg_speed_kmh": 17.08,
+    "avg_fare_usd": 29.01,
+    "avg_duration_min": 35.34,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 178,
+    "borough": "Brooklyn",
+    "zone_name": "Ocean Parkway South",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.617315,
+      "lon": -73.970326
+    },
+    "centroid_lat": 40.617315,
+    "centroid_lon": -73.970326,
+    "total_trips": 1021,
+    "avg_speed_kmh": 16.41,
+    "avg_fare_usd": 28.47,
+    "avg_duration_min": 36.59,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 179,
+    "borough": "Queens",
+    "zone_name": "Old Astoria",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.77157,
+      "lon": -73.928333
+    },
+    "centroid_lat": 40.77157,
+    "centroid_lon": -73.928333,
+    "total_trips": 9138,
+    "avg_speed_kmh": 20.39,
+    "avg_fare_usd": 23.88,
+    "avg_duration_min": 22.03,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 180,
+    "borough": "Queens",
+    "zone_name": "Ozone Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.675595,
+      "lon": -73.847043
+    },
+    "centroid_lat": 40.675595,
+    "centroid_lon": -73.847043,
+    "total_trips": 1757,
+    "avg_speed_kmh": 24.24,
+    "avg_fare_usd": 33.52,
+    "avg_duration_min": 31.28,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 181,
+    "borough": "Brooklyn",
+    "zone_name": "Park Slope",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.670374,
+      "lon": -73.981414
+    },
+    "centroid_lat": 40.670374,
+    "centroid_lon": -73.981414,
+    "total_trips": 19252,
+    "avg_speed_kmh": 18.77,
+    "avg_fare_usd": 26.85,
+    "avg_duration_min": 26.98,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 182,
+    "borough": "Bronx",
+    "zone_name": "Parkchester",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.837749,
+      "lon": -73.857987
+    },
+    "centroid_lat": 40.837749,
+    "centroid_lon": -73.857987,
+    "total_trips": 3795,
+    "avg_speed_kmh": 21.83,
+    "avg_fare_usd": 35.09,
+    "avg_duration_min": 43.77,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 183,
+    "borough": "Bronx",
+    "zone_name": "Pelham Bay",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.849173,
+      "lon": -73.831582
+    },
+    "centroid_lat": 40.849173,
+    "centroid_lon": -73.831582,
+    "total_trips": 814,
+    "avg_speed_kmh": 26.63,
+    "avg_fare_usd": 36.24,
+    "avg_duration_min": 43.03,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 184,
+    "borough": "Bronx",
+    "zone_name": "Pelham Bay Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.868276,
+      "lon": -73.807857
+    },
+    "centroid_lat": 40.868276,
+    "centroid_lon": -73.807857,
+    "total_trips": 144,
+    "avg_speed_kmh": 33.39,
+    "avg_fare_usd": 36.53,
+    "avg_duration_min": 31.24,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 185,
+    "borough": "Bronx",
+    "zone_name": "Pelham Parkway",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.854405,
+      "lon": -73.854394
+    },
+    "centroid_lat": 40.854405,
+    "centroid_lon": -73.854394,
+    "total_trips": 1610,
+    "avg_speed_kmh": 20.8,
+    "avg_fare_usd": 32.33,
+    "avg_duration_min": 40.61,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 186,
+    "borough": "Manhattan",
+    "zone_name": "Penn Station/Madison Sq West",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.748497,
+      "lon": -73.992438
+    },
+    "centroid_lat": 40.748497,
+    "centroid_lon": -73.992438,
+    "total_trips": 1311127,
+    "avg_speed_kmh": 13.21,
+    "avg_fare_usd": 17.27,
+    "avg_duration_min": 17.12,
+    "congestion_level": "Severe Congestion"
+  },
+  {
+    "location_id": 187,
+    "borough": "Staten Island",
+    "zone_name": "Port Richmond",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.628167,
+      "lon": -74.140788
+    },
+    "centroid_lat": 40.628167,
+    "centroid_lon": -74.140788,
+    "total_trips": 23,
+    "avg_speed_kmh": 33.41,
+    "avg_fare_usd": 38.98,
+    "avg_duration_min": 34.01,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 188,
+    "borough": "Brooklyn",
+    "zone_name": "Prospect-Lefferts Gardens",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.658744,
+      "lon": -73.947442
+    },
+    "centroid_lat": 40.658744,
+    "centroid_lon": -73.947442,
+    "total_trips": 15019,
+    "avg_speed_kmh": 15.45,
+    "avg_fare_usd": 28.13,
+    "avg_duration_min": 35.69,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 189,
+    "borough": "Brooklyn",
+    "zone_name": "Prospect Heights",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.677635,
+      "lon": -73.967587
+    },
+    "centroid_lat": 40.677635,
+    "centroid_lon": -73.967587,
+    "total_trips": 6953,
+    "avg_speed_kmh": 17.9,
+    "avg_fare_usd": 27.04,
+    "avg_duration_min": 27.78,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 190,
+    "borough": "Brooklyn",
+    "zone_name": "Prospect Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.661622,
+      "lon": -73.968914
+    },
+    "centroid_lat": 40.661622,
+    "centroid_lon": -73.968914,
+    "total_trips": 1267,
+    "avg_speed_kmh": 17.57,
+    "avg_fare_usd": 27.19,
+    "avg_duration_min": 26.99,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 191,
+    "borough": "Queens",
+    "zone_name": "Queens Village",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.715455,
+      "lon": -73.741532
+    },
+    "centroid_lat": 40.715455,
+    "centroid_lon": -73.741532,
+    "total_trips": 4046,
+    "avg_speed_kmh": 27.62,
+    "avg_fare_usd": 39.69,
+    "avg_duration_min": 44.29,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 192,
+    "borough": "Queens",
+    "zone_name": "Queensboro Hill",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.743751,
+      "lon": -73.815229
+    },
+    "centroid_lat": 40.743751,
+    "centroid_lon": -73.815229,
+    "total_trips": 977,
+    "avg_speed_kmh": 28.98,
+    "avg_fare_usd": 30.16,
+    "avg_duration_min": 29.03,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 193,
+    "borough": "Queens",
+    "zone_name": "Queensbridge/Ravenswood",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.760314,
+      "lon": -73.941997
+    },
+    "centroid_lat": 40.760314,
+    "centroid_lon": -73.941997,
+    "total_trips": 6640,
+    "avg_speed_kmh": 19.06,
+    "avg_fare_usd": 23.88,
+    "avg_duration_min": 22.68,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 194,
+    "borough": "Manhattan",
+    "zone_name": "Randalls Island",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.791001,
+      "lon": -73.924596
+    },
+    "centroid_lat": 40.791001,
+    "centroid_lon": -73.924596,
+    "total_trips": 1644,
+    "avg_speed_kmh": 33.2,
+    "avg_fare_usd": 47.2,
+    "avg_duration_min": 22.86,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 195,
+    "borough": "Brooklyn",
+    "zone_name": "Red Hook",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.675549,
+      "lon": -74.009178
+    },
+    "centroid_lat": 40.675549,
+    "centroid_lon": -74.009178,
+    "total_trips": 7680,
+    "avg_speed_kmh": 28.18,
+    "avg_fare_usd": 44.98,
+    "avg_duration_min": 32.01,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 196,
+    "borough": "Queens",
+    "zone_name": "Rego Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.726156,
+      "lon": -73.863339
+    },
+    "centroid_lat": 40.726156,
+    "centroid_lon": -73.863339,
+    "total_trips": 4003,
+    "avg_speed_kmh": 26.33,
+    "avg_fare_usd": 35.19,
+    "avg_duration_min": 27.42,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 197,
+    "borough": "Queens",
+    "zone_name": "Richmond Hill",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.694542,
+      "lon": -73.830924
+    },
+    "centroid_lat": 40.694542,
+    "centroid_lon": -73.830924,
+    "total_trips": 8427,
+    "avg_speed_kmh": 26.77,
+    "avg_fare_usd": 34.39,
+    "avg_duration_min": 27.7,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 198,
+    "borough": "Queens",
+    "zone_name": "Ridgewood",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.706527,
+      "lon": -73.901709
+    },
+    "centroid_lat": 40.706527,
+    "centroid_lon": -73.901709,
+    "total_trips": 4176,
+    "avg_speed_kmh": 20.57,
+    "avg_fare_usd": 27.42,
+    "avg_duration_min": 27.52,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 199,
+    "borough": "Bronx",
+    "zone_name": "Rikers Island",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.791133,
+      "lon": -73.882658
+    },
+    "centroid_lat": 40.791133,
+    "centroid_lon": -73.882658,
+    "total_trips": 15,
+    "avg_speed_kmh": 34.12,
+    "avg_fare_usd": 32.15,
+    "avg_duration_min": 23.4,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 200,
+    "borough": "Bronx",
+    "zone_name": "Riverdale/North Riverdale/Fieldston",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.899529,
+      "lon": -73.906987
+    },
+    "centroid_lat": 40.899529,
+    "centroid_lon": -73.906987,
+    "total_trips": 1546,
+    "avg_speed_kmh": 28.21,
+    "avg_fare_usd": 37.41,
+    "avg_duration_min": 39.77,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 201,
+    "borough": "Queens",
+    "zone_name": "Rockaway Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.577982,
+      "lon": -73.843453
+    },
+    "centroid_lat": 40.577982,
+    "centroid_lon": -73.843453,
+    "total_trips": 1190,
+    "avg_speed_kmh": 25.7,
+    "avg_fare_usd": 42.72,
+    "avg_duration_min": 49.63,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 202,
+    "borough": "Manhattan",
+    "zone_name": "Roosevelt Island",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.7619,
+      "lon": -73.949952
+    },
+    "centroid_lat": 40.7619,
+    "centroid_lon": -73.949952,
+    "total_trips": 1901,
+    "avg_speed_kmh": 19.61,
+    "avg_fare_usd": 29.65,
+    "avg_duration_min": 28.99,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 203,
+    "borough": "Queens",
+    "zone_name": "Rosedale",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.657853,
+      "lon": -73.739473
+    },
+    "centroid_lat": 40.657853,
+    "centroid_lon": -73.739473,
+    "total_trips": 2089,
+    "avg_speed_kmh": 27.8,
+    "avg_fare_usd": 43.64,
+    "avg_duration_min": 48.94,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 204,
+    "borough": "Staten Island",
+    "zone_name": "Rossville/Woodrow",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.540334,
+      "lon": -74.207826
+    },
+    "centroid_lat": 40.540334,
+    "centroid_lon": -74.207826,
+    "total_trips": 5,
+    "avg_speed_kmh": 42.35,
+    "avg_fare_usd": 55.45,
+    "avg_duration_min": 44.59,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 205,
+    "borough": "Queens",
+    "zone_name": "Saint Albans",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.691201,
+      "lon": -73.763146
+    },
+    "centroid_lat": 40.691201,
+    "centroid_lon": -73.763146,
+    "total_trips": 4907,
+    "avg_speed_kmh": 22.36,
+    "avg_fare_usd": 38.47,
+    "avg_duration_min": 47.47,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 206,
+    "borough": "Staten Island",
+    "zone_name": "Saint George/New Brighton",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.638972,
+      "lon": -74.102313
+    },
+    "centroid_lat": 40.638972,
+    "centroid_lon": -74.102313,
+    "total_trips": 37,
+    "avg_speed_kmh": 33.85,
+    "avg_fare_usd": 41.17,
+    "avg_duration_min": 30.02,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 207,
+    "borough": "Queens",
+    "zone_name": "Saint Michaels Cemetery/Woodside",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.763986,
+      "lon": -73.899353
+    },
+    "centroid_lat": 40.763986,
+    "centroid_lon": -73.899353,
+    "total_trips": 590,
+    "avg_speed_kmh": 31.9,
+    "avg_fare_usd": 47.3,
+    "avg_duration_min": 26.56,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 208,
+    "borough": "Bronx",
+    "zone_name": "Schuylerville/Edgewater Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.823319,
+      "lon": -73.82354
+    },
+    "centroid_lat": 40.823319,
+    "centroid_lon": -73.82354,
+    "total_trips": 1991,
+    "avg_speed_kmh": 28.46,
+    "avg_fare_usd": 34.83,
+    "avg_duration_min": 37.69,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 209,
+    "borough": "Manhattan",
+    "zone_name": "Seaport",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.709073,
+      "lon": -74.003665
+    },
+    "centroid_lat": 40.709073,
+    "centroid_lon": -74.003665,
+    "total_trips": 81955,
+    "avg_speed_kmh": 21.31,
+    "avg_fare_usd": 22.33,
+    "avg_duration_min": 18.66,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 210,
+    "borough": "Brooklyn",
+    "zone_name": "Sheepshead Bay",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.592023,
+      "lon": -73.940507
+    },
+    "centroid_lat": 40.592023,
+    "centroid_lon": -73.940507,
+    "total_trips": 3880,
+    "avg_speed_kmh": 19.27,
+    "avg_fare_usd": 36.03,
+    "avg_duration_min": 46.59,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 211,
+    "borough": "Manhattan",
+    "zone_name": "SoHo",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.723888,
+      "lon": -74.001538
+    },
+    "centroid_lat": 40.723888,
+    "centroid_lon": -74.001538,
+    "total_trips": 325842,
+    "avg_speed_kmh": 14.83,
+    "avg_fare_usd": 16.99,
+    "avg_duration_min": 16.01,
+    "congestion_level": "Severe Congestion"
+  },
+  {
+    "location_id": 212,
+    "borough": "Bronx",
+    "zone_name": "Soundview/Bruckner",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.827902,
+      "lon": -73.86968
+    },
+    "centroid_lat": 40.827902,
+    "centroid_lon": -73.86968,
+    "total_trips": 2405,
+    "avg_speed_kmh": 24.7,
+    "avg_fare_usd": 31.06,
+    "avg_duration_min": 33.4,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 213,
+    "borough": "Bronx",
+    "zone_name": "Soundview/Castle Hill",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.817859,
+      "lon": -73.858135
+    },
+    "centroid_lat": 40.817859,
+    "centroid_lon": -73.858135,
+    "total_trips": 5033,
+    "avg_speed_kmh": 23.84,
+    "avg_fare_usd": 32.31,
+    "avg_duration_min": 38.69,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 214,
+    "borough": "Staten Island",
+    "zone_name": "South Beach/Dongan Hills",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.586787,
+      "lon": -74.085512
+    },
+    "centroid_lat": 40.586787,
+    "centroid_lon": -74.085512,
+    "total_trips": 109,
+    "avg_speed_kmh": 34.84,
+    "avg_fare_usd": 30.88,
+    "avg_duration_min": 24.83,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 215,
+    "borough": "Queens",
+    "zone_name": "South Jamaica",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.694428,
+      "lon": -73.790964
+    },
+    "centroid_lat": 40.694428,
+    "centroid_lon": -73.790964,
+    "total_trips": 7770,
+    "avg_speed_kmh": 29.87,
+    "avg_fare_usd": 47.04,
+    "avg_duration_min": 37.8,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 216,
+    "borough": "Queens",
+    "zone_name": "South Ozone Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.676154,
+      "lon": -73.81946
+    },
+    "centroid_lat": 40.676154,
+    "centroid_lon": -73.81946,
+    "total_trips": 10765,
+    "avg_speed_kmh": 32.11,
+    "avg_fare_usd": 43.91,
+    "avg_duration_min": 25.85,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 217,
+    "borough": "Brooklyn",
+    "zone_name": "South Williamsburg",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.703916,
+      "lon": -73.958597
+    },
+    "centroid_lat": 40.703916,
+    "centroid_lon": -73.958597,
+    "total_trips": 2582,
+    "avg_speed_kmh": 18.92,
+    "avg_fare_usd": 26.9,
+    "avg_duration_min": 27.28,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 218,
+    "borough": "Queens",
+    "zone_name": "Springfield Gardens North",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.67209,
+      "lon": -73.773036
+    },
+    "centroid_lat": 40.67209,
+    "centroid_lon": -73.773036,
+    "total_trips": 4297,
+    "avg_speed_kmh": 22.61,
+    "avg_fare_usd": 37.43,
+    "avg_duration_min": 45.4,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 219,
+    "borough": "Queens",
+    "zone_name": "Springfield Gardens South",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.662185,
+      "lon": -73.764506
+    },
+    "centroid_lat": 40.662185,
+    "centroid_lon": -73.764506,
+    "total_trips": 5332,
+    "avg_speed_kmh": 33.64,
+    "avg_fare_usd": 54.0,
+    "avg_duration_min": 41.56,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 220,
+    "borough": "Bronx",
+    "zone_name": "Spuyten Duyvil/Kingsbridge",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.882403,
+      "lon": -73.910665
+    },
+    "centroid_lat": 40.882403,
+    "centroid_lon": -73.910665,
+    "total_trips": 2409,
+    "avg_speed_kmh": 25.58,
+    "avg_fare_usd": 33.87,
+    "avg_duration_min": 36.12,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 221,
+    "borough": "Staten Island",
+    "zone_name": "Stapleton",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.618769,
+      "lon": -74.073704
+    },
+    "centroid_lat": 40.618769,
+    "centroid_lon": -74.073704,
+    "total_trips": 118,
+    "avg_speed_kmh": 31.76,
+    "avg_fare_usd": 33.39,
+    "avg_duration_min": 28.2,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 222,
+    "borough": "Brooklyn",
+    "zone_name": "Starrett City",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.647527,
+      "lon": -73.882413
+    },
+    "centroid_lat": 40.647527,
+    "centroid_lon": -73.882413,
+    "total_trips": 5025,
+    "avg_speed_kmh": 18.87,
+    "avg_fare_usd": 33.94,
+    "avg_duration_min": 44.26,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 223,
+    "borough": "Queens",
+    "zone_name": "Steinway",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.777427,
+      "lon": -73.905408
+    },
+    "centroid_lat": 40.777427,
+    "centroid_lon": -73.905408,
+    "total_trips": 9184,
+    "avg_speed_kmh": 29.65,
+    "avg_fare_usd": 33.71,
+    "avg_duration_min": 22.01,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 224,
+    "borough": "Manhattan",
+    "zone_name": "Stuy Town/Peter Cooper Village",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.731821,
+      "lon": -73.976598
+    },
+    "centroid_lat": 40.731821,
+    "centroid_lon": -73.976598,
+    "total_trips": 57859,
+    "avg_speed_kmh": 17.56,
+    "avg_fare_usd": 16.93,
+    "avg_duration_min": 14.64,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 225,
+    "borough": "Brooklyn",
+    "zone_name": "Stuyvesant Heights",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.688168,
+      "lon": -73.931888
+    },
+    "centroid_lat": 40.688168,
+    "centroid_lon": -73.931888,
+    "total_trips": 12424,
+    "avg_speed_kmh": 16.11,
+    "avg_fare_usd": 28.09,
+    "avg_duration_min": 34.28,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 226,
+    "borough": "Queens",
+    "zone_name": "Sunnyside",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.737699,
+      "lon": -73.924673
+    },
+    "centroid_lat": 40.737699,
+    "centroid_lon": -73.924673,
+    "total_trips": 31167,
+    "avg_speed_kmh": 24.0,
+    "avg_fare_usd": 31.47,
+    "avg_duration_min": 21.89,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 227,
+    "borough": "Brooklyn",
+    "zone_name": "Sunset Park East",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.641886,
+      "lon": -74.004652
+    },
+    "centroid_lat": 40.641886,
+    "centroid_lon": -74.004652,
+    "total_trips": 1928,
+    "avg_speed_kmh": 17.97,
+    "avg_fare_usd": 32.05,
+    "avg_duration_min": 40.15,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 228,
+    "borough": "Brooklyn",
+    "zone_name": "Sunset Park West",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.652355,
+      "lon": -74.011271
+    },
+    "centroid_lat": 40.652355,
+    "centroid_lon": -74.011271,
+    "total_trips": 5032,
+    "avg_speed_kmh": 22.25,
+    "avg_fare_usd": 33.18,
+    "avg_duration_min": 34.81,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 229,
+    "borough": "Manhattan",
+    "zone_name": "Sutton Place/Turtle Bay North",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.756729,
+      "lon": -73.965146
+    },
+    "centroid_lat": 40.756729,
+    "centroid_lon": -73.965146,
+    "total_trips": 688843,
+    "avg_speed_kmh": 15.13,
+    "avg_fare_usd": 14.73,
+    "avg_duration_min": 13.57,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 230,
+    "borough": "Manhattan",
+    "zone_name": "Times Sq/Theatre District",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.759818,
+      "lon": -73.984196
+    },
+    "centroid_lat": 40.759818,
+    "centroid_lon": -73.984196,
+    "total_trips": 1321086,
+    "avg_speed_kmh": 15.32,
+    "avg_fare_usd": 19.57,
+    "avg_duration_min": 17.35,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 231,
+    "borough": "Manhattan",
+    "zone_name": "TriBeCa/Civic Center",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.717773,
+      "lon": -74.00788
+    },
+    "centroid_lat": 40.717773,
+    "centroid_lon": -74.00788,
+    "total_trips": 534644,
+    "avg_speed_kmh": 17.18,
+    "avg_fare_usd": 18.92,
+    "avg_duration_min": 16.9,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 232,
+    "borough": "Manhattan",
+    "zone_name": "Two Bridges/Seward Park",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.714733,
+      "lon": -73.983025
+    },
+    "centroid_lat": 40.714733,
+    "centroid_lon": -73.983025,
+    "total_trips": 58307,
+    "avg_speed_kmh": 19.25,
+    "avg_fare_usd": 21.25,
+    "avg_duration_min": 18.57,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 233,
+    "borough": "Manhattan",
+    "zone_name": "UN/Turtle Bay South",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.749914,
+      "lon": -73.970443
+    },
+    "centroid_lat": 40.749914,
+    "centroid_lon": -73.970443,
+    "total_trips": 455543,
+    "avg_speed_kmh": 16.63,
+    "avg_fare_usd": 17.24,
+    "avg_duration_min": 15.02,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 234,
+    "borough": "Manhattan",
+    "zone_name": "Union Sq",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.740337,
+      "lon": -73.990458
+    },
+    "centroid_lat": 40.740337,
+    "centroid_lon": -73.990458,
+    "total_trips": 1066017,
+    "avg_speed_kmh": 14.05,
+    "avg_fare_usd": 14.98,
+    "avg_duration_min": 14.18,
+    "congestion_level": "Severe Congestion"
+  },
+  {
+    "location_id": 235,
+    "borough": "Bronx",
+    "zone_name": "University Heights/Morris Heights",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.852521,
+      "lon": -73.915975
+    },
+    "centroid_lat": 40.852521,
+    "centroid_lon": -73.915975,
+    "total_trips": 3873,
+    "avg_speed_kmh": 21.78,
+    "avg_fare_usd": 32.27,
+    "avg_duration_min": 38.2,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 236,
+    "borough": "Manhattan",
+    "zone_name": "Upper East Side North",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.780436,
+      "lon": -73.957012
+    },
+    "centroid_lat": 40.780436,
+    "centroid_lon": -73.957012,
+    "total_trips": 1678022,
+    "avg_speed_kmh": 15.53,
+    "avg_fare_usd": 13.69,
+    "avg_duration_min": 12.25,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 237,
+    "borough": "Manhattan",
+    "zone_name": "Upper East Side South",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.768615,
+      "lon": -73.965635
+    },
+    "centroid_lat": 40.768615,
+    "centroid_lon": -73.965635,
+    "total_trips": 1858286,
+    "avg_speed_kmh": 14.25,
+    "avg_fare_usd": 13.23,
+    "avg_duration_min": 12.17,
+    "congestion_level": "Severe Congestion"
+  },
+  {
+    "location_id": 238,
+    "borough": "Manhattan",
+    "zone_name": "Upper West Side North",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.791705,
+      "lon": -73.973049
+    },
+    "centroid_lat": 40.791705,
+    "centroid_lon": -73.973049,
+    "total_trips": 762341,
+    "avg_speed_kmh": 17.41,
+    "avg_fare_usd": 14.55,
+    "avg_duration_min": 12.51,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 239,
+    "borough": "Manhattan",
+    "zone_name": "Upper West Side South",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.783961,
+      "lon": -73.978632
+    },
+    "centroid_lat": 40.783961,
+    "centroid_lon": -73.978632,
+    "total_trips": 1101657,
+    "avg_speed_kmh": 16.71,
+    "avg_fare_usd": 14.5,
+    "avg_duration_min": 12.68,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 240,
+    "borough": "Bronx",
+    "zone_name": "Van Cortlandt Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.894599,
+      "lon": -73.881978
+    },
+    "centroid_lat": 40.894599,
+    "centroid_lon": -73.881978,
+    "total_trips": 262,
+    "avg_speed_kmh": 28.29,
+    "avg_fare_usd": 34.85,
+    "avg_duration_min": 33.21,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 241,
+    "borough": "Bronx",
+    "zone_name": "Van Cortlandt Village",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.876512,
+      "lon": -73.89562
+    },
+    "centroid_lat": 40.876512,
+    "centroid_lon": -73.89562,
+    "total_trips": 2600,
+    "avg_speed_kmh": 22.03,
+    "avg_fare_usd": 35.5,
+    "avg_duration_min": 42.8,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 242,
+    "borough": "Bronx",
+    "zone_name": "Van Nest/Morris Park",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.846783,
+      "lon": -73.850671
+    },
+    "centroid_lat": 40.846783,
+    "centroid_lon": -73.850671,
+    "total_trips": 2594,
+    "avg_speed_kmh": 21.96,
+    "avg_fare_usd": 32.24,
+    "avg_duration_min": 39.55,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 243,
+    "borough": "Manhattan",
+    "zone_name": "Washington Heights North",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.857108,
+      "lon": -73.932831
+    },
+    "centroid_lat": 40.857108,
+    "centroid_lon": -73.932831,
+    "total_trips": 9238,
+    "avg_speed_kmh": 24.99,
+    "avg_fare_usd": 27.66,
+    "avg_duration_min": 24.24,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 244,
+    "borough": "Manhattan",
+    "zone_name": "Washington Heights South",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.841709,
+      "lon": -73.941399
+    },
+    "centroid_lat": 40.841709,
+    "centroid_lon": -73.941399,
+    "total_trips": 30521,
+    "avg_speed_kmh": 23.48,
+    "avg_fare_usd": 24.85,
+    "avg_duration_min": 21.72,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 245,
+    "borough": "Staten Island",
+    "zone_name": "West Brighton",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.630049,
+      "lon": -74.10286
+    },
+    "centroid_lat": 40.630049,
+    "centroid_lon": -74.10286,
+    "total_trips": 36,
+    "avg_speed_kmh": 33.32,
+    "avg_fare_usd": 43.46,
+    "avg_duration_min": 34.13,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 246,
+    "borough": "Manhattan",
+    "zone_name": "West Chelsea/Hudson Yards",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.753309,
+      "lon": -74.004015
+    },
+    "centroid_lat": 40.753309,
+    "centroid_lon": -74.004015,
+    "total_trips": 689235,
+    "avg_speed_kmh": 14.63,
+    "avg_fare_usd": 16.8,
+    "avg_duration_min": 15.93,
+    "congestion_level": "Severe Congestion"
+  },
+  {
+    "location_id": 247,
+    "borough": "Bronx",
+    "zone_name": "West Concourse",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.828988,
+      "lon": -73.924409
+    },
+    "centroid_lat": 40.828988,
+    "centroid_lon": -73.924409,
+    "total_trips": 7094,
+    "avg_speed_kmh": 22.75,
+    "avg_fare_usd": 29.12,
+    "avg_duration_min": 28.41,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 248,
+    "borough": "Bronx",
+    "zone_name": "West Farms/Bronx River",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.834165,
+      "lon": -73.872289
+    },
+    "centroid_lat": 40.834165,
+    "centroid_lon": -73.872289,
+    "total_trips": 2412,
+    "avg_speed_kmh": 23.57,
+    "avg_fare_usd": 31.32,
+    "avg_duration_min": 36.34,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 249,
+    "borough": "Manhattan",
+    "zone_name": "West Village",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.734576,
+      "lon": -74.002875
+    },
+    "centroid_lat": 40.734576,
+    "centroid_lon": -74.002875,
+    "total_trips": 911724,
+    "avg_speed_kmh": 15.49,
+    "avg_fare_usd": 15.34,
+    "avg_duration_min": 14.11,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 250,
+    "borough": "Bronx",
+    "zone_name": "Westchester Village/Unionport",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.832102,
+      "lon": -73.848641
+    },
+    "centroid_lat": 40.832102,
+    "centroid_lon": -73.848641,
+    "total_trips": 2116,
+    "avg_speed_kmh": 23.18,
+    "avg_fare_usd": 31.06,
+    "avg_duration_min": 37.19,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 251,
+    "borough": "Staten Island",
+    "zone_name": "Westerleigh",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.61688,
+      "lon": -74.125348
+    },
+    "centroid_lat": 40.61688,
+    "centroid_lon": -74.125348,
+    "total_trips": 46,
+    "avg_speed_kmh": 35.8,
+    "avg_fare_usd": 45.14,
+    "avg_duration_min": 29.96,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 252,
+    "borough": "Queens",
+    "zone_name": "Whitestone",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.788193,
+      "lon": -73.815657
+    },
+    "centroid_lat": 40.788193,
+    "centroid_lon": -73.815657,
+    "total_trips": 1073,
+    "avg_speed_kmh": 32.67,
+    "avg_fare_usd": 32.77,
+    "avg_duration_min": 29.66,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 253,
+    "borough": "Queens",
+    "zone_name": "Willets Point",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.760631,
+      "lon": -73.841244
+    },
+    "centroid_lat": 40.760631,
+    "centroid_lon": -73.841244,
+    "total_trips": 221,
+    "avg_speed_kmh": 38.69,
+    "avg_fare_usd": 38.29,
+    "avg_duration_min": 24.27,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 254,
+    "borough": "Bronx",
+    "zone_name": "Williamsbridge/Olinville",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.882157,
+      "lon": -73.858948
+    },
+    "centroid_lat": 40.882157,
+    "centroid_lon": -73.858948,
+    "total_trips": 3680,
+    "avg_speed_kmh": 22.44,
+    "avg_fare_usd": 36.86,
+    "avg_duration_min": 45.38,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 255,
+    "borough": "Brooklyn",
+    "zone_name": "Williamsburg (North Side)",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.718804,
+      "lon": -73.957418
+    },
+    "centroid_lat": 40.718804,
+    "centroid_lon": -73.957418,
+    "total_trips": 30449,
+    "avg_speed_kmh": 21.21,
+    "avg_fare_usd": 24.66,
+    "avg_duration_min": 20.69,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 256,
+    "borough": "Brooklyn",
+    "zone_name": "Williamsburg (South Side)",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.71088,
+      "lon": -73.959905
+    },
+    "centroid_lat": 40.71088,
+    "centroid_lon": -73.959905,
+    "total_trips": 21150,
+    "avg_speed_kmh": 20.94,
+    "avg_fare_usd": 25.81,
+    "avg_duration_min": 21.78,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 257,
+    "borough": "Brooklyn",
+    "zone_name": "Windsor Terrace",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.653612,
+      "lon": -73.977982
+    },
+    "centroid_lat": 40.653612,
+    "centroid_lon": -73.977982,
+    "total_trips": 1696,
+    "avg_speed_kmh": 21.62,
+    "avg_fare_usd": 30.87,
+    "avg_duration_min": 32.18,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 258,
+    "borough": "Queens",
+    "zone_name": "Woodhaven",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.688721,
+      "lon": -73.855767
+    },
+    "centroid_lat": 40.688721,
+    "centroid_lon": -73.855767,
+    "total_trips": 3145,
+    "avg_speed_kmh": 22.27,
+    "avg_fare_usd": 30.58,
+    "avg_duration_min": 33.14,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 259,
+    "borough": "Bronx",
+    "zone_name": "Woodlawn/Wakefield",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.897932,
+      "lon": -73.852215
+    },
+    "centroid_lat": 40.897932,
+    "centroid_lon": -73.852215,
+    "total_trips": 1926,
+    "avg_speed_kmh": 25.22,
+    "avg_fare_usd": 39.21,
+    "avg_duration_min": 45.57,
+    "congestion_level": "Free Flow"
+  },
+  {
+    "location_id": 260,
+    "borough": "Queens",
+    "zone_name": "Woodside",
+    "service_zone": "Boro Zone",
+    "centroid": {
+      "lat": 40.744235,
+      "lon": -73.906306
+    },
+    "centroid_lat": 40.744235,
+    "centroid_lon": -73.906306,
+    "total_trips": 10471,
+    "avg_speed_kmh": 24.79,
+    "avg_fare_usd": 29.36,
+    "avg_duration_min": 20.38,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 261,
+    "borough": "Manhattan",
+    "zone_name": "World Trade Center",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.709139,
+      "lon": -74.013023
+    },
+    "centroid_lat": 40.709139,
+    "centroid_lon": -74.013023,
+    "total_trips": 205641,
+    "avg_speed_kmh": 18.6,
+    "avg_fare_usd": 23.97,
+    "avg_duration_min": 21.08,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 262,
+    "borough": "Manhattan",
+    "zone_name": "Yorkville East",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.775932,
+      "lon": -73.94651
+    },
+    "centroid_lat": 40.775932,
+    "centroid_lon": -73.94651,
+    "total_trips": 538477,
+    "avg_speed_kmh": 18.49,
+    "avg_fare_usd": 15.09,
+    "avg_duration_min": 12.45,
+    "congestion_level": "Moderate Congestion"
+  },
+  {
+    "location_id": 263,
+    "borough": "Manhattan",
+    "zone_name": "Yorkville West",
+    "service_zone": "Yellow Zone",
+    "centroid": {
+      "lat": 40.778766,
+      "lon": -73.95101
+    },
+    "centroid_lat": 40.778766,
+    "centroid_lon": -73.95101,
+    "total_trips": 737207,
+    "avg_speed_kmh": 18.19,
+    "avg_fare_usd": 14.0,
+    "avg_duration_min": 11.73,
+    "congestion_level": "Moderate Congestion"
+  }
+]

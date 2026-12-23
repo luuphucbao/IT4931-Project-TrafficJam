@@ -5,7 +5,7 @@
 ACADEMIC PUBLICATION FIGURES GENERATOR FOR PILLAR 4 (STREAMING & DASHBOARD)
 ==============================================================================
 Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh - HUST)
-Trụ cột 4: Bùi Anh Minh (MSSV: 202400059 - Thành viên kỹ thuật)
+Trụ cột 4: Đặng Trung Hiếu (MSSV: 202416201 - Thành viên kỹ thuật)
 Tài liệu tham chiếu: KeHoach_BTL_IT4931_Nhom (1).tex (Mục 3.1.4 - Trụ cột 4, dòng 512-559)
 ==============================================================================
 Sinh bộ 04 đồ thị học thuật định dạng kép (.pdf vector và .png 300 DPI) cho Chương 5 & 6:
@@ -356,7 +356,7 @@ def main():
 
     print("================================================================================")
     print("      ACADEMIC PUBLICATION FIGURES GENERATOR (PILLAR 4)")
-    print("      Trụ cột 4: Bùi Anh Minh (MSSV: 202400059) | HUST IT4931")
+    print("      Trụ cột 4: Đặng Trung Hiếu (MSSV: 202416201) | HUST IT4931")
     print("================================================================================")
     print(f"[*] Thư mục lưu trữ báo cáo: {reports_dir}")
     print(f"[*] Độ phân giải xuất bản   : {args.dpi} DPI (Vector PDF & High-Res PNG)\n")

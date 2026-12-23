@@ -1,0 +1,201 @@
+{
+  "dataset_scope": "NYC Yellow Taxi 2024 (39,038,857 clean trips)",
+  "methodology": "PySpark Greenwald-Khanna Single-Pass percentile_approx(..., 10000) & Tukey Fences",
+  "timestamp_utc": "2026-12-23T18:35:32Z",
+  "matrix_specifications": {
+    "total_cells": 6312,
+    "expected_cells": 6312,
+    "coverage_pct": 100.0,
+    "null_values_count": 0,
+    "imputed_cells_count": 1494,
+    "empirical_cells_count": 4818
+  },
+  "threshold_formulas": {
+    "iqr_speed": "Q3_speed - Q1_speed",
+    "tukey_lower_bound": "max(3.0, Q1_speed - 1.5 * IQR_speed)",
+    "severe_congestion_threshold": "max(5.0, Q1_speed - 0.5 * IQR_speed)",
+    "fare_upper_bound": "Q3_fare + 1.5 * IQR_fare"
+  },
+  "top_20_chronic_bottlenecks_evening_peak": [
+    {
+      "location_id": 100,
+      "zone_name": "Garment District",
+      "borough": "Manhattan",
+      "median_speed_kmh": 11.09,
+      "congestion_threshold_kmh": 5.24,
+      "sample_count": 153773,
+      "rank": 1
+    },
+    {
+      "location_id": 186,
+      "zone_name": "Penn Station/Madison Sq West",
+      "borough": "Manhattan",
+      "median_speed_kmh": 11.13,
+      "congestion_threshold_kmh": 5.29,
+      "sample_count": 308031,
+      "rank": 2
+    },
+    {
+      "location_id": 230,
+      "zone_name": "Times Sq/Theatre District",
+      "borough": "Manhattan",
+      "median_speed_kmh": 11.16,
+      "congestion_threshold_kmh": 5.24,
+      "sample_count": 349575,
+      "rank": 3
+    },
+    {
+      "location_id": 161,
+      "zone_name": "Midtown Center",
+      "borough": "Manhattan",
+      "median_speed_kmh": 11.3,
+      "congestion_threshold_kmh": 5.7,
+      "sample_count": 601302,
+      "rank": 4
+    },
+    {
+      "location_id": 163,
+      "zone_name": "Midtown North",
+      "borough": "Manhattan",
+      "median_speed_kmh": 11.68,
+      "congestion_threshold_kmh": 5.62,
+      "sample_count": 344587,
+      "rank": 5
+    },
+    {
+      "location_id": 164,
+      "zone_name": "Midtown South",
+      "borough": "Manhattan",
+      "median_speed_kmh": 11.78,
+      "congestion_threshold_kmh": 5.7,
+      "sample_count": 246319,
+      "rank": 6
+    },
+    {
+      "location_id": 113,
+      "zone_name": "Greenwich Village North",
+      "borough": "Manhattan",
+      "median_speed_kmh": 11.95,
+      "congestion_threshold_kmh": 7.34,
+      "sample_count": 144581,
+      "rank": 7
+    },
+    {
+      "location_id": 90,
+      "zone_name": "Flatiron",
+      "borough": "Manhattan",
+      "median_speed_kmh": 11.98,
+      "congestion_threshold_kmh": 6.5,
+      "sample_count": 162210,
+      "rank": 8
+    },
+    {
+      "location_id": 249,
+      "zone_name": "West Village",
+      "borough": "Manhattan",
+      "median_speed_kmh": 12.06,
+      "congestion_threshold_kmh": 6.82,
+      "sample_count": 167542,
+      "rank": 9
+    },
+    {
+      "location_id": 162,
+      "zone_name": "Midtown East",
+      "borough": "Manhattan",
+      "median_speed_kmh": 12.07,
+      "congestion_threshold_kmh": 5.62,
+      "sample_count": 427077,
+      "rank": 10
+    },
+    {
+      "location_id": 234,
+      "zone_name": "Union Sq",
+      "borough": "Manhattan",
+      "median_speed_kmh": 12.08,
+      "congestion_threshold_kmh": 6.94,
+      "sample_count": 313813,
+      "rank": 11
+    },
+    {
+      "location_id": 170,
+      "zone_name": "Murray Hill",
+      "borough": "Manhattan",
+      "median_speed_kmh": 12.26,
+      "congestion_threshold_kmh": 5.82,
+      "sample_count": 324521,
+      "rank": 12
+    },
+    {
+      "location_id": 68,
+      "zone_name": "East Chelsea",
+      "borough": "Manhattan",
+      "median_speed_kmh": 12.28,
+      "congestion_threshold_kmh": 6.18,
+      "sample_count": 295299,
+      "rank": 13
+    },
+    {
+      "location_id": 211,
+      "zone_name": "SoHo",
+      "borough": "Manhattan",
+      "median_speed_kmh": 12.35,
+      "congestion_threshold_kmh": 7.1,
+      "sample_count": 94251,
+      "rank": 14
+    },
+    {
+      "location_id": 114,
+      "zone_name": "Greenwich Village South",
+      "borough": "Manhattan",
+      "median_speed_kmh": 12.39,
+      "congestion_threshold_kmh": 7.46,
+      "sample_count": 106397,
+      "rank": 15
+    },
+    {
+      "location_id": 107,
+      "zone_name": "Gramercy",
+      "borough": "Manhattan",
+      "median_speed_kmh": 12.49,
+      "congestion_threshold_kmh": 7.16,
+      "sample_count": 189370,
+      "rank": 16
+    },
+    {
+      "location_id": 158,
+      "zone_name": "Meatpacking/West Village West",
+      "borough": "Manhattan",
+      "median_speed_kmh": 12.49,
+      "congestion_threshold_kmh": 6.98,
+      "sample_count": 90845,
+      "rank": 17
+    },
+    {
+      "location_id": 144,
+      "zone_name": "Little Italy/NoLiTa",
+      "borough": "Manhattan",
+      "median_speed_kmh": 12.57,
+      "congestion_threshold_kmh": 7.54,
+      "sample_count": 104019,
+      "rank": 18
+    },
+    {
+      "location_id": 246,
+      "zone_name": "West Chelsea/Hudson Yards",
+      "borough": "Manhattan",
+      "median_speed_kmh": 12.81,
+      "congestion_threshold_kmh": 6.45,
+      "sample_count": 228464,
+      "rank": 19
+    },
+    {
+      "location_id": 79,
+      "zone_name": "East Village",
+      "borough": "Manhattan",
+      "median_speed_kmh": 12.82,
+      "congestion_threshold_kmh": 7.58,
+      "sample_count": 153822,
+      "rank": 20
+    }
+  ]
+}

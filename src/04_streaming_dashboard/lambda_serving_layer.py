@@ -7,7 +7,7 @@ MODULE 3: TẦNG PHỤC VỤ KIẾN TRÚC LAMBDA & GEOHASH GRID SERVING ENGINE
 Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
 Đề tài: Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi
         & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực
-Trụ cột 4: Xử lý Luồng & Bảng Điều khiển Streamlit (Bùi Anh Minh - MSSV: 202400059)
+Trụ cột 4: Xử lý Luồng & Bảng Điều khiển Streamlit (Đặng Trung Hiếu - MSSV: 202416201)
 ==============================================================================
 Chức năng kỹ thuật:
   1. Hợp nhất Batch Views (t <= T0) và Real-time Views (t > T0) theo cơ chế Zero-Duplication
@@ -356,7 +356,7 @@ def main():
     project_root, reports_dir, paths = resolve_paths()
     print("================================================================================")
     print("      LAMBDA SERVING LAYER MERGER & GEOHASH GRID SERVING ENGINE")
-    print("      Trụ cột 4: Bùi Anh Minh (MSSV: 202400059)")
+    print("      Trụ cột 4: Đặng Trung Hiếu (MSSV: 202416201)")
     print("================================================================================")
 
     print("[*] Đang hợp nhất Batch View và Real-time View (Zero-duplication Merger)...")

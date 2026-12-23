@@ -2,7 +2,7 @@
 
 **Học phần:** IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (GVHD: TS. Vũ Tuyết Trinh - HUST)  
 **Đề tài:** Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực  
-**Kỹ sư phụ trách Trụ cột 4:** **Bùi Anh Minh** (MSSV: `202400059` — Thành viên kỹ thuật)  
+**Kỹ sư phụ trách Trụ cột 4:** **Đặng Trung Hiếu** (MSSV: `202416201` — Thành viên kỹ thuật)  
 **Nhánh Git:** `feature/p04-spark-streaming-dashboard`  
 **Tài liệu tham chiếu:** `KeHoach_BTL_IT4931_Nhom (1).tex` (Mục 3.1.4, dòng 512–559; Mục 5, dòng 693–707)
 
@@ -13,8 +13,8 @@
 Trụ cột 4 là mắt xích hội tụ hoàn thiện cuối cùng của toàn bộ hệ thống phân tán theo **Kiến trúc Lambda**:
 1. **Tiếp nhận đầu vào hoàn chỉnh từ 3 trụ cột:**
    - **Trụ cột 1 (Lưu Phúc Bảo):** Kafka topic `traffic-trip-events` (3 partitions, tiêm 8% bản ghi trễ mạng 4G từ 2 đến 12 phút vào `event_time`).
-   - **Trụ cột 2 (Nguyễn Hùng Anh):** Cấu hình Elasticsearch 8.12 (`traffic_realtime_alerts`), tọa độ tâm thực tế 263 vùng TLC (`p02_taxi_zone_centroids.json`) và `1,915,979` tọa độ NYPD hợp lệ (từ `2,161,034` vụ gốc).
-   - **Trụ cột 3 (Đặng Trung Hiếu):** Ma trận `6,312` ngưỡng động IQR (`p03_congestion_iqr_matrix.parquet`) đạt độ phủ 100% không khuyết thiếu (0 `NULL`).
+   - **Trụ cột 2 (Bùi Anh Minh):** Cấu hình Elasticsearch 8.12 (`traffic_realtime_alerts`), tọa độ tâm thực tế 263 vùng TLC (`p02_taxi_zone_centroids.json`) và `1,915,979` tọa độ NYPD hợp lệ (từ `2,161,034` vụ gốc).
+   - **Trụ cột 3 (Nguyễn Hùng Anh):** Ma trận `6,312` ngưỡng động IQR (`p03_congestion_iqr_matrix.parquet`) đạt độ phủ 100% không khuyết thiếu (0 `NULL`).
 2. **Xây dựng Pipeline Spark Structured Streaming:**
    - Ép kiểu Schema, chuẩn hóa công thức vận tốc vật lý $v = (\text{trip\_distance} \times 1.60934) / (\Delta t / 3600)$ (km/h) từ thời lượng chuyến đi gốc.
    - Áp dụng kỹ thuật **Event-Time Watermarking 10 phút** (`.withWatermark("event_time", "10 minutes")`) phân loại chính xác các gói tin trễ $\le 10$ phút (cứu sống vào State Store) và trễ $> 10$ phút (loại bỏ dọn dẹp RAM).
@@ -35,7 +35,7 @@ Trụ cột 4 là mắt xích hội tụ hoàn thiện cuối cùng của toàn 
 Kịch bản Demo trực tiếp kéo dài **4 đến 5 phút** trước Hội đồng TS. Vũ Tuyết Trinh, phối hợp nhịp nhàng giữa 4 thành viên:
 
 ```text
-[BƯỚC 1: TV 1 - BẢO] ──► [BƯỚC 2: TV 2 - ANH & TV 3 - HIẾU] ──► [BƯỚC 3: TV 4 - MINH] ──► [BƯỚC 4: TV 4 - MINH]
+[BƯỚC 1: TV 1 - BẢO] ──► [BƯỚC 2: TV 2 - MINH & TV 3 - ANH] ──► [BƯỚC 3: TV 4 - HIẾU] ──► [BƯỚC 4: TV 4 - HIẾU]
  Kích hoạt Luồng Kafka     Show Dữ liệu sạch & Ma trận IQR       Xử lý Watermark & Alert     Trình diễn Web Dashboard
 ```
 
@@ -47,7 +47,7 @@ Kịch bản Demo trực tiếp kéo dài **4 đến 5 phút** trước Hội đ
   ```
 - **Thuyết minh:** *"Em đã cấu hình cụm Kafka Broker với topic `traffic-trip-events` gồm 3 partitions băm theo `PULocationID`. Producer đang phát 10,000 sự kiện chuyến đi đêm Giao thừa, đồng thời tiêm 8% bản ghi bị trễ mạng 4G từ 2 đến 12 phút để kiểm định cơ chế Watermarking của Trụ cột 4."*
 
-### Bước 2: Thẩm Định Kho Dữ Liệu Sạch & Ma Trận Ngưỡng IQR (Nguyễn Hùng Anh & Đặng Trung Hiếu - 60 giây)
+### Bước 2: Thẩm Định Kho Dữ Liệu Sạch & Ma Trận Ngưỡng IQR (Bùi Anh Minh & Nguyễn Hùng Anh - 60 giây)
 - **Mục tiêu:** Chứng minh dữ liệu đã qua sàng lọc chất lượng cao và sẵn sàng phục vụ phân tích.
 - **Thực thi lệnh:**
   ```bash
@@ -58,7 +58,7 @@ Kịch bản Demo trực tiếp kéo dài **4 đến 5 phút** trước Hội đ
   - **TV 2:** *"Em đã làm sạch 41.17M chuyến đi đạt tỷ lệ giữ lại 94.82% và khôi phục không gian 456,990 vụ tai nạn NYPD khuyết Quận bằng STRtree Spatial Join."*
   - **TV 3:** *"Em đã dùng Spark SQL tính ma trận phân vị đơn lượt Greenwald-Khanna với đúng 6,312 ô lưới (263 vùng x 24 giờ), độ phủ 100% không NULL, bàn giao làm ngưỡng chuẩn cho Trụ cột 4."*
 
-### Bước 3: Vận Hành Pipeline Spark Streaming & Phát Hiện Kẹt Xe Real-time (Bùi Anh Minh - 60 giây)
+### Bước 3: Vận Hành Pipeline Spark Streaming & Phát Hiện Kẹt Xe Real-time (Đặng Trung Hiếu - 60 giây)
 - **Mục tiêu:** Trình diễn động cơ tính toán luồng, xử lý dữ liệu trễ và ghi cảnh báo sang Elasticsearch.
 - **Thực thi lệnh:**
   ```bash
@@ -67,7 +67,7 @@ Kịch bản Demo trực tiếp kéo dài **4 đến 5 phút** trước Hội đ
   ```
 - **Thuyết minh:** *"Spark Structured Streaming của em áp dụng Event-Time Watermarking 10 phút. Hệ thống đã cứu sống 575 gói tin trễ mạng $\le 10$ phút (đạt tỷ lệ 77.91%) vào State Store, loại bỏ chính xác 163 gói tin trễ quá hạn để chống tràn RAM. Đồng thời, Broadcast Join với ma trận IQR đã phát hiện 590 cửa sổ cảnh báo kẹt xe (589 CRITICAL, 1 WARNING), bắt trọn các điểm nóng Garment District / Upper East Side South với vận tốc sụt giảm trên 77%."*
 
-### Bước 4: Trình Diễn Web Dashboard Tương Tác (Bùi Anh Minh - 90 giây)
+### Bước 4: Trình Diễn Web Dashboard Tương Tác (Đặng Trung Hiếu - 90 giây)
 - **Mục tiêu:** Trực quan hóa thành quả của cả 4 trụ cột trên giao diện Web cập nhật theo luồng.
 - **Thực thi lệnh:**
   ```bash
@@ -118,4 +118,4 @@ $$T_{\text{watermark}}(t) = \max(\text{EventTime}) - 10\text{ phút}$$
 ---
 
 *Hà Nội, Ngày 31 Tháng 10 Năm 2026*  
-**Bùi Anh Minh (MSSV: 202400059)** — Kỹ sư Trụ cột 4
+**Đặng Trung Hiếu (MSSV: 202416201)** — Kỹ sư Trụ cột 4

@@ -1,0 +1,45 @@
+{
+  "timestamp_utc": "2026-12-23T18:43:26Z",
+  "dataset_trips": 39038857,
+  "benchmark_engine": "PYSPARK_STORAGE_LEVEL_MEMORY_AND_DISK",
+  "caching_evaluation": {
+    "no_cache_baseline_sec": 11.56,
+    "in_memory_cached_actions_sec": 87.04,
+    "speedup_factor": 0.13,
+    "speedup_percentage": -87.0,
+    "actions_breakdown": {
+      "action_1_hourly_aggregation": {
+        "no_cache_sec": 6.37,
+        "cached_sec": 30.77
+      },
+      "action_2_od_corridors": {
+        "no_cache_sec": 3.3,
+        "cached_sec": 29.48
+      },
+      "action_3_zone_fares": {
+        "no_cache_sec": 1.89,
+        "cached_sec": 26.79
+      }
+    }
+  },
+  "catalyst_optimizer_analysis": {
+    "stage_1_analysis": "Resolves column names and relations using Catalog schema lookup.",
+    "stage_2_logical_optimization": {
+      "filter_pushdown": "Pushes PULocationID and DOLocationID bounds directly to Parquet row-group statistics, skipping non-NYC data blocks.",
+      "column_pruning": "Prunes unused columns (VendorID, payment_type, improvement_surcharge) before memory loading, cutting I/O by >60%."
+    },
+    "stage_3_physical_planning": {
+      "join_strategy": "BroadcastHashJoin chosen over SortMergeJoin when joining taxi records with 263 TLC zones and 8,784 weather entries.",
+      "shuffle_elimination": "Zero shuffle bytes sent over the network for dimensions lookup, eliminating intermediate disk spills."
+    },
+    "stage_4_code_generation": "Whole-Stage Code Generation (Janino compiler) fusing filters, projections, and hash aggregations into a single tight loop.",
+    "spark_physical_plan_excerpt": "== Physical Plan ==\nAdaptiveSparkPlan isFinalPlan=false\n+- HashAggregate(keys=[PULocationID#7, _groupingexpression#76], functions=[avg(trip_distance#4)])\n   +- Exchange hashpartitioning(PULocationID#7, _groupingexpression#76, 4), ENSURE_REQUIREMENTS, [plan_id=15]\n      +- HashAggregate(keys=[PULocationID#7, _groupingexpression#76], functions=[partial_avg(trip_distance#4)])\n         +- Project [trip_distance#4, PULocationID#7, hour(tpep_pickup_datetime#1, Some(America/New_York)) AS _groupingexpression#76]\n            +- Filter (((((isnotnull(PULocationID#7) AND isnotnull(DOLocationID#8)) AND (PULocationID#7 >= 1)) AND (PULocationID#7 <= 263)) AND (DOLocationID#8 >= 1)) AND (DOLocationID#8 <= 263))\n               +- FileScan parquet [tpep_pickup_datetime#1,trip_distance#4,PULocationID#7,DOLocationID#8] Batched: true, DataFilters: [isnotnull(PULocationID#7), isnotnull(DOLocationID#8), (PULocationID#7 >= 1), (PULocationID#7 <= ..., Format: Parquet, Location: InMemoryFileIndex(48 paths)[hdfs://namenode:9000/bigdata/traffic/cleaned/taxi/year=2024/month=01/..., PartitionFilters: [], PushedFilters: [IsNotNull(PULocationID), IsNotNull(DOLocationID), GreaterThanOrEqual(PULocationID,1), LessThanOr..., ReadSchema: struct<tpep_pickup_datetime:timestamp_ntz,trip_distance:double,PULocationID:int,DOLocationID:int>\n\n"
+  },
+  "postgresql_serving_status": {
+    "target_host": "skip:5432/traffic_db",
+    "is_live": false,
+    "status": "OFFLINE_DDL_READY",
+    "upserted_row_counts": {},
+    "ddl_file": "/opt/reports/cluster_run/p03_serving_postgres_ddl.sql"
+  }
+}

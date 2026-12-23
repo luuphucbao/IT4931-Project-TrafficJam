@@ -1,0 +1,22 @@
+{
+  "replay_rows": 4569,
+  "spark_rows": 4823,
+  "replay_congested": 175,
+  "spark_congested": 218,
+  "replay_zones": 21,
+  "spark_zones": 24,
+  "replay_critical": 62,
+  "spark_critical": 81,
+  "replay_warning": 113,
+  "spark_warning": 137,
+  "matched_keys": 4569,
+  "only_in_replay": 0,
+  "only_in_spark": 254,
+  "is_evaluated_match_pct": 99.3,
+  "is_congested_match_pct": 99.125,
+  "severity_match_pct": 98.227,
+  "severity_mismatches": 81,
+  "trip_count_exact_match_pct": 89.385,
+  "speed_mean_abs_diff_kmh": 0.7397,
+  "speed_max_abs_diff_kmh": 22.28
+}

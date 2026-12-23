@@ -7,7 +7,7 @@ MODULE 2: ĐỐI CHIẾU NGƯỠNG ĐỘNG IQR THỜI GIAN THỰC & ELASTICSEARC
 Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
 Đề tài: Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi
         & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực
-Trụ cột 4: Xử lý Luồng & Bảng Điều khiển Streamlit (Bùi Anh Minh - MSSV: 202400059)
+Trụ cột 4: Xử lý Luồng & Bảng Điều khiển Streamlit (Đặng Trung Hiếu - MSSV: 202416201)
 ==============================================================================
 Chức năng kỹ thuật:
   1. Nạp ma trận 6,312 ngưỡng IQR từ Trụ cột 3 (reports/p03_congestion_iqr_matrix.parquet).
@@ -250,7 +250,7 @@ def main():
     project_root, reports_dir, iqr_matrix_path, window_metrics_path, centroids_path = resolve_paths()
     print("================================================================================")
     print("      REAL-TIME IQR CONGESTION DETECTOR & ELASTICSEARCH ALERT SINK")
-    print("      Trụ cột 4: Bùi Anh Minh (MSSV: 202400059)")
+    print("      Trụ cột 4: Đặng Trung Hiếu (MSSV: 202416201)")
     print("================================================================================")
     print(f"[*] Ma trận ngưỡng IQR đầu vào : {iqr_matrix_path}")
     print(f"[*] Chỉ số cửa sổ trượt        : {window_metrics_path}")

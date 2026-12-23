@@ -84,7 +84,13 @@ def packed_json(request: Request, key: str, obj, *sources) -> Response:
 # ---------------------------------------------------------------------------
 @app.get("/api/health")
 def health():
-    return {"ok": True, "alert_source": alert_stream.hub.status, "reports_dir": str(config.REPORTS_DIR)}
+    return {
+        "ok": True,
+        "alert_source": alert_stream.hub.status,
+        "batch_source": data.batch_source(),
+        "map_source": data.map_source(),
+        "reports_dir": str(config.REPORTS_DIR),
+    }
 
 
 @app.get("/api/meta")
@@ -206,7 +212,7 @@ def stream_progress(n: int = Query(30, ge=1, le=200)):
 @app.post("/api/stream/produce")
 async def produce(req: ProduceRequest):
     """Gọi kafka_trip_producer.py thật để phát sự kiện vào topic traffic-trip-events."""
-    if not cluster.tcp_open("localhost", int(config.KAFKA_BOOTSTRAP.rsplit(":", 1)[-1])):
+    if not alert_stream.kafka_reachable():
         raise HTTPException(503, f"Kafka chưa chạy ở {config.KAFKA_BOOTSTRAP}. Bật cụm profile streaming rồi thử lại.")
     producer = config.PROJECT_ROOT / "src" / "01_ingestion_hdfs" / "kafka_trip_producer.py"
     proc = await asyncio.create_subprocess_exec(
@@ -234,7 +240,8 @@ async def system():
     services = await asyncio.to_thread(cluster.services)
     return {"services": services, "report_files": data.report_files(),
             "serving_benchmark": data.serving_benchmark(), "telemetry": data.streaming_telemetry(),
-            "alert_source": alert_stream.hub.status}
+            "alert_source": alert_stream.hub.status, "batch_source": data.batch_source(),
+            "map_source": data.map_source()}
 
 
 # ---------------------------------------------------------------------------

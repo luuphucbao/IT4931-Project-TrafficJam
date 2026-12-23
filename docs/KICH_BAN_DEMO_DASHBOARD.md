@@ -27,12 +27,14 @@ cd frontend && npm run build && cd ..
 
 ### 1.2 Bật cụm cho chế độ A (khoảng 4 GB RAM cho Docker)
 
-Chạy từ thư mục gốc dự án, trong Git Bash:
+Chạy trong Git Bash, **từ thư mục gốc dự án** (`IT4931-Project-TrafficJam`, không phải thư mục cha), Docker Desktop đã mở,
+môi trường ảo `.venv` đã kích hoạt:
 
 ```bash
+cd "/c/Users/PC/Desktop/BigData Prj/IT4931-Project-TrafficJam"
 docker compose -f docker/docker-compose.yml up -d namenode datanode1 datanode2 zookeeper kafka kafka-init \
   spark-master spark-worker-1 spark-worker-2
-docker exec namenode hdfs dfs -mkdir -p /checkpoints
+MSYS_NO_PATHCONV=1 docker exec namenode hdfs dfs -mkdir -p /checkpoints   # biến này ngăn Git Bash đổi /checkpoints thành đường dẫn Windows
 
 # Cửa sổ terminal 1: job Spark Structured Streaming (để chạy suốt buổi demo)
 MSYS_NO_PATHCONV=1 bash scripts/submit_spark_batch.sh src/04_streaming_dashboard/spark_streaming_pipeline.py \

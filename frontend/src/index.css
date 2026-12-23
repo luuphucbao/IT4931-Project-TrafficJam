@@ -148,3 +148,8 @@ tr.fresh td:not(.dev) { animation: fresh 2.2s ease-out; }
 .recharts-text { fill: var(--muted); font-size: 12px; }
 .recharts-tooltip-wrapper .recharts-default-tooltip { font-size: 13px; }
 footer { margin-top: 3rem; color: var(--muted); font-size: var(--t-sm); border-top: 1px solid var(--curb); padding-top: 1rem; }
+
+/* Dãy số nhỏ của micro-batch Spark */
+.minis { display: flex; flex-wrap: wrap; gap: 0.4rem 2rem; margin: 0.6rem 0 0.8rem; font-size: 0.9rem; color: var(--muted); }
+.minis span { display: block; font-size: 0.78rem; }
+.minis b { font-size: 1.35rem; color: var(--asphalt); font-variant-numeric: tabular-nums; margin-right: 0.2rem; }

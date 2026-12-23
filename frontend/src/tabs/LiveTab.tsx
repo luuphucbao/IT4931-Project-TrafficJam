@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { DevCell } from '../components/bits'
-import { AXIS, api, COLORS, fmtDec, fmtInt, hhmm, useApi, type AlertRow, type Meta } from '../lib'
-import type { useAlertStream } from '../useAlertStream'
+import { AXIS, COLORS, fmtDec, fmtInt, hhmm, useApi, type AlertRow, type Meta } from '../lib'
+import { displayIndex, type useAlertStream } from '../useAlertStream'
 
 type Watermark = {
   total_raw_events?: number
@@ -19,40 +19,17 @@ const FEW = 'Chưa đủ chuyến'
 
 export default function LiveTab({ meta, stream }: { meta: Meta; stream: ReturnType<typeof useAlertStream> }) {
   const wm = useApi<Watermark>('/stream/watermark')
-  const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
-
-  const produce = async () => {
-    setBusy(true)
-    setMsg(null)
-    try {
-      const r = await api<{ count: number; topic: string; summary: string }>('/stream/produce', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ count: 200, rate: 100 }),
-      })
-      setMsg({ ok: true, text: `Đã phát ${fmtInt(r.count)} sự kiện vào topic ${r.topic}. ${r.summary}` })
-    } catch (e) {
-      setMsg({ ok: false, text: (e as Error).message })
-    } finally {
-      setBusy(false)
-    }
-  }
-
   return (
     <>
       <p className="note">
-        Dữ liệu luồng là 10.000 chuyến thật của đêm giao thừa, phát qua Kafka; 8% sự kiện được cố ý làm trễ 2 đến 12 phút
+        Dữ liệu luồng là 10.000 chuyến taxi thật lúc 0 đến 2 giờ sáng ngày 1/1/2024, phát qua Kafka với dấu thời gian hiện tại; 8% sự kiện được cố ý làm trễ 2 đến 12 phút
         để kiểm thử watermark. Cảnh báo được máy chủ đẩy xuống ngay khi Spark ghi xong một micro-batch (Server-Sent Events),
         không cần tải lại trang.
       </p>
-      <div className="controls">
-        <button className="btn" onClick={produce} disabled={busy}>{busy ? 'Đang phát…' : 'Phát 200 sự kiện vào Kafka'}</button>
-        {msg && <span className={msg.ok ? 'up' : 'error'} role="status">{msg.text}</span>}
-      </div>
-
-      {wm.data && <WatermarkBar wm={wm.data} />}
       <section className="section">
         <StreamBlock meta={meta} stream={stream} />
       </section>
+      {wm.data && <section className="section"><WatermarkBar wm={wm.data} /></section>}
     </>
   )
 }
@@ -68,7 +45,7 @@ function WatermarkBar({ wm }: { wm: Watermark }) {
   return (
     <>
       <h3>Watermark 10 phút giữ lại {fmtDec(wm.late_data_rescue_rate_pct)}% số sự kiện đến trễ</h3>
-      <p className="caption">Phân loại {fmtInt(raw)} sự kiện đã phát. Cửa sổ {wm.sliding_window_size_minutes ?? 5} phút, trượt {wm.sliding_window_slide_minutes ?? 1} phút.</p>
+      <p className="caption">Đo trên lần phát trọn bộ {fmtInt(raw)} sự kiện mẫu. Cửa sổ {wm.sliding_window_size_minutes ?? 5} phút, trượt {wm.sliding_window_slide_minutes ?? 1} phút.</p>
       <div className="stack" role="img" aria-label={parts.map((p) => `${p.label}: ${fmtInt(p.n)}`).join(', ')}>
         {parts.map((p) => <div key={p.label} style={{ width: `${(p.n / Math.max(raw, 1)) * 100}%`, background: p.color }} title={`${p.label}: ${fmtInt(p.n)}`} />)}
       </div>
@@ -100,11 +77,13 @@ function StreamBlock({ meta, stream }: { meta: Meta; stream: ReturnType<typeof u
     })
     const alerts: (AlertRow & { fresh: boolean })[] = []
     const last = stream.windows.length ? stream.windows[stream.windows.length - 1].window_start : ''
-    for (const w of stream.windows) for (const r of w.rows.values()) if (r.is_congested) alerts.push({ ...r, fresh: w.window_start === last })
+    // Tô vàng các cảnh báo của cửa sổ đang hiển thị trên bản đồ (cửa sổ đã trọn mới nhất)
+    const shown = stream.windows[displayIndex(stream.windows, stream.status.source === 'kafka')]?.window_start ?? ''
+    for (const w of stream.windows) for (const r of w.rows.values()) if (r.is_congested) alerts.push({ ...r, fresh: w.window_start === shown })
     alerts.sort((a, b) => b.window_start.localeCompare(a.window_start) || b.speed_deficit_pct - a.speed_deficit_pct)
     const peak = timeline.reduce<Record<string, number | string> | null>((p, r) => (!p || (r.congested as number) > (p.congested as number) ? r : p), null)
     return { timeline, alerts, peak, newest: last }
-  }, [stream.windows]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [stream.windows, stream.status.source]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!stream.windows.length) {
     return <p className="empty">Đang chờ cửa sổ đầu tiên từ luồng. Nguồn hiện tại: {stream.status.detail}.</p>
@@ -129,7 +108,7 @@ function StreamBlock({ meta, stream }: { meta: Meta; stream: ReturnType<typeof u
 
       <section className="section">
         <h3>{fmtInt(alerts.length)} cảnh báo, mới nhất ở trên</h3>
-        <p className="note">{fmtInt(crit)} nghiêm trọng (dưới hàng rào Tukey hoặc vận tốc còn dưới một nửa trung vị), {fmtInt(alerts.length - crit)} cảnh báo. Dòng tô vàng vừa đến trong cửa sổ mới nhất.</p>
+        <p className="note">{fmtInt(crit)} nghiêm trọng (dưới hàng rào Tukey hoặc vận tốc còn dưới một nửa trung vị), {fmtInt(alerts.length - crit)} cảnh báo. Dòng tô vàng thuộc cửa sổ đang hiện trên bản đồ.</p>
         <div className="table-wrap">
           <table>
             <thead><tr><th>Cửa sổ</th><th>Khu vực</th><th>Quận</th><th className="num">Số chuyến</th><th className="num">Vận tốc</th><th className="num">Ngưỡng</th><th className="num">Lệch</th><th>Mức</th></tr></thead>

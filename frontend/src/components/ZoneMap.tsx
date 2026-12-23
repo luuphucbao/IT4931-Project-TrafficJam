@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import DeckGL from '@deck.gl/react'
 import { GeoJsonLayer, ScatterplotLayer } from '@deck.gl/layers'
 import type { PickingInfo } from '@deck.gl/core'
@@ -24,8 +24,22 @@ setWorkerUrl(maplibreWorkerUrl)
 
 // Nền bản đồ sáng, không cần khóa API
 const BASEMAP = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json'
+const DEFAULT_VIEW = { latitude: 40.705, longitude: -73.94, zoom: 9.6 }
+type ViewState = typeof DEFAULT_VIEW & { bearing?: number; pitch?: number }
 
 export default function ZoneMap({ geojson, styles, crashes, view, height = 560 }: Props) {
+  // Góc nhìn do component tự giữ: dữ liệu mới (mỗi cửa sổ SSE) không được làm mất mức zoom người dùng đang xem.
+  // Chỉ nhảy tới vị trí mới khi chọn quận khác (giá trị view đổi, không phải chỉ đổi tham chiếu).
+  const [viewState, setViewState] = useState<ViewState>(view ?? DEFAULT_VIEW)
+  // Khu vực đang rê chuột: vẽ viền riêng thay vì tô đè màu, để màu nền luôn khớp chú giải
+  const [hover, setHover] = useState<number | null>(null)
+  const target = view ?? DEFAULT_VIEW
+  const targetKey = `${target.latitude.toFixed(4)},${target.longitude.toFixed(4)},${target.zoom}`
+  useEffect(() => {
+    setViewState({ ...target })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetKey])
+
   const layers = useMemo(() => {
     if (!geojson) return []
     const feats = geojson.features.filter((f) => styles.has(Number(f.properties?.location_id)))
@@ -33,8 +47,7 @@ export default function ZoneMap({ geojson, styles, crashes, view, height = 560 }
     const jam = { type: 'FeatureCollection', features: feats.filter((f) => styles.get(Number(f.properties?.location_id))?.outline) } as GeoJSON.FeatureCollection
     const out: unknown[] = [
       new GeoJsonLayer({
-        id: 'zones', data: fc, filled: true, stroked: true, pickable: true, autoHighlight: true,
-        highlightColor: [246, 185, 15, 150], lineWidthMinPixels: 0.6,
+        id: 'zones', data: fc, filled: true, stroked: true, pickable: true, lineWidthMinPixels: 0.6,
         getFillColor: (f) => {
           const s = styles.get(Number(f.properties?.location_id))
           return s?.fill ? hexRgba(s.fill, 215) : [0, 0, 0, 0]
@@ -60,6 +73,15 @@ export default function ZoneMap({ geojson, styles, crashes, view, height = 560 }
     return out
   }, [geojson, styles, crashes])
 
+  const hoverLayer = useMemo(() => {
+    if (!geojson || hover === null) return null
+    const f = geojson.features.filter((x) => Number(x.properties?.location_id) === hover)
+    return new GeoJsonLayer({
+      id: 'hover', data: { type: 'FeatureCollection', features: f } as GeoJSON.FeatureCollection,
+      filled: false, stroked: true, pickable: false, getLineColor: [30, 43, 51, 255], lineWidthMinPixels: 3,
+    })
+  }, [geojson, hover])
+
   const tooltip = (info: PickingInfo) => {
     const o = info.object as { properties?: { location_id?: number } } & Partial<CrashCell>
     if (!o) return null
@@ -78,9 +100,14 @@ export default function ZoneMap({ geojson, styles, crashes, view, height = 560 }
   return (
     <div className="map" style={{ height }}>
       <DeckGL
-        initialViewState={view ?? { latitude: 40.705, longitude: -73.94, zoom: 9.6 }}
+        viewState={viewState}
+        onViewStateChange={({ viewState: v }) => setViewState(v as ViewState)}
         controller
-        layers={layers as never}
+        layers={(hoverLayer ? [...layers, hoverLayer] : layers) as never}
+        onHover={(info) => {
+          const id = (info.layer?.id === 'zones' ? (info.object as { properties?: { location_id?: number } })?.properties?.location_id : undefined)
+          setHover(id === undefined ? null : Number(id))
+        }}
         getTooltip={tooltip}
       >
         <BaseMap mapStyle={BASEMAP} reuseMaps attributionControl={{ compact: true }} />

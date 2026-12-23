@@ -197,6 +197,12 @@ class ProduceRequest(BaseModel):
     late_prob: float = Field(0.08, ge=0, le=1)
 
 
+@app.get("/api/stream/progress")
+def stream_progress(n: int = Query(30, ge=1, le=200)):
+    """Micro-batch gần nhất của Spark Structured Streaming (đọc tệp đo lường job ghi sau mỗi lô)."""
+    return data.stream_progress(n)
+
+
 @app.post("/api/stream/produce")
 async def produce(req: ProduceRequest):
     """Gọi kafka_trip_producer.py thật để phát sự kiện vào topic traffic-trip-events."""

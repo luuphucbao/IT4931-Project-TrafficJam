@@ -3,7 +3,7 @@ import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 
 import ZoneMap, { type CrashCell, type ZoneStyle } from '../components/ZoneMap'
 import { DevCell, DeviationLegend } from '../components/bits'
 import { AXIS, api, deviationIndex, fmtDec, fmtInt, hhmm, useApi, type Meta, type Zone } from '../lib'
-import type { useAlertStream } from '../useAlertStream'
+import { displayIndex, type useAlertStream } from '../useAlertStream'
 
 type Snap = {
   location_id: number
@@ -41,9 +41,18 @@ export default function MapTab({ meta, stream }: { meta: Meta; stream: ReturnTyp
     }
   }, [wins.data]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const liveWin = stream.windows.length ? stream.windows[stream.windows.length - 1] : null
-  const useLive = follow && !!liveWin
+  const latest = stream.windows[displayIndex(stream.windows, stream.status.source === 'kafka')] ?? null
+  // Ở chế độ Kafka trực tiếp, xem lại = duyệt các cửa sổ đã nhận qua luồng (không lẫn với bản phát lại cũ)
+  const browseLive = !follow && stream.status.source === 'kafka' && stream.windows.length > 0
+  const [liveIdx, setLiveIdx] = useState(0)
+  const liveIdxSafe = Math.min(liveIdx, stream.windows.length - 1)
+  const liveWin = follow ? latest : browseLive ? stream.windows[liveIdxSafe] : null
+  const useLive = !!liveWin
   const savedWindow = winIdx !== null ? savedList[winIdx]?.window_start : undefined
+  const toggleFollow = (on: boolean) => {
+    setFollow(on)
+    if (!on) setLiveIdx(stream.windows.length - 1)
+  }
 
   useEffect(() => {
     if (useLive || !savedWindow) return
@@ -129,11 +138,20 @@ export default function MapTab({ meta, stream }: { meta: Meta; stream: ReturnTyp
         </label>
         <label className="toggle"><input type="checkbox" checked={onlyJam} onChange={(e) => setOnlyJam(e.target.checked)} />Chỉ hiện khu vực đang kẹt</label>
         <label className="toggle"><input type="checkbox" checked={showCrash} onChange={(e) => setShowCrash(e.target.checked)} />Phủ mật độ tai nạn NYPD</label>
-        <label className="toggle" title={liveWin ? '' : 'Chưa nhận được cửa sổ nào từ luồng'}>
-          <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} disabled={!liveWin} />
+        <label className="toggle" title={latest ? '' : 'Chưa nhận được cửa sổ nào từ luồng'}>
+          <input type="checkbox" checked={follow} onChange={(e) => toggleFollow(e.target.checked)} disabled={!latest} />
           Bám theo luồng (cửa sổ mới nhất)
         </label>
       </div>
+      {browseLive && (
+        <div className="controls">
+          <label className="field grow">
+            Cửa sổ 5 phút bắt đầu lúc {hhmm(liveWin?.window_start)}, nhận qua Kafka ({fmtInt(liveIdxSafe + 1)}/{fmtInt(stream.windows.length)} cửa sổ đã nhận).
+            <input type="range" min={0} max={stream.windows.length - 1} value={liveIdxSafe} onChange={(e) => setLiveIdx(Number(e.target.value))}
+              aria-valuetext={hhmm(liveWin?.window_start)} />
+          </label>
+        </div>
+      )}
       {!useLive && savedList.length > 0 && winIdx !== null && (
         <div className="controls">
           <label className="field grow">
@@ -143,7 +161,7 @@ export default function MapTab({ meta, stream }: { meta: Meta; stream: ReturnTyp
           </label>
         </div>
       )}
-      {useLive && <p className="note">Bản đồ đang tô theo cửa sổ mới nhất nhận qua SSE ({hhmm(when)}). Bỏ chọn "Bám theo luồng" để xem lại các cửa sổ đã lưu.</p>}
+      {follow && useLive && <p className="note">Bản đồ đang tô theo cửa sổ 5 phút đã trọn mới nhất nhận qua SSE ({hhmm(when)}). Bỏ chọn "Bám theo luồng" để kéo xem lại từng cửa sổ.</p>}
 
       <div className="cols cols-map">
         <div>

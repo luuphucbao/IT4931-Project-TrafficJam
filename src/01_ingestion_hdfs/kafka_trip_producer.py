@@ -37,7 +37,7 @@ from zoneinfo import ZoneInfo
 # event_time theo giờ New York: dữ liệu là taxi NYC và Spark đọc chuỗi thời gian theo session timezone
 # America/New_York. Dùng giờ máy phát (ví dụ UTC+7) sẽ làm watermark và số đo độ trễ lệch vài giờ.
 EVENT_TZ = ZoneInfo("America/New_York")
-from typing import Dict, Any, Optional, Generator
+from typing import Dict, Any, Optional, Generator, List, Tuple
 
 # Đảm bảo mã hóa UTF-8 trên Windows console
 if sys.platform == "win32":
@@ -110,13 +110,15 @@ def read_trip_records(file_path: str, loop: bool = False) -> Generator[Dict[str,
             break
 
 
-def enrich_event_with_simulated_delay(record: Dict[str, Any], late_prob: float = 0.08) -> Dict[str, Any]:
+def enrich_event_with_simulated_delay(record: Dict[str, Any], late_prob: float = 0.08,
+                                     base_time: Optional[datetime] = None) -> Dict[str, Any]:
     """
     Gắn thêm thời gian sự kiện (event_time) và giả lập trễ mạng 4G cho cơ chế Watermark của Trụ cột 4:
       - 92% bản ghi: event_time = now() (dữ liệu bình thường đúng hạn)
       - 8% bản ghi (tùy chỉnh qua late_prob): trừ lùi 2 - 12 phút về quá khứ
     """
-    now = datetime.now(EVENT_TZ).replace(tzinfo=None)
+    # base_time: giờ "đúng hạn" của sự kiện. Mặc định là lúc phát; chế độ --original-time truyền giờ đón gốc.
+    now = base_time if base_time is not None else datetime.now(EVENT_TZ).replace(tzinfo=None)
     is_late = (random.random() < late_prob)
 
     if is_late:
@@ -269,6 +271,95 @@ def run_dry_run_simulation(source_file: str, rate: float, limit: int, late_prob:
     print(f"[XÁC NHẬN] Mô phỏng hoàn tất! Đã kiểm tra {stats.total_sent} bản ghi JSON chuẩn schema.")
 
 
+PICKUP_FMT = "%Y-%m-%d %H:%M:%S"
+
+
+def load_records_by_pickup(file_path: str) -> List[Tuple[datetime, Dict[str, Any]]]:
+    """Đọc toàn bộ tệp mẫu và sắp theo giờ đón gốc (tệp không được sắp sẵn)."""
+    out = []
+    for rec in read_trip_records(file_path):
+        try:
+            out.append((datetime.strptime(rec["tpep_pickup_datetime"], PICKUP_FMT), rec))
+        except (KeyError, ValueError):
+            continue
+    out.sort(key=lambda x: x[0])
+    return out
+
+
+def send_one(producer, topic: str, payload: Dict[str, Any], stats: "ProducerStats") -> None:
+    """Gửi một sự kiện, khóa theo khu vực đón khách để giữ thứ tự trong từng khu vực."""
+    key_str = str(payload.get("PULocationID", 0))
+    is_late = payload["is_simulated_late"]
+    if KAFKA_BACKEND == "kafka-python":
+        future = producer.send(topic, key=key_str, value=payload)
+        future.add_callback(lambda md, late=is_late: stats.record_success(md.partition, late))
+        future.add_errback(lambda ex: print(f"[LỖI GỬI] Không thể gửi message: {ex}"))
+    elif KAFKA_BACKEND == "confluent-kafka":
+        def delivery_report(err, msg, late=is_late):
+            if err is not None:
+                print(f"[LỖI GỬI] Message delivery failed: {err}")
+            else:
+                stats.record_success(msg.partition(), late)
+        producer.produce(topic, key=key_str.encode("utf-8"),
+                         value=json.dumps(payload, ensure_ascii=False).encode("utf-8"), callback=delivery_report)
+        producer.poll(0)
+
+
+def stream_original_time(producer, topic: str, source_file: str, speedup: float, limit: int,
+                         late_prob: float, loop: bool):
+    """Phát lại đúng thứ tự giờ đón gốc, tua nhanh `speedup` lần.
+
+    event_time = giờ đón gốc (sự kiện trễ: lùi thêm 2-12 phút), nên cửa sổ trên dashboard mang đúng giờ của dữ liệu
+    (0:00 đến 2:00 sáng 1/1/2024) và ngưỡng được so cùng khung giờ. Hai sự kiện cách nhau Δ giây trong dữ liệu gốc
+    được gửi cách nhau Δ/speedup giây. Mỗi vòng --loop dời event_time thêm một ngày để watermark luôn tiến về trước.
+    """
+    rows = load_records_by_pickup(source_file)
+    if not rows:
+        print("[LỖI] Tệp nguồn không có bản ghi hợp lệ.")
+        return
+    p0, p_last = rows[0][0], rows[-1][0]
+    span = (p_last - p0).total_seconds()
+    print("=" * 100)
+    print("      PHÁT LẠI THEO GIỜ GỐC VÀO APACHE KAFKA")
+    print(f"      Topic: {topic} | Dữ liệu {p0} -> {p_last} ({len(rows):,} chuyến) | Tua nhanh x{speedup:g}"
+          f" -> {span / speedup / 60:.1f} phút mỗi vòng | Xác suất trễ: {late_prob * 100:.1f}%")
+    print("=" * 100)
+
+    stats = ProducerStats(interval=5.0)
+    pace_start = time.perf_counter()
+    queued = 0
+    loop_no = 0
+    try:
+        while True:
+            shift = timedelta(days=loop_no)
+            loop_offset = loop_no * (span / speedup + 5.0)
+            for pickup, rec in rows:
+                if limit > 0 and queued >= limit:
+                    raise StopIteration
+                ahead = pace_start + loop_offset + (pickup - p0).total_seconds() / speedup - time.perf_counter()
+                if ahead > 0:
+                    time.sleep(ahead)
+                send_one(producer, topic, enrich_event_with_simulated_delay(rec, late_prob, base_time=pickup + shift), stats)
+                queued += 1
+                stats.maybe_report()
+            if not loop:
+                break
+            loop_no += 1
+            print(f"\n[INFO] Hết vòng {loop_no}, phát lại từ đầu với event_time dời thêm {loop_no} ngày.")
+    except StopIteration:
+        print(f"\n[INFO] Đã đạt giới hạn --limit {limit} thông điệp.")
+    except KeyboardInterrupt:
+        print("\n[NGƯỜI DÙNG DỪNG] Nhận tín hiệu ngắt (Ctrl+C).")
+    finally:
+        if KAFKA_BACKEND == "kafka-python":
+            producer.flush(timeout=10)
+            producer.close()
+        elif KAFKA_BACKEND == "confluent-kafka":
+            producer.flush(10)
+        stats.maybe_report(force=True)
+        print(f"==> Đã phát {stats.total_sent} sự kiện vào topic '{topic}'.")
+
+
 def stream_to_kafka(producer, topic: str, source_file: str, rate: float, limit: int,
                     late_prob: float, loop: bool):
     """Phát luồng dữ liệu thời gian thực vào Kafka Topic."""
@@ -288,7 +379,9 @@ def stream_to_kafka(producer, topic: str, source_file: str, rate: float, limit: 
 
     try:
         for record in records:
-            if limit > 0 and stats.total_sent >= limit:
+            # So với số đã đưa vào hàng đợi, không phải số đã được Kafka xác nhận: xác nhận về bất đồng bộ,
+            # nên đếm theo total_sent sẽ gửi lố vài thông điệp so với --limit.
+            if limit > 0 and queued >= limit:
                 print(f"\n[INFO] Đã đạt giới hạn --limit {limit} thông điệp. Dừng phát luồng.")
                 break
 
@@ -353,6 +446,10 @@ def main():
     parser.add_argument("--limit", type=int, default=0, help="Số thông điệp tối đa muốn phát (0: không giới hạn đến hết file)")
     parser.add_argument("--late-prob", type=float, default=0.08, help="Xác suất giả lập gói tin trễ 2-12 phút cho Watermark (mặc định: 0.08 = 8%%)")
     parser.add_argument("--loop", action="store_true", help="Lặp vòng đọc lại từ đầu khi phát hết 10,000 bản ghi")
+    parser.add_argument("--original-time", action="store_true",
+                        help="Phát theo đúng thứ tự giờ đón gốc, event_time = giờ gốc (bỏ qua --rate). Dùng với --speedup")
+    parser.add_argument("--speedup", type=float, default=12.0,
+                        help="Hệ số tua nhanh khi --original-time (mặc định 12: 2 giờ dữ liệu phát trong 10 phút)")
     parser.add_argument("--dry-run", action="store_true", help="Chạy mô phỏng cục bộ kiểm tra schema và logic trễ mà không cần kết nối Kafka")
 
     args = parser.parse_args()
@@ -392,6 +489,11 @@ def main():
             limit=(args.limit if args.limit > 0 else 50),
             late_prob=args.late_prob
         )
+        return
+
+    if args.original_time:
+        stream_original_time(producer=producer, topic=args.topic, source_file=source_path, speedup=max(args.speedup, 0.01),
+                             limit=args.limit, late_prob=args.late_prob, loop=args.loop)
         return
 
     stream_to_kafka(

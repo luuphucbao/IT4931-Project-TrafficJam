@@ -23,6 +23,7 @@ import json
 import logging
 import threading
 import time
+from datetime import datetime, timedelta
 from collections import deque
 from dataclasses import dataclass
 from typing import Any, AsyncIterator, Deque, Dict, List, Optional, Set
@@ -168,6 +169,23 @@ def kafka_reachable() -> bool:
     return tcp_open(host or "localhost", int(port or 9092), timeout=0.5)
 
 
+# Hai cửa sổ liên tiếp cách nhau quá ngưỡng này là hai đợt phát khác nhau (vd. chuyển từ luồng theo giờ hiện tại
+# sang phát lại theo giờ gốc năm 2024): coi như nguồn mới để trình duyệt không trộn cửa sổ của hai đợt.
+EPISODE_GAP = timedelta(hours=6)
+FLUSH_QUIET = 0.4
+FLUSH_MAX_WAIT = 3.0
+
+
+def is_new_episode(prev: Optional[str], ws: str) -> bool:
+    if prev is None:
+        return False
+    try:
+        a, b = datetime.fromisoformat(prev), datetime.fromisoformat(ws)
+    except ValueError:
+        return False
+    return abs(b - a) > EPISODE_GAP
+
+
 def _kafka_worker(stop: threading.Event, failed: threading.Event) -> None:
     try:
         from kafka import KafkaConsumer
@@ -196,25 +214,36 @@ def _kafka_worker(stop: threading.Event, failed: threading.Event) -> None:
                            "at": time.time()})
     hub.publish("live_start", {"topic": config.ALERT_TOPIC, "group": config.ALERT_CONSUMER_GROUP})
     pending: Dict[tuple, Dict[str, Any]] = {}
-    last_flush = time.monotonic()
+    last_ws: Optional[str] = None
+    first_pending = last_msg = 0.0
     try:
         while not stop.is_set():
-            batch = consumer.poll(timeout_ms=500, max_records=2000)
+            batch = consumer.poll(timeout_ms=150, max_records=2000)
+            now = time.monotonic()
             for _tp, msgs in batch.items():
                 for m in msgs:
                     v = m.value
                     if isinstance(v, dict) and "window_start" in v and "location_id" in v:
+                        if not pending:
+                            first_pending = now
                         pending[(v["location_id"], v["window_start"])] = v  # khử trùng at-least-once
-            if pending and time.monotonic() - last_flush >= 1.0:
+                        last_msg = now
+            # Mỗi micro-batch Spark ghi vài trăm bản ghi trong khoảng nửa giây. Gửi theo mốc cố định 1 giây sẽ cắt
+            # một lô thành hai lần cập nhật cách nhau 1 giây; nên chờ Kafka yên FLUSH_QUIET giây (đã nhận đủ lô)
+            # rồi mới gửi, nhưng không giữ quá FLUSH_MAX_WAIT giây khi tin nhắn đến liên tục.
+            if pending and (now - last_msg >= FLUSH_QUIET or now - first_pending >= FLUSH_MAX_WAIT):
                 by_window: Dict[str, List[Dict[str, Any]]] = {}
                 for v in pending.values():
                     by_window.setdefault(v["window_start"], []).append(v)
                 for ws in sorted(by_window):
                     rows = by_window[ws]
+                    if is_new_episode(last_ws, ws):
+                        hub.publish("live_start", {"topic": config.ALERT_TOPIC, "group": config.ALERT_CONSUMER_GROUP,
+                                                   "reason": "time_jump", "from": last_ws, "to": ws})
+                    last_ws = ws
                     hub.publish("window", {"window_start": ws, "window_end": rows[0].get("window_end"),
                                            "rows": rows, "source": "kafka"})
                 pending.clear()
-                last_flush = time.monotonic()
             if not kafka_reachable():
                 failed.set()
                 return

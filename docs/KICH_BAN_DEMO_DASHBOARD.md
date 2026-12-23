@@ -39,20 +39,21 @@ MSYS_NO_PATHCONV=1 docker exec namenode hdfs dfs -mkdir -p /checkpoints   # bi�
 # Cửa sổ terminal 1: job Spark Structured Streaming (để chạy suốt buổi demo).
 # Checkpoint mới cho mỗi lần chạy + đọc từ "latest": watermark bắt đầu lại từ đầu, không đọc sự kiện cũ trong topic.
 MSYS_NO_PATHCONV=1 bash scripts/submit_spark_batch.sh src/04_streaming_dashboard/spark_streaming_pipeline.py \
-  --mode cluster --kafka-bootstrap kafka:9092 --es-host none --trigger-seconds 10 \
+  --mode cluster --kafka-bootstrap kafka:9092 --es-host none --trigger-seconds 5 \
   --checkpoint-dir hdfs://namenode:9000/checkpoints/p04_original_time_$(date +%s) --starting-offsets latest
 
 # Cửa sổ terminal 2: backend
 uvicorn backend.app.main:app --port 8000
 
-# Cửa sổ terminal 3 (sau khi terminal 1 hiện dòng "[+] Checkpoint: ..."): phát lại theo giờ gốc, tua nhanh 12 lần
-python src/01_ingestion_hdfs/kafka_trip_producer.py --original-time --speedup 12
+# Cửa sổ terminal 3 (sau khi terminal 1 hiện dòng "[+] Checkpoint: ..." thêm 20 giây): phát lại theo giờ gốc,
+# tua nhanh 12 lần, lặp liên tục
+python src/01_ingestion_hdfs/kafka_trip_producer.py --original-time --speedup 12 --loop
 ```
 
 Producer phát 10.000 chuyến theo đúng thứ tự giờ đón gốc (23:39 ngày 31/12/2023 đến 02:03 ngày 1/1/2024), mỗi chuyến
 mang giờ gốc làm `event_time`. Tua nhanh 12 lần: 2,4 giờ dữ liệu chạy trong khoảng 12 phút, mỗi 5 giây ngoài đời là
-1 phút trên dashboard. Bản đồ và dòng thời gian đi dần qua đêm giao thừa, và mỗi cửa sổ được so với ngưỡng đúng khung
-giờ của nó. Muốn nhanh hơn: `--speedup 24` (khoảng 6 phút). Muốn chạy lặp: thêm `--loop` (mỗi vòng dời thêm một ngày).
+1 phút trên dashboard. Micro-batch 5 giây nên dashboard cập nhật đều 5 giây một lần, mỗi lần tiến 1 cửa sổ. Bản đồ và dòng thời gian đi dần qua đêm giao thừa, và mỗi cửa sổ được so với ngưỡng đúng khung
+giờ của nó. Muốn nhanh hơn: `--speedup 24` (khoảng 6 phút). `--loop` phát lặp: hết dữ liệu (khoảng 12 phút) thì phát lại từ đầu, mỗi vòng dời thêm một ngày nên không cần chạy lại job Spark.
 
 Lưu ý:
 - **Không chạy cùng lúc producer kiểu cũ** (`--rate 100 --loop`, gắn giờ hiện tại): sự kiện năm 2026 đẩy watermark

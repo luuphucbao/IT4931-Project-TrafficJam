@@ -22,7 +22,7 @@ export default function LiveTab({ meta, stream }: { meta: Meta; stream: ReturnTy
   return (
     <>
       <p className="note">
-        Dữ liệu luồng là 10.000 chuyến taxi thật của đêm giao thừa (23h39 ngày 31/12/2023 đến 02h03 ngày 1/1/2024), phát qua Kafka; 8% sự kiện được cố ý làm trễ 2 đến 12 phút
+        Dữ liệu luồng là 10.000 chuyến taxi thật của đêm giao thừa (23h39 ngày 31/12/2023 đến 02h03 ngày 1/1/2024), phát qua Kafka theo đúng thứ tự giờ gốc và tua nhanh 12 lần (mỗi 5 giây là 1 phút dữ liệu); 8% sự kiện được cố ý làm trễ 2 đến 12 phút
         để kiểm thử watermark. Ngưỡng IQR luôn được đối chiếu theo giờ đón khách gốc của bản ghi (<code>pickup_hour</code>)
         để giữ đúng bối cảnh đêm giao thừa ở cả chế độ trực tiếp lẫn phát lại. Cảnh báo được máy chủ đẩy xuống ngay khi Spark
         ghi xong một micro-batch (Server-Sent Events), không cần tải lại trang.

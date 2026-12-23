@@ -43,9 +43,20 @@ echo "  Script    : ${CONTAINER_SCRIPT}"
 echo "  Args      : $*"
 echo "======================================================================"
 
+# docker exec không có TTY nên Ctrl+C chỉ dừng lệnh docker ở máy host, còn driver trong container vẫn chạy
+# (job "ma" giữ CPU của worker, job sau phải chờ mãi). Gắn một mã riêng vào lệnh submit và dừng đúng tiến trình đó
+# khi script kết thúc vì bất kỳ lý do gì.
+SUBMIT_TOKEN="it4931-submit-$(date +%s)-$$"
+cleanup() {
+    MSYS_NO_PATHCONV=1 docker exec "${SPARK_MASTER_CONTAINER}" pkill -f "${SUBMIT_TOKEN}" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+
 docker exec "${SPARK_MASTER_CONTAINER}" spark-submit \
     --master "${SPARK_MASTER_URL}" \
     --deploy-mode client \
+    --conf "spark.it4931.submitToken=${SUBMIT_TOKEN}" \
     --conf spark.sql.shuffle.partitions=4 \
     --conf spark.sql.adaptive.enabled=true \
     "${EXTRA_ARGS[@]}" \

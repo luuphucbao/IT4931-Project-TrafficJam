@@ -76,7 +76,8 @@ Chế độ B chỉ cần dòng `uvicorn ...`.
 - Tiêu đề và câu giải thích cách xác định kẹt xe: mỗi khu vực so với chính lịch sử năm 2024 của nó ở cùng khung giờ;
   kẹt khi vận tốc trong luồng thấp hơn ngưỡng IQR của nó.
 - Đèn trạng thái nguồn cảnh báo (góc phải): Trực tiếp từ Kafka / Phát lại bản lưu.
-- 4 chỉ số:
+- 4 chỉ số. Ở chế độ trực tiếp, chúng được tính từ luồng: khu vực đang kẹt trong cửa sổ mới nhất, vận tốc hụt,
+  số sự kiện Spark đọc trong 5 phút qua, độ trễ từ lúc phát tới cảnh báo. Ở chế độ phát lại là các số đo đã lưu:
   - **Khu vực có cảnh báo**: 21/263 khu vực từng dưới ngưỡng trong giờ phát lại (107 khu vực có dữ liệu luồng).
   - **Vận tốc hụt so với trung vị**: 58%, trung vị mức hụt trên các khu vực đang kẹt.
   - **Sự kiện luồng hợp lệ**: 9.606/10.000; 575 sự kiện đến trễ vẫn được tính, 163 bị loại.
@@ -99,6 +100,7 @@ Chế độ B chỉ cần dòng `uvicorn ...`.
 
 | Thành phần | Ý nghĩa |
 |---|---|
+| Spark Structured Streaming đang chạy | Số liệu micro-batch mới nhất (tốc độ xử lý, thời gian xử lý lô, độ trễ tới cảnh báo, số cảnh báo, state) và biểu đồ số sự kiện mỗi lô; lô chứa sự kiện vừa phát bằng nút được tô vàng |
 | Nút "Phát 200 sự kiện vào Kafka" | Chạy producer từ giao diện; khi Kafka chưa chạy, nút báo lỗi "Kafka chưa chạy ..." |
 | Thanh Watermark | Đúng giờ 9.031, trễ ≤ 10 phút vẫn tính 575, trễ > 10 phút bị loại 163, bị lọc khi làm sạch 231 (77,9% sự kiện trễ được giữ) |
 | Dòng thời gian | Mỗi cột là một cửa sổ 5 phút, xếp chồng số khu vực theo mức chậm; tiêu đề nêu cửa sổ đỉnh điểm |
@@ -182,7 +184,9 @@ nhưng tương quan theo giờ rất yếu, nên không phải yếu tố quyế
 ### 10:30 — Trụ cột 4: luồng thời gian thực (Minh)
 
 **Thao tác:**
-1. Mở tab **Luồng thời gian thực**. Bấm **Phát 200 sự kiện vào Kafka**.
+1. Mở tab **Luồng thời gian thực**. Chỉ biểu đồ micro-batch: mỗi cột là một lô Spark 10 giây, khoảng 1.000 sự kiện.
+   Bấm **Phát 200 sự kiện vào Kafka**; trong khoảng 10 giây, một hoặc hai cột mới cao lên khoảng 1.200 và được tô vàng,
+   dòng chữ cạnh nút báo "Spark đã đọc chúng ở micro-batch #...".
 2. Chỉ thanh Watermark: "575 sự kiện đến trễ dưới 10 phút vẫn được tính, 163 sự kiện trễ hơn bị loại để state không phình ra."
 3. Chỉ dòng thời gian: cột mới xuất hiện ở cuối mỗi khoảng 10 giây (mỗi micro-batch).
 4. Chỉ bảng cảnh báo: dòng tô vàng vừa đến, cột Ngưỡng và Lệch.

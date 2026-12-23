@@ -288,7 +288,9 @@ def stream_to_kafka(producer, topic: str, source_file: str, rate: float, limit: 
 
     try:
         for record in records:
-            if limit > 0 and stats.total_sent >= limit:
+            # So với số đã đưa vào hàng đợi, không phải số đã được Kafka xác nhận: xác nhận về bất đồng bộ,
+            # nên đếm theo total_sent sẽ gửi lố vài thông điệp so với --limit.
+            if limit > 0 and queued >= limit:
                 print(f"\n[INFO] Đã đạt giới hạn --limit {limit} thông điệp. Dừng phát luồng.")
                 break
 

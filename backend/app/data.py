@@ -10,6 +10,7 @@ Bộ nhớ đệm theo thời điểm sửa tệp: chạy lại pipeline là API
 from __future__ import annotations
 
 import json
+import time
 import math
 import threading
 from datetime import datetime
@@ -417,6 +418,34 @@ def report_files() -> List[Dict[str, Any]]:
 
 def streaming_telemetry() -> Dict[str, Any]:
     return report_json("p04_streaming_telemetry.json")
+
+
+def stream_progress(n: int = 30) -> Dict[str, Any]:
+    """N micro-batch gần nhất của job Spark Structured Streaming, ghép tiến độ của Spark với số cảnh báo mỗi lô.
+
+    Job ghi tệp này sau mỗi micro-batch, nên tuổi của tệp cho biết job còn chạy hay không.
+    """
+    path = REPORTS_DIR / "p04_streaming_telemetry.json"
+    tel = streaming_telemetry()
+    if not tel or not path.exists():
+        return {"available": False, "batches": []}
+    sink = {b.get("batch_id"): b for b in tel.get("micro_batches", [])}
+    batches = []
+    for q in tel.get("query_progress", [])[-n:]:
+        m = sink.get(q.get("batch_id"), {})
+        batches.append({
+            "batch_id": q.get("batch_id"), "timestamp": q.get("timestamp"),
+            "num_input_rows": q.get("num_input_rows"), "processed_rows_per_sec": q.get("processed_rows_per_sec"),
+            "trigger_execution_ms": q.get("trigger_execution_ms"), "state_rows_total": q.get("state_rows_total"),
+            "alerts": m.get("alerts"), "evaluated_windows": m.get("evaluated_windows"),
+            "data_lag_sec_p50": m.get("data_lag_sec_p50"),
+        })
+    trigger = float(tel.get("trigger_seconds") or 10)
+    age = max(0.0, time.time() - path.stat().st_mtime)
+    return {
+        "available": True, "mode": tel.get("mode"), "trigger_seconds": trigger,
+        "age_sec": round(age, 1), "running": age < trigger * 3 + 15, "batches": batches,
+    }
 
 
 def serving_benchmark() -> Dict[str, Any]:

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  Area, Bar, BarChart, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis,
+  Area, Bar, BarChart, Cell, ComposedChart, LabelList, Line, ReferenceLine, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis,
 } from 'recharts'
 import { AXIS, COLORS, fmtDec, fmtInt, useApi, type Meta } from '../lib'
 
@@ -135,13 +135,15 @@ function DailyTrend() {
   const fast = wk.reduce((a, b) => (b.speed_kmh > a.speed_kmh ? b : a))
   const slow = wk.reduce((a, b) => (b.speed_kmh < a.speed_kmh ? b : a))
   const top = [...anomalies].sort((a, b) => Math.abs(b.z) - Math.abs(a.z)).slice(0, 8)
+  // Một vạch cho mỗi tháng (ngày đầu tháng); để Recharts tự chọn vạch thì nhãn tháng bị lặp
+  const monthTicks = data.map((d) => d.date_str).filter((s) => s.endsWith('-01'))
   return (
     <>
       <h3>Năm 2024 có {anomalies.length} ngày vận tốc lệch hẳn khỏi xu hướng</h3>
       <p className="caption">Vận tốc trung bình mỗi ngày (đường mảnh), trung bình trượt 28 ngày (đường đậm). Điểm đánh dấu: lệch quá 3σ so với kỳ vọng = xu hướng 15 ngày + mức chênh riêng của từng thứ.</p>
       <ResponsiveContainer width="100%" height={300}>
         <ComposedChart data={data} margin={{ left: 0, right: 12 }}>
-          <XAxis dataKey="date_str" tickFormatter={(s: string) => `${s.slice(5, 7)}/${s.slice(0, 4)}`} minTickGap={40} {...AXIS} />
+          <XAxis dataKey="date_str" ticks={monthTicks} interval={0} tickFormatter={(s: string) => `T${Number(s.slice(5, 7))}`} {...AXIS} />
           <YAxis domain={['auto', 'auto']} {...AXIS} width={40} />
           <Tooltip formatter={(v) => fmtDec(v, 2)} labelFormatter={(s) => String(s).split('-').reverse().join('/')} />
           <Line dataKey="daily_speed_kmh" name="Vận tốc ngày (km/h)" stroke={COLORS.flow} strokeWidth={1} dot={false} isAnimationActive={false} />
@@ -185,6 +187,15 @@ function WeatherBlock() {
   if (!w.data?.profile.length) return null
   const d = w.data
   const heavy = d.profile[d.profile.length - 1]?.label
+  const base = d.profile[0]
+  // Nhãn ở cuối mỗi thanh: giá trị và chênh lệch so với lúc trời quang, để mức chênh vài phần trăm vẫn đọc được
+  const label = (k: 'avg_speed_kmh' | 'crash_count') => (v: unknown) => {
+    const n = Number(v)
+    const ref = Number(base?.[k])
+    if (!ref || n === ref) return fmtDec(n, 2)
+    const pct = ((n - ref) / ref) * 100
+    return `${fmtDec(n, 2)} (${pct > 0 ? '+' : '−'}${fmtDec(Math.abs(pct), 1)}%)`
+  }
   return (
     <>
       <h3>Mưa to làm vận tốc ở Manhattan giảm {fmtDec(d.heavy_rain_speed_drop_pct, 2)}%</h3>
@@ -195,12 +206,13 @@ function WeatherBlock() {
           <div key={k}>
             <p className="caption">{t}</p>
             <ResponsiveContainer width="100%" height={170}>
-              <BarChart data={d.profile} layout="vertical" margin={{ left: 8, right: 16 }}>
+              <BarChart data={d.profile} layout="vertical" margin={{ left: 8, right: 96 }}>
                 <XAxis type="number" {...AXIS} />
                 <YAxis type="category" dataKey="label" width={120} {...AXIS} />
                 <Tooltip formatter={(v) => fmtDec(v, 2)} />
                 <Bar dataKey={k} radius={[0, 2, 2, 0]} isAnimationActive={false}>
                   {d.profile.map((p) => <Cell key={p.label} fill={p.label === heavy ? COLORS.crimson : COLORS.flow} />)}
+                  <LabelList dataKey={k} position="right" formatter={label(k)} style={{ fontSize: 12, fill: COLORS.asphalt }} />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>

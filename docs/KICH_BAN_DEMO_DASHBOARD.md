@@ -100,8 +100,6 @@ Chế độ B chỉ cần dòng `uvicorn ...`.
 
 | Thành phần | Ý nghĩa |
 |---|---|
-| Spark Structured Streaming đang chạy | Số liệu micro-batch mới nhất (tốc độ xử lý, thời gian xử lý lô, độ trễ tới cảnh báo, số cảnh báo, state) và biểu đồ số sự kiện mỗi lô; lô chứa sự kiện vừa phát bằng nút được tô vàng |
-| Nút "Phát 200 sự kiện vào Kafka" | Chạy producer từ giao diện; khi Kafka chưa chạy, nút báo lỗi "Kafka chưa chạy ..." |
 | Thanh Watermark | Đúng giờ 9.031, trễ ≤ 10 phút vẫn tính 575, trễ > 10 phút bị loại 163, bị lọc khi làm sạch 231 (77,9% sự kiện trễ được giữ) |
 | Dòng thời gian | Mỗi cột là một cửa sổ 5 phút, xếp chồng số khu vực theo mức chậm; tiêu đề nêu cửa sổ đỉnh điểm |
 | Bảng cảnh báo mới nhất | Cửa sổ, khu vực, quận, số chuyến, vận tốc, ngưỡng, mức lệch, mức (Nghiêm trọng / Cảnh báo); dòng tô vàng vừa đến |
@@ -184,11 +182,9 @@ nhưng tương quan theo giờ rất yếu, nên không phải yếu tố quyế
 ### 10:30 — Trụ cột 4: luồng thời gian thực (Minh)
 
 **Thao tác:**
-1. Mở tab **Luồng thời gian thực**. Chỉ biểu đồ micro-batch: mỗi cột là một lô Spark 10 giây, khoảng 1.000 sự kiện.
-   Bấm **Phát 200 sự kiện vào Kafka**; trong khoảng 10 giây, một hoặc hai cột mới cao lên khoảng 1.200 và được tô vàng,
-   dòng chữ cạnh nút báo "Spark đã đọc chúng ở micro-batch #...".
+1. Mở tab **Luồng thời gian thực**.
 2. Chỉ thanh Watermark: "575 sự kiện đến trễ dưới 10 phút vẫn được tính, 163 sự kiện trễ hơn bị loại để state không phình ra."
-3. Chỉ dòng thời gian: cột mới xuất hiện ở cuối mỗi khoảng 10 giây (mỗi micro-batch).
+3. Chỉ dòng thời gian: mỗi phút có thêm một cột (cửa sổ mới); cột cuối cao dần trong vài phút vì cửa sổ đó vẫn đang nhận sự kiện.
 4. Chỉ bảng cảnh báo: dòng tô vàng vừa đến, cột Ngưỡng và Lệch.
 5. Sang tab **Bản đồ điểm nghẽn**, giữ **Bám theo luồng**, zoom vào Midtown: màu đổi theo từng cửa sổ, vùng zoom giữ nguyên.
 6. (Nếu còn thời gian) mở Spark UI, chỉ ứng dụng streaming đang chạy.
@@ -236,6 +232,5 @@ một lượt quét phân tán; quyết định cảnh báo kẹt xe cần minh 
 |---|---|
 | Đèn đầu trang chuyển "Phát lại bản lưu" giữa chừng | Cứ tiếp tục demo, giao diện giống hệt. Nói: "Cụm vừa gián đoạn, hệ thống tự chuyển sang phát lại dữ liệu đã lưu" |
 | Bản đồ không hiện nền | Kiểm tra mạng (nền bản đồ tải từ Carto). Các khu vực vẫn tô màu được |
-| Bấm "Phát 200 sự kiện" báo "Kafka chưa chạy" | Đang ở chế độ phát lại; bỏ qua bước này, dòng thời gian vẫn chạy |
 | Không có cửa sổ mới ở chế độ A | Kiểm tra terminal producer (terminal 3) và job Spark (terminal 1) |
 | Cổng 8000 bị chiếm | `uvicorn backend.app.main:app --port 8001`, mở http://localhost:8001 |

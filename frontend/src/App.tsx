@@ -171,7 +171,7 @@ export default function App() {
         {meta.data && (
           <main>
             {tab === 'map' && <Suspense fallback={<p className="empty">Đang tải bản đồ…</p>}><MapTab meta={meta.data} stream={stream} /></Suspense>}
-            {tab === 'live' && <LiveTab meta={meta.data} stream={stream} progress={progress} />}
+            {tab === 'live' && <LiveTab meta={meta.data} stream={stream} />}
             {tab === 'history' && <HistoryTab meta={meta.data} />}
             {tab === 'system' && <SystemTab scale={overview.data?.scale ?? {}} />}
           </main>

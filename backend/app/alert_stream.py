@@ -174,6 +174,8 @@ def kafka_reachable() -> bool:
 EPISODE_GAP = timedelta(hours=6)
 FLUSH_QUIET = 0.4
 FLUSH_MAX_WAIT = 3.0
+WATCHDOG_INTERVAL = 2.0
+WATCHDOG_MISSES = 2
 
 
 def is_new_episode(prev: Optional[str], ws: str) -> bool:
@@ -231,6 +233,8 @@ def _kafka_worker(stop: threading.Event, failed: threading.Event) -> None:
             # Mỗi micro-batch Spark ghi vài trăm bản ghi trong khoảng nửa giây. Gửi theo mốc cố định 1 giây sẽ cắt
             # một lô thành hai lần cập nhật cách nhau 1 giây; nên chờ Kafka yên FLUSH_QUIET giây (đã nhận đủ lô)
             # rồi mới gửi, nhưng không giữ quá FLUSH_MAX_WAIT giây khi tin nhắn đến liên tục.
+            if stop.is_set():  # watchdog đã chuyển nguồn trong lúc poll() còn treo: bỏ phần đang gom
+                break
             if pending and (now - last_msg >= FLUSH_QUIET or now - first_pending >= FLUSH_MAX_WAIT):
                 by_window: Dict[str, List[Dict[str, Any]]] = {}
                 for v in pending.values():
@@ -244,9 +248,6 @@ def _kafka_worker(stop: threading.Event, failed: threading.Event) -> None:
                     hub.publish("window", {"window_start": ws, "window_end": rows[0].get("window_end"),
                                            "rows": rows, "source": "kafka"})
                 pending.clear()
-            if not kafka_reachable():
-                failed.set()
-                return
     except Exception as ex:
         log.warning("Kafka consumer dừng: %s", ex)
         failed.set()
@@ -262,10 +263,19 @@ async def run_kafka(stop: asyncio.Event) -> bool:
     t_stop, failed = threading.Event(), threading.Event()
     th = threading.Thread(target=_kafka_worker, args=(t_stop, failed), daemon=True, name="kafka-alert-consumer")
     th.start()
+    # Watchdog chạy ngoài luồng consumer: khi broker tắt, kafka-python có thể treo trong poll() để kết nối lại,
+    # nên kiểm tra đặt trong vòng lặp của luồng đó sẽ không bao giờ tới lượt và đèn trạng thái kẹt ở "kafka".
+    misses, last_check = 0, time.monotonic()
     while not stop.is_set() and not failed.is_set():
         await asyncio.sleep(0.5)
+        if time.monotonic() - last_check >= WATCHDOG_INTERVAL:
+            last_check = time.monotonic()
+            misses = 0 if await asyncio.to_thread(kafka_reachable) else misses + 1
+            if misses >= WATCHDOG_MISSES:
+                log.warning("Kafka không phản hồi %d lần liên tiếp, chuyển nguồn", misses)
+                failed.set()
     t_stop.set()
-    await asyncio.to_thread(th.join, 5)
+    await asyncio.to_thread(th.join, 1)  # luồng treo là daemon, không chờ nó
     return not failed.is_set()
 
 

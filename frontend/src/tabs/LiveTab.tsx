@@ -22,7 +22,7 @@ export default function LiveTab({ meta, stream }: { meta: Meta; stream: ReturnTy
   return (
     <>
       <p className="note">
-        Dữ liệu luồng là 10.000 chuyến taxi thật lúc 0 đến 2 giờ sáng ngày 1/1/2024, phát qua Kafka với dấu thời gian hiện tại; 8% sự kiện được cố ý làm trễ 2 đến 12 phút
+        Dữ liệu luồng là 10.000 chuyến taxi thật lúc 0 đến 2 giờ sáng ngày 1/1/2024, phát qua Kafka theo đúng thứ tự giờ gốc và tua nhanh 12 lần (mỗi 5 giây là 1 phút dữ liệu); 8% sự kiện được cố ý làm trễ 2 đến 12 phút
         để kiểm thử watermark. Cảnh báo được máy chủ đẩy xuống ngay khi Spark ghi xong một micro-batch (Server-Sent Events),
         không cần tải lại trang.
       </p>

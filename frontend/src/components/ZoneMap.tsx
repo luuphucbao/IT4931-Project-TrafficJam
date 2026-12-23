@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import DeckGL from '@deck.gl/react'
 import { GeoJsonLayer, ScatterplotLayer } from '@deck.gl/layers'
 import type { PickingInfo } from '@deck.gl/core'
@@ -24,8 +24,20 @@ setWorkerUrl(maplibreWorkerUrl)
 
 // Nền bản đồ sáng, không cần khóa API
 const BASEMAP = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json'
+const DEFAULT_VIEW = { latitude: 40.705, longitude: -73.94, zoom: 9.6 }
+type ViewState = typeof DEFAULT_VIEW & { bearing?: number; pitch?: number }
 
 export default function ZoneMap({ geojson, styles, crashes, view, height = 560 }: Props) {
+  // Góc nhìn do component tự giữ: dữ liệu mới (mỗi cửa sổ SSE) không được làm mất mức zoom người dùng đang xem.
+  // Chỉ nhảy tới vị trí mới khi chọn quận khác (giá trị view đổi, không phải chỉ đổi tham chiếu).
+  const [viewState, setViewState] = useState<ViewState>(view ?? DEFAULT_VIEW)
+  const target = view ?? DEFAULT_VIEW
+  const targetKey = `${target.latitude.toFixed(4)},${target.longitude.toFixed(4)},${target.zoom}`
+  useEffect(() => {
+    setViewState({ ...target })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetKey])
+
   const layers = useMemo(() => {
     if (!geojson) return []
     const feats = geojson.features.filter((f) => styles.has(Number(f.properties?.location_id)))
@@ -78,7 +90,8 @@ export default function ZoneMap({ geojson, styles, crashes, view, height = 560 }
   return (
     <div className="map" style={{ height }}>
       <DeckGL
-        initialViewState={view ?? { latitude: 40.705, longitude: -73.94, zoom: 9.6 }}
+        viewState={viewState}
+        onViewStateChange={({ viewState: v }) => setViewState(v as ViewState)}
         controller
         layers={layers as never}
         getTooltip={tooltip}

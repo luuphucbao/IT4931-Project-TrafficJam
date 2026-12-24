@@ -1,24 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Automated Verification & Handoff Acceptance Test Suite for Pillar 2.
-
-Author: Bùi Anh Minh (MSSV: 202400059 - Trụ cột 2: IT4931)
-References: KeHoach_BTL_IT4931_Nhom (1).tex (Mục 3.1.2 - Trụ cột 2)
-
-Tests:
-  1. test_01_polygon_centroids_and_weather_timezone:
-       Verifies 263 genuine geometric centroids & 8,784 hourly NYC timezone records.
-  2. test_02_elasticsearch_index_mappings_contract:
-       Verifies 3 index schemas (geo_point, geo_shape, 3 shards, 0 replicas).
-  3. test_03_taxi_etl_cleaning_and_kmh_velocity:
-       Verifies 41.17M Yellow Taxi cleaning funnel (39.04M clean, 94.82% retention).
-  4. test_04_nypd_broadcast_spatial_join_recovery:
-       Verifies recovery of >440k missing boroughs (456,990 recovered, 68.36% rate).
-  5. test_05_serving_layer_geohash_and_charts_artifacts:
-       Verifies Geohash benchmark (<50ms) and all 6 chart files (3 .pdf + 3 .png).
-  6. test_06_handoff_contract_and_latex_report:
-       Verifies HANDOFF_CONTRACT_P02.md and p02_section2_2_and_chapter3.tex integrity.
+Bộ 6 kiểm thử nghiệm thu bàn giao Trụ cột 2 — Bùi Anh Minh (202400059).
+Kiểm tra: 263 tâm đa giác + thời tiết NY, mapping ES, phễu làm sạch Taxi, khôi phục quận NYPD, benchmark và tài liệu.
 """
 
 import os
@@ -38,7 +22,7 @@ class TestPillar2Handoff(unittest.TestCase):
         cls.p02_src_dir = cls.project_root / "src" / "02_nosql_elasticsearch_etl"
 
     def test_01_polygon_centroids_and_weather_timezone(self):
-        """Test 1: Verifies 263 polygon centroids (no random sampling) & NYC weather timezone conversion."""
+        """Test 1: Đủ 263 tâm đa giác duy nhất trong hộp bao NYC và 8.784 giờ thời tiết múi giờ NY."""
         centroids_file = self.reports_dir / "p02_taxi_zone_centroids.json"
         self.assertTrue(centroids_file.exists(), f"Centroids JSON missing: {centroids_file}")
 
@@ -71,7 +55,7 @@ class TestPillar2Handoff(unittest.TestCase):
         self.assertNotIn("is_snowing", weather_df.columns)
 
     def test_02_elasticsearch_index_mappings_contract(self):
-        """Test 2: Verifies Elasticsearch 8.12 index mapping schemas (geo_point, geo_shape, shards/replicas)."""
+        """Test 2: Kiểm tra lược đồ 3 index Elasticsearch (geo_point, geo_shape, 3 shard / 0 replica)."""
         mappings_file = self.reports_dir / "p02_es_index_mappings.json"
         self.assertTrue(mappings_file.exists(), f"ES mappings schema missing: {mappings_file}")
 
@@ -108,7 +92,7 @@ class TestPillar2Handoff(unittest.TestCase):
         self.assertIn("timestamp", props_alerts)
 
     def test_03_taxi_etl_cleaning_and_kmh_velocity(self):
-        """Test 3: Verifies 41.17M Yellow Taxi cleaning funnel (retention >= 94.5%, no outliers)."""
+        """Test 3: Phễu làm sạch 41,17M -> 39,04M chuyến Taxi (giữ lại >= 94,5%, vận tốc trong khoảng hợp lệ)."""
         report_file = self.reports_dir / "p02_taxi_cleaning_report.json"
         self.assertTrue(report_file.exists(), f"Taxi cleaning report missing: {report_file}")
 
@@ -134,7 +118,7 @@ class TestPillar2Handoff(unittest.TestCase):
         self.assertTrue((active_zones["avg_speed_kmh"] <= 150.0).all())
 
     def test_04_nypd_broadcast_spatial_join_recovery(self):
-        """Test 4: Verifies NYPD Crash missing borough recovery (>440k recovered, <10% missing remaining)."""
+        """Test 4: Khôi phục >440k vụ tai nạn NYPD thiếu quận (tỷ lệ còn thiếu < 10%)."""
         recovery_file = self.reports_dir / "p02_nypd_spatial_recovery_report.json"
         self.assertTrue(recovery_file.exists(), f"NYPD recovery report missing: {recovery_file}")
 
@@ -158,7 +142,7 @@ class TestPillar2Handoff(unittest.TestCase):
         self.assertTrue(cleaned_parquet.exists(), f"Cleaned NYPD parquet missing: {cleaned_parquet}")
 
     def test_05_serving_layer_geohash_and_charts_artifacts(self):
-        """Test 5: Verifies Geohash spatial benchmark results and all 6 publication charts (3 PDF + 3 PNG)."""
+        """Test 5: Kiểm tra báo cáo benchmark ES và đủ 6 tệp biểu đồ (3 PDF + 3 PNG)."""
         benchmark_file = self.reports_dir / "p02_es_serving_benchmark.json"
         self.assertTrue(benchmark_file.exists(), f"Serving benchmark missing: {benchmark_file}")
 
@@ -186,7 +170,7 @@ class TestPillar2Handoff(unittest.TestCase):
             self.assertGreater(png_path.stat().st_size, 50000, f"Chart PNG too small: {png_path}")
 
     def test_06_handoff_contract_and_latex_report(self):
-        """Test 6: Verifies technical handoff contract and LaTeX chapter documentation."""
+        """Test 6: Kiểm tra hợp đồng bàn giao và chương LaTeX Trụ cột 2."""
         contract_file = self.p02_src_dir / "HANDOFF_CONTRACT_P02.md"
         self.assertTrue(contract_file.exists(), f"Handoff contract missing: {contract_file}")
         self.assertGreater(contract_file.stat().st_size, 1000)

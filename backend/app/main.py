@@ -192,6 +192,7 @@ async def stream_alerts(request: Request, last_event_id: Optional[str] = Header(
     except ValueError:
         last = None
     gen = alert_stream.hub.stream(last, request.is_disconnected)
+    # X-Accel-Buffering: no tắt đệm proxy để trình duyệt nhận cảnh báo SSE ngay từng lô
     return StreamingResponse(gen, media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no",
                                       "Connection": "keep-alive"})
@@ -252,6 +253,7 @@ if config.FRONTEND_DIST.is_dir():
 
     @app.get("/{path:path}", include_in_schema=False)
     def spa(path: str):
+        # Kiểm tra FRONTEND_DIST nằm trong parents để chặn lỗi đọc file ngoài thư mục build (path traversal)
         f = config.FRONTEND_DIST / path
         if path and f.is_file() and config.FRONTEND_DIST in f.resolve().parents:
             return FileResponse(f)

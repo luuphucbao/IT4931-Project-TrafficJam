@@ -26,6 +26,7 @@ function median(xs: number[]) {
   return s[Math.floor(s.length / 2)]
 }
 
+// Tab 4: Theo dõi sức khỏe 13 container runtime (timeout ngắn), quy mô 3V và độ mới các tệp reports/
 export default function SystemTab({ scale }: { scale: Record<string, number | null> }) {
   const sys = useApi<System>('/system')
   const s = sys.data

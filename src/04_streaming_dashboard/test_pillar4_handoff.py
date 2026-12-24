@@ -1,20 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-==============================================================================
-UNIT TEST SUITE FOR PILLAR 4 (SPARK STREAMING & FASTAPI/REACT DASHBOARD)
-==============================================================================
-Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh - HUST)
-Trụ cột 4: Đặng Trung Hiếu (MSSV: 202416201 - Thành viên kỹ thuật)
-==============================================================================
-Bộ kiểm thử tự động 06 bài test thẩm định toàn bộ sản phẩm đầu ra của Trụ cột 4:
-  1. test_01_streaming_watermark_and_sliding_window_metrics
-  2. test_02_realtime_iqr_alert_detection_and_es_sink
-  3. test_03_lambda_serving_merger_and_sub100ms_latency
-  4. test_04_fastapi_backend_and_sse_suite
-  5. test_05_pillar4_publication_charts_artifacts
-  6. test_06_demo_runbook_and_latex_chapters_5_6
-==============================================================================
+Bộ 6 kiểm thử nghiệm thu bàn giao Trụ cột 4 — Đặng Trung Hiếu (202416201).
+Kiểm tra: watermark/cửa sổ trượt, cảnh báo IQR (có LOW_SAMPLE), Serving <100 ms, test backend SSE/PG/ES, biểu đồ và tài liệu.
 """
 
 import os

@@ -17,6 +17,7 @@ type Watermark = {
 const CALM = 'Không chậm hơn đáng kể'
 const FEW = 'Chưa đủ chuyến'
 
+// Tab 2: Luồng cảnh báo thời gian thực qua SSE (Kafka hoặc phát lại) và thống kê Watermark 10 phút
 export default function LiveTab({ meta, stream }: { meta: Meta; stream: ReturnType<typeof useAlertStream> }) {
   const wm = useApi<Watermark>('/stream/watermark')
   return (
@@ -35,6 +36,7 @@ export default function LiveTab({ meta, stream }: { meta: Meta; stream: ReturnTy
   )
 }
 
+// Thanh xếp chồng minh họa tỷ lệ sự kiện đúng hạn, trễ được cứu (<=10 phút) và trễ bị loại (>10 phút)
 function WatermarkBar({ wm }: { wm: Watermark }) {
   const raw = wm.total_raw_events ?? 0
   const parts = [

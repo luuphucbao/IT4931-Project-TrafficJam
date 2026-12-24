@@ -1,26 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-==============================================================================
-TRỰC QUAN HÓA KẾT QUẢ BENCHMARK & PHÂN PHỐI LƯU TRỮ HDFS (COMMIT #13)
-==============================================================================
-Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
-Đề tài: Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi
-        & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực
-Trụ cột 1: Hạ tầng & Thu thập Dữ liệu (Lưu Phúc Bảo - MSSV: 202416131 | Commit #13)
-==============================================================================
-Tạo bộ 3 biểu đồ chuẩn học thuật xuất đồng thời 2 định dạng:
-  - Vector .pdf (độ phân giải vô cực nhúng báo cáo LaTeX Chương 2 không vỡ hạt)
-  - Bitmap .png (300 DPI nhúng README và slide bảo vệ)
-Bao gồm:
-  1. `p01_storage_and_blocks_comparison.{pdf,png}`:
-     Đối sánh dung lượng lưu trữ (GB) và số lượng khối HDFS Blocks (128MB) qua 12 tháng.
-  2. `p01_io_throughput_benchmark.{pdf,png}`:
-     Đối sánh thời gian thực thi (s) và thông lượng giữa CSV vs Parquet ở các tác vụ I/O.
-  3. `p01_datanode_block_distribution.{pdf,png}`:
-     Phân bổ các khối dữ liệu vật lý cân bằng giữa datanode1 và datanode2 (Replication=2).
-Bảng màu học thuật HUST: Navy Blue (#102C57), Crimson Red (#B42828), Teal (#2B7A78), Amber (#D97706).
-==============================================================================
+Vẽ 3 biểu đồ Trụ cột 1 (.pdf/.png) từ p01_benchmark_results.json: dung lượng/block, I/O CSV vs Parquet, phân bổ DataNode.
+Trụ cột 1 — Lưu Phúc Bảo (202416131).
 """
 
 import os

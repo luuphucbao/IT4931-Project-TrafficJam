@@ -1,15 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Academic Publication Figures Generator for Pillar 2 (NoSQL, Elasticsearch & PySpark ETL).
-
-Author: Bùi Anh Minh (MSSV: 202400059 - Trụ cột 2: IT4931)
-References: KeHoach_BTL_IT4931_Nhom (1).tex (Mục 3.1.2 - Trụ cột 2)
-
-Generates 3 publication-quality figures in dual format (.pdf vector & .png 300 DPI):
-  1. p02_etl_cleaning_funnel: 5-Stage Data Cleaning Funnel on 41.17M Yellow Taxi Trips.
-  2. p02_nypd_spatial_join_recovery: Missing Borough Recovery (30.94% -> 9.79%) via STRtree Spatial Join.
-  3. p02_zone_speed_and_crash_density: Speed vs Crash Density across 263 NYC Zones.
+Vẽ 3 biểu đồ Trụ cột 2 (.pdf/.png): phễu làm sạch Taxi, khôi phục quận NYPD bằng STRtree và vận tốc vs tai nạn 263 vùng.
+Trụ cột 2 — Bùi Anh Minh (202400059).
 """
 
 import os
@@ -35,7 +28,7 @@ COLOR_LIGHT_BG = "#F8FAFC"   # Background tint
 
 
 def setup_matplotlib_style():
-    """Sets publication-grade style parameters for matplotlib."""
+    """Cấu hình kiểu chữ và lưới dùng chung cho các biểu đồ matplotlib."""
     plt.rcParams.update({
         "font.family": "sans-serif",
         "font.sans-serif": ["DejaVu Sans", "Helvetica", "Arial"],

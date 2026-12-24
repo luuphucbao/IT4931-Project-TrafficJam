@@ -42,6 +42,7 @@ const SOURCE_TEXT: Record<string, string> = {
   starting: 'Đang khởi động',
 }
 
+// Ghi nhận trạng thái kết nối SSE ở góc phải tiêu đề (tự báo mất kết nối khi EventSource đứt)
 function Signal({ status, connected }: { status: StreamStatus; connected: boolean }) {
   const src = connected ? status.source : 'offline'
   return (
@@ -135,6 +136,7 @@ function LiveKpis({ windows, progress, servingMs }: { windows: WindowState[]; pr
   )
 }
 
+// Vỏ giao diện chính: quản lý 4 tab (giữ tab qua #hash URL) và tự chuyển KPI giữa bản lưu / Kafka trực tiếp
 export default function App() {
   const initial = window.location.hash.slice(1) as TabId
   const [tab, setTabState] = useState<TabId>(TABS.some((t) => t.id === initial) ? initial : 'map')

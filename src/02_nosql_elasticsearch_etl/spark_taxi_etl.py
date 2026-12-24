@@ -1,30 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Spark / High-Performance Batch ETL Pipeline for NYC Yellow Taxi Trips (41.17M records).
-
-Author: Bùi Anh Minh (MSSV: 202400059 - Trụ cột 2: IT4931)
-References: KeHoach_BTL_IT4931_Nhom (1).tex (Mục 3.1.2 - Trụ cột 2)
-
-Key Features:
-  1. Validates and cleans 41,169,720 yellow taxi trip records (2024).
-  2. Spatial bounding check (PULocationID, DOLocationID in [1, 263]).
-  3. Distance (0.1..100.0 miles) and fare ($2.50..$500.00, total_amount > 0) filtering.
-  4. Missing value imputation:
-       - passenger_count: null/<=0 -> 1
-       - RatecodeID: null/outside [1..6] -> 1
-       - congestion_surcharge, Airport_fee: null -> 0.0
-  5. Temporal & Velocity derivation:
-       - trip_duration_sec = dropoff - pickup (seconds)
-       - avg_speed_kmh = (trip_distance * 1.60934) / (trip_duration_sec / 3600.0)
-       - Bounds: 60s <= trip_duration_sec <= 18000s (5h), 0.5 <= avg_speed_kmh <= 150.0
-       - Year filter: pickup in 2024
-  6. Distributed deduplication on (VendorID, pickup, dropoff, PULocationID, DOLocationID, total_amount).
-  7. Zone-level aggregation and enrichment with geometric centroids.
-  8. Generates:
-       - reports/p02_taxi_cleaning_report.json
-       - reports/p02_zone_summary_views.parquet & .json
-       - data/03_cleaned/taxi/ (sample / partitioned cleaned Parquet)
+ETL làm sạch 41,17 triệu chuyến Yellow Taxi 2024 (DuckDB trên host hoặc PySpark trên HDFS).
+Trụ cột 2 — Bùi Anh Minh (202400059). Liên hệ báo cáo: Mục 3.2, 4.2.1, 4.3 (Câu 5).
+Lưu ý: Taxi 2024 không có GPS nên vận tốc tính theo chuyến và gom theo vùng đón PULocationID.
+Đầu ra: data/03_cleaned/taxi/year=2024/month=XX/, p02_taxi_cleaning_report.json, p02_zone_summary_views.*.
 """
 
 import os
@@ -36,7 +16,7 @@ import argparse
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 
-# Check for PySpark
+# PySpark là tùy chọn để máy host không cài Spark vẫn chạy được bằng DuckDB
 try:
     import pyspark
     from pyspark.sql import SparkSession
@@ -46,7 +26,7 @@ try:
 except ImportError:
     HAS_PYSPARK = False
 
-# High performance local engine: DuckDB / PyArrow
+# Engine cục bộ tốc độ cao trên máy host: DuckDB / PyArrow
 try:
     import duckdb
     HAS_DUCKDB = True
@@ -63,7 +43,7 @@ except ImportError:
 
 
 def load_centroids_lookup(centroids_path: Path) -> Dict[int, Dict[str, Any]]:
-    """Loads centroid and zone metadata mapping from JSON."""
+    """Đọc bảng tra tâm hình học và thông tin quận/tên của 263 vùng Taxi."""
     if not centroids_path.exists():
         return {}
     with open(centroids_path, "r", encoding="utf-8") as f:
@@ -87,7 +67,7 @@ def build_zone_summary_records(
     zone_agg_df: "pd.DataFrame",
     centroids_lookup: Dict[int, Dict[str, Any]]
 ) -> List[Dict[str, Any]]:
-    """Enriches per-zone taxi aggregations with centroids and unified congestion tiers."""
+    """Gắn tâm hình học và phân tầng mức độ ùn tắc (15 / 25 km/h) cho đủ 263 vùng."""
     zone_records = []
     zone_summary_map = {int(row["location_id"]): row for _, row in zone_agg_df.iterrows()}
 
@@ -140,7 +120,7 @@ def save_zone_views_and_cleaning_report(
     total_duration: float,
     monthly_stats: List[Dict[str, Any]]
 ) -> Dict[str, Any]:
-    """Saves unified zone views (.json/.parquet) and cleaning audit JSON report."""
+    """Lưu bảng tổng hợp vùng (.json/.parquet) và báo cáo phễu làm sạch p02_taxi_cleaning_report.json."""
     import pandas as pd
 
     reports_dir.mkdir(parents=True, exist_ok=True)
@@ -203,10 +183,7 @@ def save_zone_views_and_cleaning_report(
 
 
 def run_duckdb_taxi_etl(raw_dir: Path, output_dir: Path, reports_dir: Path, sample_only: bool = False) -> Dict[str, Any]:
-    """
-    Executes vectorized C++ ETL on all 12 monthly Parquet files with DuckDB.
-    Achieves high-throughput processing (~41.17M rows in < 15 seconds).
-    """
+    """Nhánh cục bộ DuckDB: quét vector hóa 12 tệp Parquet thô trên máy host."""
     print("=" * 70)
     print("RUNNING NYC YELLOW TAXI BATCH ETL (DUCKDB VECTORIZED C++ ENGINE)")
     print("=" * 70)
@@ -228,7 +205,7 @@ def run_duckdb_taxi_etl(raw_dir: Path, output_dir: Path, reports_dir: Path, samp
         print(f"[*] Found {len(files)} monthly raw Parquet files to process.")
 
     con = duckdb.connect(database=":memory:")
-    # Configure memory and threads for stability
+    # Tắt giữ thứ tự dòng để DuckDB chạy song song ít tốn RAM hơn
     con.execute("SET preserve_insertion_order=false;")
     con.execute("PRAGMA threads=4;")
 
@@ -243,10 +220,10 @@ def run_duckdb_taxi_etl(raw_dir: Path, output_dir: Path, reports_dir: Path, samp
         m_t0 = time.time()
         print(f"--> [{idx}/{len(files)}] Processing {month_name}...", end=" ", flush=True)
 
-        # 1. Raw count
+        # 1. Đếm tổng dòng thô của tháng
         raw_count = con.execute(f"SELECT COUNT(*) FROM '{fpath}'").fetchone()[0]
 
-        # 2. Sequential funnel counts for precise audit
+        # 2. Đếm qua từng cửa lọc (phễu chất lượng) để xuất báo cáo minh bạch
         stage1_loc = con.execute(f"""
             SELECT COUNT(*) FROM '{fpath}'
             WHERE PULocationID BETWEEN 1 AND 263 AND DOLocationID BETWEEN 1 AND 263
@@ -271,7 +248,7 @@ def run_duckdb_taxi_etl(raw_dir: Path, output_dir: Path, reports_dir: Path, samp
               AND (trip_distance * 1.60934) / ((epoch(tpep_dropoff_datetime) - epoch(tpep_pickup_datetime)) / 3600.0) BETWEEN 0.5 AND 150.0
         """).fetchone()[0]
 
-        # Check duplicates in this month
+        # Đếm số bản ghi trùng theo khóa tự nhiên 6 cột
         dedup_count = con.execute(f"""
             WITH filtered AS (
                 SELECT VendorID, tpep_pickup_datetime, tpep_dropoff_datetime, PULocationID, DOLocationID, total_amount
@@ -319,7 +296,7 @@ def run_duckdb_taxi_etl(raw_dir: Path, output_dir: Path, reports_dir: Path, samp
     print("-" * 70)
     print(f"ALL MONTHS COMPLETE: {total_clean_rows:,} / {total_raw_rows:,} trips ({overall_retention:.2f}%) in {total_duration:.2f}s")
 
-    # Export deduplicated clean partitions for ALL processed months -> data/03_cleaned/taxi/year=2024/month=MM/
+    # Xuất Parquet sạch đã khử trùng, phân vùng year=2024/month=MM và nén zstd
     cleaned_files_written: List[str] = []
     for idx, fpath in enumerate(files, 1):
         month_num = f"{idx:02d}"
@@ -382,7 +359,7 @@ def run_duckdb_taxi_etl(raw_dir: Path, output_dir: Path, reports_dir: Path, samp
         """)
         cleaned_files_written.append(out_sql)
 
-    # Compute Zone Summary Aggregation from deduplicated clean partitions (exact 39,038,857 Single Source of Truth)
+    # Tổng hợp vận tốc/giá theo PULocationID từ chính dữ liệu sạch đã ghi (khớp 1 nguồn sự thật)
     cleaned_expr = "'" + "','".join(cleaned_files_written) + "'"
     print("[*] Computing Zone Summary Aggregations from deduplicated clean partitions...")
     zone_agg_df = con.execute(f"""
@@ -422,10 +399,7 @@ def run_pyspark_taxi_etl(
     reports_dir: Path,
     sample_only: bool = False
 ) -> Optional[Dict[str, Any]]:
-    """
-    Distributed PySpark Batch ETL job reading from HDFS or local Parquet, writing
-    partitioned clean Parquet (year=2024/month=MM/) and exporting unified P02 reports.
-    """
+    """Nhánh phân tán PySpark: đọc/ghi trực tiếp HDFS theo phân vùng year=2024/month=MM (nén zstd)."""
     if not HAS_PYSPARK:
         print("[!] PySpark is not available in local Python environment. Use DuckDB engine.")
         return None
@@ -444,7 +418,7 @@ def run_pyspark_taxi_etl(
 
     total_raw_rows = df_raw.count()
 
-    # Gate 1 & 2
+    # Cửa 1 & 2: chỉ giữ mã vùng 1..263, quãng đường 0,1–100 dặm và cước hợp lệ
     df_s1 = df_raw.filter(F.col("PULocationID").between(1, 263) & F.col("DOLocationID").between(1, 263))
     df_s2 = df_s1.filter(
         F.col("trip_distance").between(0.1, 100.0) &
@@ -452,7 +426,7 @@ def run_pyspark_taxi_etl(
         (F.col("total_amount") > 0.0)
     )
 
-    # Gate 3 Imputation
+    # Cửa 3: điền giá trị thiếu (hành khách/RatecodeID -> 1, phụ phí -> 0.0) để không làm rơi chuyến hợp lệ
     df_imputed = df_s2.withColumn(
         "passenger_count",
         F.when((F.col("passenger_count").isNull()) | (F.col("passenger_count") <= 0), 1)
@@ -469,7 +443,7 @@ def run_pyspark_taxi_etl(
         F.coalesce(F.col("Airport_fee"), F.lit(0.0))
     )
 
-    # Gate 4 Time & Velocity (day_of_week 0..6 matching DuckDB EXTRACT(DOW))
+    # Cửa 4: quy đổi dặm -> km (* 1.60934); day_of_week trừ 1 để khớp quy ước 0..6 (CN..T7) của DuckDB
     dur_sec = F.unix_timestamp("tpep_dropoff_datetime") - F.unix_timestamp("tpep_pickup_datetime")
     speed_kmh = (F.col("trip_distance") * 1.60934) / (dur_sec / 3600.0)
 
@@ -485,7 +459,7 @@ def run_pyspark_taxi_etl(
 
     stage3_count = df_s3.count()
 
-    # Gate 5 Deduplication
+    # Cửa 5: khử trùng theo khóa 6 cột; cache vì còn đếm và ghi ra 2 nhánh sau
     df_dedup = df_s3.dropDuplicates([
         "VendorID", "tpep_pickup_datetime", "tpep_dropoff_datetime",
         "PULocationID", "DOLocationID", "total_amount"
@@ -494,7 +468,7 @@ def run_pyspark_taxi_etl(
     total_clean_rows = df_dedup.count()
     total_duplicates = stage3_count - total_clean_rows
 
-    # Partition by year=2024/month=MM/
+    # Ghi đè động theo phân vùng year/month, nén zstd để tiết kiệm dung lượng trên HDFS
     df_partitioned = df_dedup.withColumn("year", F.lit(2024)) \
                              .withColumn("month", F.date_format("tpep_pickup_datetime", "MM"))
     df_partitioned.write.partitionBy("year", "month") \
@@ -502,7 +476,7 @@ def run_pyspark_taxi_etl(
                   .option("compression", "zstd") \
                   .parquet(output_target)
 
-    # Zone Summary View
+    # Tổng hợp 263 vùng để đồng bộ sang Elasticsearch (traffic_zone_views)
     zone_agg_df = df_dedup.groupBy(F.col("PULocationID").alias("location_id")).agg(
         F.count("*").alias("total_trips"),
         F.round(F.avg("avg_speed_kmh"), 2).alias("avg_speed_kmh"),

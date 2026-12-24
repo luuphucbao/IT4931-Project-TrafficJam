@@ -1,22 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-==============================================================================
-MODULE 2: ĐỐI CHIẾU NGƯỠNG ĐỘNG IQR THỜI GIAN THỰC & ELASTICSEARCH ALERT SINK
-==============================================================================
-Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
-Đề tài: Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi
-        & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực
-Trụ cột 4: Xử lý Luồng & Bảng Điều khiển Streamlit (Đặng Trung Hiếu - MSSV: 202416201)
-==============================================================================
-Chức năng kỹ thuật:
-  1. Nạp ma trận 6,312 ngưỡng IQR từ Trụ cột 3 (reports/p03_congestion_iqr_matrix.parquet).
-  2. Thực thi Broadcast Join với luồng cửa sổ trượt (reports/p04_streaming_window_metrics.parquet)
-     theo khóa ghép (location_id, pickup_hour).
-  3. Phân tầng mức độ cảnh báo: CRITICAL, WARNING, NORMAL dựa trên ngưỡng động IQR.
-  4. Bắt trọn các điểm nóng kẹt xe thực tế đêm Giao thừa quanh Times Square / Midtown.
-  5. Đồng bộ lũy đẳng (Idempotent Bulk Upsert) sang Elasticsearch index `traffic_realtime_alerts`.
-==============================================================================
+Đối chiếu cửa sổ trượt với ma trận 6.312 ngưỡng IQR (replay) và đẩy cảnh báo lên Elasticsearch.
+Trụ cột 4 — Đặng Trung Hiếu (202416201). Liên hệ báo cáo: Mục 3.4, 4.2.2.
+Dùng chung quy tắc phân loại alert_rules.classify_windows với nhánh Spark cụm để khớp kết quả.
 """
 
 import os
@@ -131,7 +118,7 @@ def detect_realtime_alerts(
     alerts_df = classify_windows(alerts_df, min_trips=min_trips)
     alerts_df = alerts_df.sort_values(["window_start", "speed_deficit_pct"], ascending=[True, False]).reset_index(drop=True)
     
-    # Sinh alert_id lũy đẳng
+    # Khóa _id cố định theo (location_id, epoch window_start) để bulk upsert lại không nhân đôi cảnh báo
     alert_ids = []
     for _, row in alerts_df.iterrows():
         try:

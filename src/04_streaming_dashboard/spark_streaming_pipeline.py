@@ -1,26 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-==============================================================================
-MODULE 1: PIPELINE SPARK STRUCTURED STREAMING VỚI EVENT-TIME WATERMARKING
-==============================================================================
-Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
-Đề tài: Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi
-        & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực
-Trụ cột 4: Xử lý Luồng & Bảng Điều khiển Streamlit (Đặng Trung Hiếu - MSSV: 202416201)
-==============================================================================
-Chức năng kỹ thuật:
-  1. Hỗ trợ 2 chế độ:
-     - `--mode cluster`: Kết nối trực tiếp Kafka topic `traffic-trip-events` (3 partitions)
-       qua Spark Structured Streaming.
-     - `--mode replay`: Động cơ Micro-batch Deterministic Replay phân tích 10,000 sự kiện
-       từ `data/02_sample_stream/stream_sample_10k.json`.
-  2. Chuẩn hóa Schema và tính vận tốc tức thời v (km/h) từ thời lượng chuyến đi gốc.
-  3. Áp dụng kỹ thuật Event-Time Watermarking 10 phút (.withWatermark("event_time", "10 minutes"))
-     để xử lý dữ liệu trễ mạng 4G và dọn dẹp State Store tránh tràn RAM Executor.
-  4. Gom nhóm Cửa sổ trượt (Sliding Window 5 phút, bước trượt 1 phút) theo PULocationID.
-  5. Xuất bản chỉ số cửa sổ trượt ra Parquet/JSON và thống kê hiệu năng Watermark.
-==============================================================================
+Pipeline Spark Structured Streaming: Watermark 10 phút, cửa sổ trượt 5 phút / bước 1 phút.
+Trụ cột 4 — Đặng Trung Hiếu (202416201). Liên hệ báo cáo: Mục 3.4, 4.2.2, 4.3 (Câu 4).
+Hai chế độ: --mode cluster (đọc Kafka/file -> ES + Kafka alert topic) và --mode replay (10k mẫu cục bộ).
 """
 
 import os
@@ -78,6 +61,7 @@ def simulate_or_read_events(sample_stream_path: str, seed: int = 42, late_prob: 
     Đọc 10,000 sự kiện luồng mẫu và chuẩn hóa metadata Event-Time & giả lập trễ mạng 4G.
     Đảm bảo tính tái lập (deterministic) với random seed cố định.
     """
+    # Mốc giờ giả lập cố định + seed=42 để replay và đối chiếu --trigger-once cho cùng kết quả
     random.seed(seed)
     base_time = datetime(2026, 10, 31, 20, 0, 0)
     
@@ -259,7 +243,7 @@ def run_watermark_and_sliding_window_engine(
     window_metrics_df = con.execute(query).df()
     con.close()
 
-    # Build real telemetry samples from the processed events & window slices
+    # Dựng chuỗi điểm đo tiến độ watermark theo thời gian thực để vẽ biểu đồ báo cáo
     t0_event = datetime.strptime(events[0]["simulated_arrival_time"], "%Y-%m-%d %H:%M:%S")
     telemetry_points = []
     running_max = datetime.min
@@ -292,7 +276,7 @@ def run_watermark_and_sliding_window_engine(
                 "watermark_status": st_label
             })
 
-    # Micro-batch execution telemetry measured over real chunked DuckDB windows
+    # Chia 10 lô micro-batch giả lập để đo tốc độ xử lý cục bộ của DuckDB
     micro_batches = []
     chunk_sz = max(500, len(events) // 10)
     win_start_t0 = datetime.strptime(window_metrics_df["window_start"].min(), "%Y-%m-%d %H:%M:%S") if not window_metrics_df.empty else t0_event
@@ -378,6 +362,7 @@ def build_alert_stream(spark, df_value, iqr_path: str, watermark_minutes: int, w
         .filter(F.col("event_time_ts").isNotNull() & F.col("PULocationID").between(1, 263)
                 & (F.col("orig_trip_duration_sec") >= 60.0) & F.col("speed_kmh").between(0.5, 150.0))
 
+    # 5 phút, trượt delta = 1 phút (chồng lấp 4 phút giúp cập nhật đều và chống nhấp nháy cảnh báo)
     df_windowed = df_events.withWatermark("event_time_ts", f"{watermark_minutes} minutes").groupBy(
         F.window("event_time_ts", f"{window_minutes} minutes", f"{slide_minutes} minutes").alias("w"),
         F.col("PULocationID").alias("location_id"),

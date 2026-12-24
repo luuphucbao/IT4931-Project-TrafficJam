@@ -1,22 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-==============================================================================
-CÔNG CỤ CHUYỂN ĐỔI PARQUET SANG RAW CSV & NẠP LÊN HDFS BENCHMARK (COMMIT #7)
-==============================================================================
-Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
-Đề tài: Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi
-        & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực
-Trụ cột 1: Hạ tầng & Thu thập Dữ liệu (Lưu Phúc Bảo - MSSV: 202416131)
-==============================================================================
-Mục tiêu kỹ thuật & Chốt chặn 2:
-  1. Đọc các tệp Snappy Parquet (yellow_tripdata_2024-*.parquet) và bung ra
-     Raw CSV bằng PyArrow C++ Engine với cơ chế streaming batch (chống OOM RAM).
-  2. Đo đạc dung lượng đĩa thực tế để chuẩn bị dữ liệu đối sánh cho Suite Benchmark:
-     - 12 tháng Parquet: ~0.65 GB (660.9 MB)
-     - 12 tháng Raw CSV: ~4.14 GB (4,237.1 MB) -> tỷ lệ phình dữ liệu gấp ~6.4 lần.
-  3. Hỗ trợ tùy chọn tải tệp CSV mẫu lên HDFS tại `/bigdata/traffic/benchmark/csv/`.
-==============================================================================
+Xuất 12 tệp Parquet Taxi sang Raw CSV (~4,14 GB) bằng PyArrow theo lô để tránh tràn RAM.
+Chỉ dùng làm dữ liệu đối chứng benchmark I/O ở P01 (không cộng đôi bản ghi). Trụ cột 1 — Lưu Phúc Bảo.
 """
 
 import os

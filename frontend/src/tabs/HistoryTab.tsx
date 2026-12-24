@@ -18,6 +18,7 @@ type Weather = {
   heavy_rain_speed_drop_pct: number; pearson_r: number; clear_congestion_pct: number; heavy_rain_congestion_pct: number
 }
 
+// Tab 3: Phân tích lô đọc từ PostgreSQL 15 (fallback reports/) gồm 4 khối: IQR, heatmap SRI, xu hướng 366 ngày, thời tiết
 export default function HistoryTab({ meta }: { meta: Meta }) {
   return (
     <>
@@ -29,6 +30,7 @@ export default function HistoryTab({ meta }: { meta: Meta }) {
   )
 }
 
+// Tra ngưỡng IQR 24 giờ cho từng vùng; tự chọn Midtown Center làm mặc định khi mở Manhattan
 function ThresholdLookup({ meta }: { meta: Meta }) {
   const idx = useApi<Record<string, { location_id: number; zone_name: string }[]>>('/history/threshold-zones')
   const [borough, setBorough] = useState('Manhattan')
@@ -89,6 +91,7 @@ function ThresholdLookup({ meta }: { meta: Meta }) {
   )
 }
 
+// Bản đồ nhiệt chỉ số suy giảm vận tốc SRI (quận × 24 giờ), tô đậm theo phần trăm chậm hơn mốc đêm
 function SriHeatmap({ meta }: { meta: Meta }) {
   const s = useApi<Sri[]>('/history/sri')
   if (!s.data?.length) return null
@@ -125,6 +128,7 @@ function Row({ b, at, color }: { b: string; at: Map<string, Sri>; color: (v: num
   )
 }
 
+// Chuỗi 366 ngày kèm MA_28 và điểm bất thường |z| > 3 tính bền bằng MAD ở backend
 function DailyTrend() {
   const d = useApi<Daily>('/history/daily')
   const days = d.data?.days ?? []
@@ -182,6 +186,7 @@ function DailyTrend() {
   )
 }
 
+// Đối chiếu mưa to (>5 mm/h) với vận tốc và tai nạn Manhattan (lưu ý tương quan toàn vùng yếu)
 function WeatherBlock() {
   const w = useApi<Weather>('/history/weather')
   if (!w.data?.profile.length) return null

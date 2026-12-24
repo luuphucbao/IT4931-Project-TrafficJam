@@ -1,25 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-==============================================================================
-KIỂM THỬ TÍCH HỢP TỰ ĐỘNG NGHIỆM THU ĐẦU RA BÀN GIAO TRỤ CỘT 1 (COMMIT #15)
-==============================================================================
-Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
-Đề tài: Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi
-        & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực
-Trụ cột 1: Hạ tầng & Thu thập Dữ liệu (Lưu Phúc Bảo - MSSV: 202416131 | Commit #15)
-==============================================================================
-Bộ 6 bài kiểm thử nghiệm thu chất lượng bàn giao tự động:
-  - Test 1 (Dataset Integrity): Kiểm định đủ 29 tệp dữ liệu (4.88 GB, 84,519,786 dòng).
-  - Test 2 (HDFS Monthly Partitioning & Small Files Solution): Xác minh 28 tệp tĩnh nạp HDFS
-            (53 blocks logic / 106 blocks vật lý với Replication = 2).
-  - Test 3 (Kafka Stream Payload, Late Data & km/h Velocity): Xác minh schema, bảo toàn thời lượng,
-            tiêm trễ mạng 4G và công thức vận tốc km/h (* 1.60934).
-  - Test 4 (Benchmark & Charts Artifacts): Kiểm chứng file p01_benchmark_results.json và 6 tệp biểu đồ (3 .pdf + 3 .png).
-  - Test 5 (Fault-Tolerance Simulation Module): Kiểm chứng module phân tích NameNode JMX & Failover.
-  - Test 6 (Handoff Contract & LaTeX Report Sync): Xác minh hợp đồng không còn tàn dư MLlib,
-            có ngưỡng động IQR zone_baseline_iqr và báo cáo LaTeX đồng bộ số liệu 29 tệp.
-==============================================================================
+Bộ 6 kiểm thử nghiệm thu bàn giao Trụ cột 1 — Lưu Phúc Bảo (202416131).
+Kiểm tra: 29 tệp dữ liệu, 53/106 block HDFS, payload Kafka/trễ 4G, benchmark/biểu đồ, JMX failover và hợp đồng bàn giao.
 """
 
 import os

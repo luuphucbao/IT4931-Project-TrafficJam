@@ -1,24 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Spark In-Memory Caching Benchmark, Catalyst Optimizer Inspection & PostgreSQL Serving Sync.
-
-Author: Nguyễn Hùng Anh (MSSV: 202416113 - Trụ cột 3: IT4931)
-References: KeHoach_BTL_IT4931_Nhom (1).tex (Mục 3.1.3 - Trụ cột 3, dòng 460-508)
-
-Key Features:
-  1. Benchmarks Spark In-Memory Caching (cache() / persist(MEMORY_AND_DISK)) vs No-Cache Baseline.
-  2. Evaluates Speedup factor across multiple successive query actions.
-  3. Inspects and documents Catalyst Optimizer execution stages (Filter Pushdown, Column Pruning, BroadcastHashJoin).
-  4. Generates PostgreSQL Serving Layer DDL & synchronizes batch views:
-       - p03_congestion_iqr_matrix (6,312 rows)
-       - p03_hourly_borough_stats (144 rows)
-       - p03_od_top_corridors (50 rows)
-       - p03_weather_crash_correlation
-  5. Supports live PostgreSQL or graceful offline simulation.
-  6. Exports:
-       - reports/p03_spark_caching_benchmark.json
-       - reports/p03_serving_postgres_ddl.sql
+Đo kiểm Spark caching, trích kế hoạch Catalyst và đồng bộ 5 bảng lô sang PostgreSQL 15.
+Trụ cột 3 — Nguyễn Hùng Anh (202416113). Liên hệ báo cáo: Mục 3.3, 4.2.1, 4.2.3.
+Hỗ trợ --sync-only để chỉ nạp lại Parquet báo cáo vào PostgreSQL mà không chạy lại benchmark.
 """
 
 import os
@@ -49,7 +34,7 @@ except ImportError:
 
 
 def generate_postgres_ddl() -> str:
-    """Generates standard PostgreSQL DDL for Pillar 3 Serving Views."""
+    """Sinh lệnh SQL tạo 5 bảng Serving Layer và index tra cứu trên PostgreSQL."""
     return """-- ==============================================================================
 -- POSTGRESQL SERVING LAYER BATCH VIEWS DDL (PILLAR 3: SPARK BATCH ANALYTICS)
 -- Author: Nguyễn Hùng Anh (MSSV: 202416113)
@@ -159,8 +144,8 @@ def benchmark_caching_and_persistence(
     hdfs: bool = False
 ) -> Dict[str, Any]:
     """
-    Benchmarks Spark multi-action query execution (No-Cache Disk vs persist(MEMORY_AND_DISK))
-    and extracts real Catalyst queryExecution plans when running under --engine pyspark.
+    Đo 3 truy vấn lặp lại khi không cache vs persist(MEMORY_AND_DISK) và trích kế hoạch Catalyst.
+    Lưu ý: trên executor heap nhỏ (1 GB), cache 39 triệu dòng có thể tràn đĩa nên chậm hơn quét cột Parquet.
     """
     print("[*] Running In-Memory Persistence & Catalyst Optimizer Benchmark...")
     if hdfs:
@@ -204,7 +189,7 @@ def benchmark_caching_and_persistence(
 
         df_cached = df_base.select("PULocationID", "DOLocationID", "tpep_pickup_datetime", "trip_distance", "fare_amount") \
                            .persist(StorageLevel.MEMORY_AND_DISK)
-        df_cached.count()  # Materialize cache
+        df_cached.count()  # Ép Spark nạp cache trước khi bấm giờ 3 hành động sau
         tc1 = time.time()
         df_cached.groupBy("PULocationID", F.hour("tpep_pickup_datetime")).agg(F.avg("trip_distance")).count()
         dur_c1 = time.time() - tc1
@@ -221,6 +206,7 @@ def benchmark_caching_and_persistence(
         df_cached.unpersist()
         spark.stop()
     else:
+        # Không có PySpark thì mô phỏng đối chứng bằng bảng tạm RAM trong DuckDB
         con = duckdb.connect(database=":memory:")
         con.execute("PRAGMA threads=4;")
 
@@ -319,7 +305,7 @@ def benchmark_caching_and_persistence(
 
 
 def _upsert_postgres_serving_tables(cur, reports_dir: Path) -> Dict[str, int]:
-    """Upserts actual Pillar 3 Parquet batch views into the 4 PostgreSQL tables."""
+    """Nạp upsert idempotent 5 tệp Parquet kết quả P03 vào PostgreSQL (chạy lại không trùng)."""
     upserted: Dict[str, int] = {}
 
     iqr_path = reports_dir / "p03_congestion_iqr_matrix.parquet"
@@ -441,7 +427,7 @@ def run_performance_and_serving_sync(
     sync_only: bool = False,
     hdfs: bool = False
 ) -> Dict[str, Any]:
-    """Runs Spark caching benchmark (unless sync_only=True) and synchronizes results with PostgreSQL."""
+    """Chạy benchmark cache (trừ khi --sync-only), xuất DDL và đồng bộ PostgreSQL (có fallback offline)."""
     print("=" * 70)
     print("RUNNING SPARK CACHING BENCHMARK & POSTGRESQL SERVING SYNC (P03)")
     print("=" * 70)
@@ -478,6 +464,7 @@ def run_performance_and_serving_sync(
             upserted_rows = _upsert_postgres_serving_tables(cur, reports_dir)
             conn.commit()
             cur.close()
+            # Chỉ đánh dấu live sau khi commit thành công để tránh báo sai nếu lỗi giữa chừng
             is_live = True
             print(f"[+] Connected to PostgreSQL & upserted {len(upserted_rows)} serving tables: {upserted_rows}")
         except Exception as e:

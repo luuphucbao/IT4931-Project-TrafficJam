@@ -1,23 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-==============================================================================
-BỘ ĐO KIỂM HIỆU NĂNG I/O PHÂN TÁN HDFS: RAW CSV VS PARQUET SNAPPY (COMMIT #13)
-==============================================================================
-Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
-Đề tài: Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi
-        & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực
-Trụ cột 1: Hạ tầng & Thu thập Dữ liệu (Lưu Phúc Bảo - MSSV: 202416131 | Commit #13)
-==============================================================================
-4 Bài đo kiểm thực nghiệm cốt lõi (Đối sánh CSV 4.14 GB vs Parquet 0.65 GB):
-  1. Storage Footprint & Block Allocation: Dung lượng đĩa & số lượng HDFS Blocks 128MB.
-  2. Full Table Scan Read Time (s): Quét toàn bộ bảng đếm tổng số dòng (SELECT COUNT(*)).
-  3. Projection & Predicate Pushdown (s): Truy vấn đọc 3 cột (PULocationID, trip_distance,
-     fare_amount) kèm bộ lọc điều kiện trip_distance > 5.0.
-  4. Sequential Write Throughput (MB/s & rows/s): Đo thực tế thời gian ghi tuần tự
-     ra tệp nén Snappy Parquet so với tệp văn bản thuần CSV.
-  -> Xuất kết quả ra `reports/p01_benchmark_results.json` & `reports/benchmark_hdfs_results.json`.
-==============================================================================
+Đo kiểm I/O đối chứng Raw CSV (4,14 GB) vs Parquet Snappy (0,65 GB) trên 4 chỉ tiêu:
+dung lượng/block 128 MB, full scan, projection/pushdown và tốc độ ghi tuần tự.
+Trụ cột 1 — Lưu Phúc Bảo (202416131). Liên hệ báo cáo: Mục 3.1, 4.2.1.
 """
 
 import os
@@ -158,7 +144,7 @@ def benchmark_scan_and_query(parquet_path: str, csv_path: str) -> Dict[str, Any]
     """
     results = {}
 
-    # Khởi động (Warm-up)
+    # Đọc trước để làm nóng page cache của hệ điều hành, tránh sai lệch giữa lần đo đầu và sau
     _ = pq.read_table(parquet_path, columns=["trip_distance"], use_threads=True)
     _ = pcsv.read_csv(csv_path)
 

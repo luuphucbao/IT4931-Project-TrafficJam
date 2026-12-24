@@ -1,19 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Spark Batch Distributed Time-Series Moving Average Trends & Origin-Destination (O-D) Matrix.
-
-Author: Nguyễn Hùng Anh (MSSV: 202416113 - Trụ cột 3: IT4931)
-References: KeHoach_BTL_IT4931_Nhom (1).tex (Mục 3.1.3 - Trụ cột 3, dòng 460-508)
-
-Key Features:
-  1. Time-series daily velocity aggregation (366 days in leap year 2024).
-  2. Window Functions to compute 7-Day & 28-Day Moving Averages (MA_7, MA_28).
-  3. Origin-Destination (O-D) corridor volume and speed matrix.
-  4. Top 50 highest density urban arterial corridors & Borough-level 6x6 matrix.
-  5. Exports:
-       - reports/p03_timeseries_moving_average.parquet & .json
-       - reports/p03_od_corridor_matrix.parquet & .json
+Xu hướng vận tốc 366 ngày (MA_7, MA_28) và ma trận hành lang đi–đến (O–D).
+Trụ cột 3 — Nguyễn Hùng Anh (202416113). Liên hệ báo cáo: Mục 3.3, 4.2.1.
+Đầu ra: p03_timeseries_moving_average.parquet/.json và p03_od_corridor_matrix.parquet/.json.
 """
 
 import os
@@ -37,6 +27,7 @@ except ImportError:
 
 
 def _resolve_taxi_source(raw_dir: Path, cleaned_dir: Path) -> tuple[str, bool]:
+    # Ưu tiên 12 tháng Parquet đã làm sạch thay vì đọc lại file thô
     cleaned_glob = sorted((cleaned_dir / "taxi").glob("year=2024/month=*/*.parquet"))
     if len(cleaned_glob) >= 12:
         return str(cleaned_dir / "taxi" / "year=2024" / "month=*" / "*.parquet").replace("\\", "/"), True
@@ -58,6 +49,7 @@ def _save_trend_and_od_outputs(
     od_json = reports_dir / "p03_od_corridor_matrix.json"
     df_od.to_parquet(od_parquet, index=False)
 
+    # Xuất toàn bộ ma trận O–D ra Parquet; JSON chỉ giữ Top 50 tuyến & ma trận 6×6 quận cho nhẹ
     top_50_corridors = df_od.head(50).to_dict(orient="records")
     total_trips_sum = int(df_od["trip_count"].sum())
     od_summary = {
@@ -86,7 +78,7 @@ def _save_trend_and_od_outputs(
 
 
 def run_trend_and_od_analytics(raw_dir: Path, reports_dir: Path, cleaned_dir: Optional[Path] = None) -> Dict[str, Any]:
-    """Computes daily moving averages and O-D matrix across 39,038,857 clean trips."""
+    """Nhánh cục bộ DuckDB: tính trung bình trượt 366 ngày và ma trận O–D."""
     print("=" * 70)
     print("RUNNING TIME-SERIES MOVING AVERAGE & O-D MATRIX ANALYTICS (P03)")
     print("=" * 70)
@@ -145,7 +137,7 @@ def run_trend_and_od_analytics(raw_dir: Path, reports_dir: Path, cleaned_dir: Op
             ) = 1
         )"""
 
-    # 1. Daily Moving Average Query
+    # 1. Trung bình trượt theo ngày (MA_7 khử nhiễu cuối tuần; MA_28 bắt xu hướng tháng)
     print("[*] Computing 366-day time-series with 7-Day & 28-Day Moving Average...")
     t_ma = time.time()
     query_daily_ma = f"""
@@ -176,7 +168,7 @@ def run_trend_and_od_analytics(raw_dir: Path, reports_dir: Path, cleaned_dir: Op
     df_daily_ma = con.execute(query_daily_ma).df()
     print(f"[*] Computed daily moving average series: {len(df_daily_ma)} days in {time.time()-t_ma:.2f}s")
 
-    # 2. Origin-Destination (O-D) Matrix Query
+    # 2. Ma trận O–D theo cặp vùng (PULocationID -> DOLocationID), đánh dấu nội vùng/nội quận
     print("[*] Computing full Origin-Destination (O-D) Matrix and Top 50 Corridors...")
     t_od = time.time()
     query_od = f"""
@@ -219,7 +211,7 @@ def run_trend_and_od_analytics(raw_dir: Path, reports_dir: Path, cleaned_dir: Op
     df_od = con.execute(query_od).df()
     print(f"[*] Computed O-D pairs: {len(df_od):,} pairs in {time.time()-t_od:.2f}s")
 
-    # 3. Borough-to-Borough 6x6 Matrix
+    # 3. Ma trận tổng hợp 6×6 cấp quận (gồm cả EWR và Unknown nếu có)
     query_borough_od = f"""
     WITH zones AS (
         SELECT location_id, borough
@@ -242,7 +234,7 @@ def run_trend_and_od_analytics(raw_dir: Path, reports_dir: Path, cleaned_dir: Op
 
 
 def run_pyspark_trend_and_od_analytics(source_uri: str, reports_dir: Path) -> Dict[str, Any]:
-    """Distributed PySpark Window Functions (MA_7, MA_28) & O-D Matrix."""
+    """Nhánh phân tán PySpark: dùng Window function (MA_7, MA_28) và broadcast bảng vùng."""
     spark = SparkSession.builder \
         .appName("P03_TimeSeries_MA_And_OD_Matrix") \
         .config("spark.sql.session.timeZone", "America/New_York") \
@@ -252,6 +244,7 @@ def run_pyspark_trend_and_od_analytics(source_uri: str, reports_dir: Path) -> Di
         "date_str", F.date_format("tpep_pickup_datetime", "yyyy-MM-dd")
     ).cache()
 
+    # Cửa sổ 7 ngày (6 trước + hiện tại) và 28 ngày (27 trước + hiện tại)
     w7 = Window.orderBy("date_str").rowsBetween(-6, 0)
     w28 = Window.orderBy("date_str").rowsBetween(-27, 0)
 

@@ -1,19 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-NYPD Collision Spatial ETL & Missing Borough Recovery Pipeline.
-
-Author: Bùi Anh Minh (MSSV: 202400059 - Trụ cột 2: IT4931)
-References: KeHoach_BTL_IT4931_Nhom (1).tex (Mục 3.1.2 - Trụ cột 2)
-
-Key Features:
-  1. Parses and types 2,161,034 NYPD crash records (timestamps, casualties, floats).
-  2. Filters valid NYC bounding box: 40.47 <= lat <= 40.92, -74.26 <= lon <= -73.70.
-  3. Broadcast Spatial Join (Vectorized STRtree Point-in-Polygon) using 263 NYC Taxi Zone polygons.
-  4. Recovers 30.94% missing BOROUGH records (>440,000 crashes) and assigns exact LocationID.
-  5. Exports:
-       - reports/p02_nypd_spatial_recovery_report.json
-       - data/03_cleaned/nypd_crashes_cleaned.parquet
+Spatial Join tai nạn NYPD (2,16 triệu dòng) vào 263 đa giác Taxi để khôi phục quận bị thiếu.
+Trụ cột 2 — Bùi Anh Minh (202400059). Liên hệ báo cáo: Mục 3.2, 4.2.1, 4.3 (Câu 2, 3).
+Đầu ra: data/03_cleaned/nypd_crashes_cleaned.parquet và p02_nypd_spatial_recovery_report.json.
 """
 
 import os
@@ -33,7 +23,7 @@ from shapely.strtree import STRtree
 
 
 def load_taxi_zone_polygons(geojson_path: Path) -> tuple[List[Any], List[Dict[str, Any]], STRtree]:
-    """Loads 263 zone geometries and builds a spatial index STRtree."""
+    """Đọc 263 đa giác GeoJSON và dựng chỉ mục không gian STRtree trong RAM (lọc MBR trước, giao đa giác sau)."""
     if not geojson_path.exists():
         raise FileNotFoundError(f"GeoJSON not found: {geojson_path}")
 
@@ -60,12 +50,13 @@ def load_taxi_zone_polygons(geojson_path: Path) -> tuple[List[Any], List[Dict[st
             "zone_name": zone_name
         })
 
+    # Dùng STRtree tĩnh trong RAM để đưa tra cứu từ O(N×M) về ~O(N log M)
     tree = STRtree(polygons)
     return polygons, zone_meta, tree
 
 
 def run_nypd_spatial_etl(raw_file: Path, geojson_file: Path, output_file: Path, reports_dir: Path) -> Dict[str, Any]:
-    """Executes high-performance spatial join and type casting on NYPD Crashes."""
+    """Nhánh cục bộ host: ép kiểu qua DuckDB và nối không gian bằng Shapely STRtree."""
     print("=" * 70)
     print("RUNNING NYPD CRASH SPATIAL ETL & BOROUGH RECOVERY")
     print("=" * 70)
@@ -74,12 +65,12 @@ def run_nypd_spatial_etl(raw_file: Path, geojson_file: Path, output_file: Path, 
     reports_dir.mkdir(parents=True, exist_ok=True)
     output_file.parent.mkdir(parents=True, exist_ok=True)
 
-    # 1. Load polygons and spatial index
+    # 1. Nạp 263 đa giác và dựng cây STRtree trong RAM
     t_poly = time.time()
     polygons, zone_meta, tree = load_taxi_zone_polygons(geojson_file)
     print(f"[*] Loaded {len(polygons)} zone polygons & initialized STRtree in {time.time()-t_poly:.2f}s")
 
-    # 2. Query and type cast raw NYPD data using DuckDB
+    # 2. Đọc và ép kiểu an toàn (TRY_CAST / TRY_STRPTIME) để không vỡ job bởi dòng bẩn
     t_load = time.time()
     print("[*] Loading and type-casting 2,161,034 NYPD crash records via DuckDB...")
     query = f"""
@@ -114,13 +105,13 @@ def run_nypd_spatial_etl(raw_file: Path, geojson_file: Path, output_file: Path, 
     total_raw = len(df)
     print(f"[*] Loaded {total_raw:,} records in {time.time()-t_load:.2f}s")
 
-    # Initial borough stats
+    # Thống kê số vụ khuyết BOROUGH trước khi nối không gian
     missing_borough_mask = df["raw_borough"].isna() | (df["raw_borough"] == "") | (df["raw_borough"] == "UNKNOWN")
     raw_missing_borough_count = int(missing_borough_mask.sum())
     raw_missing_borough_pct = round(raw_missing_borough_count / total_raw * 100, 2)
     print(f"[*] Raw missing BOROUGH: {raw_missing_borough_count:,} ({raw_missing_borough_pct}%)")
 
-    # 3. Coordinate validation
+    # 3. Lọc tọa độ hợp lệ nằm trong hộp bao NYC (loại 0,0 và tọa độ sai)
     valid_coord_mask = (
         df["latitude"].notna() &
         df["longitude"].notna() &
@@ -130,7 +121,7 @@ def run_nypd_spatial_etl(raw_file: Path, geojson_file: Path, output_file: Path, 
     valid_coord_count = int(valid_coord_mask.sum())
     print(f"[*] Records with valid NYC coordinates: {valid_coord_count:,} ({valid_coord_count/total_raw*100:.2f}%)")
 
-    # 4. Vectorized Point-in-Polygon Spatial Join
+    # 4. Nối điểm–đa giác vector hóa 2 pha (hộp bao MBR -> intersects chính xác)
     print("[*] Executing Vectorized STRtree Point-in-Polygon Spatial Join...")
     t_join = time.time()
 
@@ -163,8 +154,7 @@ def run_nypd_spatial_etl(raw_file: Path, geojson_file: Path, output_file: Path, 
     df.loc[matched_df_indices, "zone_name"] = matched_zones
     df.loc[matched_df_indices, "spatial_borough"] = matched_boroughs
 
-    # Final Borough Consolidation:
-    # If raw_borough is missing or empty, use spatial_borough and flag borough_recovered = True
+    # Nếu dòng gốc thiếu BOROUGH mà GPS rơi trúng đa giác thì khôi phục và đánh dấu cờ
     recovered_mask = missing_borough_mask & df["spatial_borough"].notna()
     recovered_count = int(recovered_mask.sum())
     df.loc[recovered_mask, "borough_recovered"] = True
@@ -242,7 +232,7 @@ def run_pyspark_nypd_spatial_etl(
     output_target: str,
     reports_dir: Path
 ) -> Dict[str, Any]:
-    """Distributed PySpark NYPD Spatial Join using broadcast polygons & Arrow @pandas_udf."""
+    """Nhánh phân tán PySpark: broadcast đa giác dạng WKB và dựng STRtree trong @pandas_udf Arrow."""
     from pyspark.sql import SparkSession
     from pyspark.sql import functions as F
     from pyspark.sql.functions import pandas_udf
@@ -273,6 +263,7 @@ def run_pyspark_nypd_spatial_etl(
         .config("spark.sql.execution.arrow.pyspark.enabled", "true") \
         .getOrCreate()
 
+    # Chuyển đa giác sang nhị phân WKB để broadcast (~1,4 MB) vì đối tượng GEOS C không pickle qua mạng được
     bc_polys = spark.sparkContext.broadcast(poly_payload)
 
     lookup_schema = StructType([
@@ -284,6 +275,7 @@ def run_pyspark_nypd_spatial_etl(
     @pandas_udf(lookup_schema)
     def spatial_lookup_udf(lats: pd.Series, lons: pd.Series) -> pd.DataFrame:
         from shapely import wkb as swkb
+        # Mỗi lô Arrow tự dựng STRtree cục bộ trong RAM từ dữ liệu WKB đã broadcast
         payload = bc_polys.value
         geoms = [swkb.loads(item["wkb"]) for item in payload]
         tree_local = STRtree(geoms)

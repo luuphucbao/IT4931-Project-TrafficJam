@@ -53,6 +53,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
+# Giữ cấu hình executor mặc định an toàn cho laptop (1 core / 1 GB); trên server lớn nâng --executor-cores/--executor-memory
 docker exec "${SPARK_MASTER_CONTAINER}" spark-submit \
     --master "${SPARK_MASTER_URL}" \
     --deploy-mode client \

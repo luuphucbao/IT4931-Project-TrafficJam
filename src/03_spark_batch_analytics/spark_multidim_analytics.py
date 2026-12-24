@@ -1,18 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Spark Batch Distributed Multi-dimensional Spatiotemporal Analytics & Peak Hour Dynamics.
-
-Author: Nguyễn Hùng Anh (MSSV: 202416113 - Trụ cột 3: IT4931)
-References: KeHoach_BTL_IT4931_Nhom (1).tex (Mục 3.1.3 - Trụ cột 3, dòng 460-508)
-
-Key Features:
-  1. Multi-dimensional grouping & aggregation (Borough x hour_of_day x Weekday/Weekend).
-  2. Window Functions to derive Speed Reduction Index (SRI) relative to off-peak night free-flow speed.
-  3. Characterizes 4 day periods: Morning Peak (7-9h), Midday (10-15h), Evening Peak (16-19h), Night (20-6h).
-  4. Exports:
-       - reports/p03_hourly_borough_profile.parquet & .json
-       - reports/p03_multidim_spatiotemporal_stats.json
+Phân tích lô đa chiều (quận × giờ × ngày thường/cuối tuần) và chỉ số giảm tốc SRI.
+Trụ cột 3 — Nguyễn Hùng Anh (202416113). Liên hệ báo cáo: Mục 3.3, 4.2.1.
+Đầu ra: p03_hourly_borough_profile.parquet/.json và p03_multidim_spatiotemporal_stats.json.
 """
 
 import os
@@ -26,7 +17,7 @@ from typing import Dict, Any, List, Optional
 import pandas as pd
 import duckdb
 
-# PySpark optional import
+# PySpark là tùy chọn để script vẫn chạy được bằng DuckDB trên máy không cài Spark
 try:
     import pyspark
     from pyspark.sql import SparkSession
@@ -38,7 +29,7 @@ except ImportError:
 
 
 def _resolve_taxi_source(raw_dir: Path, cleaned_dir: Path) -> tuple[str, bool]:
-    """Prefers full 12-month deduplicated cleaned Parquet (39,038,857); falls back to deduplicated raw."""
+    """Ưu tiên 12 tháng Parquet đã làm sạch; thiếu thì quay về đọc và lọc từ dữ liệu thô."""
     cleaned_glob = sorted((cleaned_dir / "taxi").glob("year=2024/month=*/*.parquet"))
     if len(cleaned_glob) >= 12:
         return str(cleaned_dir / "taxi" / "year=2024" / "month=*" / "*.parquet").replace("\\", "/"), True
@@ -46,7 +37,7 @@ def _resolve_taxi_source(raw_dir: Path, cleaned_dir: Path) -> tuple[str, bool]:
 
 
 def _save_multidim_outputs(df_hourly: pd.DataFrame, df_period: pd.DataFrame, reports_dir: Path) -> Dict[str, Any]:
-    """Saves shared hourly borough Parquet/JSON and multidimensional summary stats JSON."""
+    """Lưu hồ sơ quận/giờ và thống kê tóm tắt 4 khung giờ trong ngày."""
     out_parquet = reports_dir / "p03_hourly_borough_profile.parquet"
     out_json = reports_dir / "p03_hourly_borough_profile.json"
     df_hourly.to_parquet(out_parquet, index=False)
@@ -84,7 +75,7 @@ def _save_multidim_outputs(df_hourly: pd.DataFrame, df_period: pd.DataFrame, rep
 
 
 def run_duckdb_multidim_analytics(raw_dir: Path, reports_dir: Path, cleaned_dir: Optional[Path] = None) -> Dict[str, Any]:
-    """Runs high-performance vectorized multidimensional spatiotemporal aggregation."""
+    """Nhánh cục bộ DuckDB: gom nhóm đa chiều và tính SRI so với tốc độ thoáng 4–5h sáng."""
     print("=" * 70)
     print("RUNNING MULTI-DIMENSIONAL SPATIOTEMPORAL & PEAK HOUR ANALYTICS (P03)")
     print("=" * 70)
@@ -162,6 +153,7 @@ def run_duckdb_multidim_analytics(raw_dir: Path, reports_dir: Path, cleaned_dir:
             ) = 1
         )"""
 
+    # Lấy trung bình 4h–5h sáng làm mốc free-flow của từng quận; SRI kẹp dưới 0 để tránh số âm
     query_hourly = f"""
     WITH zones AS (
         SELECT location_id, borough
@@ -233,7 +225,7 @@ def run_duckdb_multidim_analytics(raw_dir: Path, reports_dir: Path, cleaned_dir:
 
 
 def run_pyspark_multidim_analytics(source_uri: str, reports_dir: Path) -> Dict[str, Any]:
-    """Distributed PySpark implementation for Cluster/HDFS execution."""
+    """Nhánh phân tán PySpark: chạy trên cụm Spark/HDFS."""
     spark = SparkSession.builder \
         .appName("P03_MultiDim_Spatiotemporal_Analytics") \
         .config("spark.sql.session.timeZone", "America/New_York") \
@@ -244,6 +236,7 @@ def run_pyspark_multidim_analytics(source_uri: str, reports_dir: Path) -> Dict[s
         F.col("location_id").cast("int"),
         F.col("borough")
     )
+    # Broadcast bảng 263 vùng và cache sau join vì df_clean được dùng lại cho 2 phép gom nhóm
     df_clean = spark.read.parquet(source_uri).join(
         F.broadcast(df_zones),
         F.col("PULocationID") == df_zones["location_id"],

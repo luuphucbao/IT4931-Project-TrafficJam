@@ -1,22 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-==============================================================================
-KỊCH BẢN THU THẬP & TẢI TỰ ĐỘNG DỮ LIỆU ĐA NGUỒN 12 THÁNG (DATA INGESTION)
-==============================================================================
-Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
-Đề tài: Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi
-        & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực
-Trụ cột 1: Hạ tầng Cụm & Thu thập Đa nguồn (Lưu Phúc Bảo - MSSV: 202416131)
-==============================================================================
-Nguồn dữ liệu chính thức:
-  1. NYC TLC Yellow Taxi Trip Data (12 tháng năm 2024 từ AWS Open Data / CloudFront)
-  2. Bảng phân vùng TLC Taxi Zone Lookup (CSV)
-  3. Đa giác ranh giới GIS Taxi Zones (GeoJSON RFC 7946)
-  4. Lịch sử Khí tượng New York 8,784 giờ năm 2024 (Open-Meteo Historical Weather API)
-  5. Dữ liệu Tai nạn Giao thông NYPD Motor Vehicle Collisions (Data.gov)
-  6. Trích xuất mẫu phát luồng 10,000 sự kiện NDJSON (Giao thừa 2024)
-==============================================================================
+Thu thập dữ liệu gốc đa nguồn năm 2024: Yellow Taxi (12 tháng), lookup/GeoJSON, Open-Meteo và mẫu 10k.
+Trụ cột 1 — Lưu Phúc Bảo (202416131). Liên hệ báo cáo: Mục 3.1, 4.3 (Câu 6, 7).
 """
 
 import os
@@ -119,6 +105,7 @@ def download_weather_2024(target_dir):
         print("  - [ĐÃ CÓ] nyc_weather_2024_full.json. Bỏ qua.")
         return
 
+    # Gắn múi giờ gốc GMT (utc_offset_seconds=0), phải đổi sang America/New_York ở P02 trước khi join Taxi
     # Tọa độ yêu cầu NYC (40.7128, -74.0060) được Open-Meteo ánh xạ sang điểm lưới ERA5 (40.738136, -74.04254)
     url = (
         "https://archive-api.open-meteo.com/v1/archive?"
@@ -152,6 +139,7 @@ def extract_stream_sample(target_dir):
         return
 
     print("  [EXTRACT] Đang trích xuất 10,000 bản ghi đêm giao thừa sang NDJSON...")
+    # Lấy 10.000 dòng đầu tháng 1 (đêm giao thừa) để phát lại nhanh cho Kafka & kiểm chứng Watermark
     table = pq.read_table(m1_file)
     sample_table = table.slice(0, 10000)
     df = sample_table.to_pandas()

@@ -1,21 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-==============================================================================
-MODULE 3: TẦNG PHỤC VỤ KIẾN TRÚC LAMBDA & GEOHASH GRID SERVING ENGINE
-==============================================================================
-Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
-Đề tài: Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi
-        & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực
-Trụ cột 4: Xử lý Luồng & Bảng Điều khiển Streamlit (Đặng Trung Hiếu - MSSV: 202416201)
-==============================================================================
-Chức năng kỹ thuật:
-  1. Hợp nhất Batch Views (t <= T0) và Real-time Views (t > T0) theo cơ chế Zero-Duplication
-     Temporal Cut-off, tạo bảng nhìn thống nhất 263 khu vực TLC (Unified Serving View).
-  2. Động cơ Gom cụm Lưới Địa lý (Server-side Geohash Grid Aggregation) rút gọn 2.16 triệu
-     tọa độ GPS tai nạn NYPD thành ~1,200 ô lưới đại diện.
-  3. Đo kiểm Benchmark chứng minh độ trễ phản hồi phục vụ Streamlit Dashboard < 0.1s (< 100ms).
-==============================================================================
+Tầng phục vụ Lambda: gộp Batch View + Speed View thành bảng 263 vùng và gom cụm lưới tai nạn.
+Trụ cột 4 — Đặng Trung Hiếu (202416201). Liên hệ báo cáo: Mục 2.1, 3.4, 4.2.3.
+Ưu tiên gọi geohash_grid cấp 6 trên Elasticsearch live; offline thì fallback sang DuckDB.
 """
 
 import os
@@ -37,7 +25,7 @@ BASE32 = "0123456789bcdefghjkmnpqrstuvwxyz"
 
 
 def decode_geohash_center(gh: str) -> Tuple[float, float]:
-    """Decodes a Geohash string back into cell center (lat, lon)."""
+    """Giải mã chuỗi Geohash base32 về tọa độ tâm ô lưới (lat, lon)."""
     lat_r = [-90.0, 90.0]
     lon_r = [-180.0, 180.0]
     even = True
@@ -186,7 +174,7 @@ def build_unified_lambda_serving_view(paths: Dict[str, str]) -> pd.DataFrame:
 
 
 def query_live_es_geohash_clusters(es_host: str) -> Tuple[pd.DataFrame, float, bool]:
-    """Queries live Elasticsearch nypd_crashes with geohash_grid precision 6 aggregation."""
+    """Gọi geohash_grid cấp 6 trên ES nypd_crashes (bằng requests để tránh lệch phiên bản SDK)."""
     if requests is None:
         return pd.DataFrame(), 0.0, False
     try:

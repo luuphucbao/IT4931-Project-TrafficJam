@@ -1,24 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-==============================================================================
-PIPELINE NẠP DỮ LIỆU LÔ LÊN HỒ DỮ LIỆU HDFS PHÂN VÙNG THEO THÁNG (COMMIT #11)
-==============================================================================
-Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
-Đề tài: Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi
-        & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực
-Trụ cột 1: Hạ tầng & Thu thập Dữ liệu (Lưu Phúc Bảo - MSSV: 202416131 | Commit #11)
-==============================================================================
-Mục tiêu kỹ thuật & Cấu trúc Data Lake trên HDFS:
-  /bigdata/traffic/raw/
-  ├── taxi/year=2024/month=01..12/yellow_tripdata_2024-MM.parquet  (12 blocks / 24 physical)
-  ├── benchmark_csv/year=2024/month=01..12/yellow_tripdata_2024-MM.csv (37 blocks / 74 physical)
-  ├── nypd_crashes/NYPD_Crash_Data.parquet (1 block / 2 physical)
-  ├── dimensions/taxi_zone_lookup.csv (1 block / 2 physical)
-  ├── geojson/taxi_zones.geojson (1 block / 2 physical)
-  └── weather/nyc_weather_2024_full.json (1 block / 2 physical)
-  ==> Tổng cộng 28 tệp tĩnh: 53 logical blocks / 106 physical blocks (Replication = 2).
-==============================================================================
+Nạp dữ liệu lô lên HDFS phân vùng theo tháng (tránh bài toán small files).
+Trụ cột 1 — Lưu Phúc Bảo (202416131). Liên hệ báo cáo: Mục 3.1, 4.2.1, 4.3 (Câu 1, 2).
+Cấu trúc: /bigdata/traffic/raw/{taxi,benchmark_csv,nypd_crashes,dimensions,geojson,weather}.
 """
 
 import os
@@ -39,7 +24,7 @@ if sys.platform == "win32":
     except AttributeError:
         pass
 
-# Khai báo cấu trúc Data Lake chuẩn trên HDFS
+# Khai báo cấu trúc Data Lake chuẩn trên HDFS (R=2 vì cụm mô phỏng có 2 DataNode trên 1 laptop)
 HDFS_DEFAULT_ROOT = "/bigdata/traffic/raw"
 HDFS_BLOCK_SIZE_BYTES = 128 * 1024 * 1024  # 128 MB
 HDFS_DEFAULT_REPLICATION = 2
@@ -154,7 +139,7 @@ def get_dataset_manifest(local_raw_dir: str, docker_raw_dir: str, hdfs_root: str
         "month": None
     })
 
-    # 6. 12 tệp Raw CSV Đối chứng Benchmark (Tùy chọn phục vụ đối chiếu thực nghiệm I/O)
+    # 6. 12 tệp Raw CSV chỉ dùng đối chứng benchmark I/O, tuyệt đối không cộng đôi dòng với Parquet
     if include_benchmark_csv:
         for m in range(1, 13):
             m_str = f"{m:02d}"

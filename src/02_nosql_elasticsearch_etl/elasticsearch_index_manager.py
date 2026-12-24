@@ -1,24 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-==============================================================================
-QUẢN TRỊ LƯỢC ĐỒ CHỈ MỤC KHÔNG GIAN ĐỊA LÝ ELASTICSEARCH 8.12 (COMMIT #2)
-==============================================================================
-Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
-Đề tài: Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi
-        & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực
-Trụ cột 2: NoSQL MongoDB, Elasticsearch & Spark Batch ETL (Bùi Anh Minh - MSSV: 202400059)
-==============================================================================
-Mục tiêu kiến trúc:
-  1. Bảo vệ bộ nhớ JVM Heap 1GB của Elasticsearch container:
-     - Không đẩy 41.17 triệu bản ghi chuyến đi thô vào ES.
-     - Thiết lập cấu hình 3 Shards / 0 Replicas cho Single-Node cluster.
-  2. Định nghĩa Index Mapping chuẩn xác cho 3 chỉ mục:
-     - traffic_zone_views: 263 tài liệu tổng hợp vùng (centroid: geo_point, boundary: geo_shape).
-     - nypd_crashes: 2.16 triệu tọa độ GPS tai nạn thực tế (location: geo_point).
-     - traffic_realtime_alerts: Cảnh báo thời gian thực từ Spark Streaming.
-  3. Xuất đặc tả JSON phục vụ báo cáo khoa học & tự động tạo chỉ mục trên cluster.
-==============================================================================
+Quản lý mapping cho 3 index Elasticsearch 8.12: traffic_zone_views, nypd_crashes, traffic_realtime_alerts.
+Trụ cột 2 — Bùi Anh Minh (202400059). Liên hệ báo cáo: Mục 2.2, 3.2, 4.3 (Câu 2).
+Cấu hình 3 shard / 0 replica để an toàn với heap 1 GB trên máy đơn (không đẩy 41M chuyến thô vào ES).
 """
 
 import os
@@ -39,7 +24,7 @@ if sys.platform == "win32":
 
 DEFAULT_ES_HOST = "http://localhost:9200"
 
-# Cấu hình Index Settings tối ưu cho Single-node 1GB Heap
+# Cấu hình single-node 1 GB heap: 0 replica tránh trạng thái cluster yellow trên 1 máy
 STANDARD_INDEX_SETTINGS = {
     "number_of_shards": 3,
     "number_of_replicas": 0,

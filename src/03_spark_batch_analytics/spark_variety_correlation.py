@@ -1,23 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Multi-source Analytical Variety Join (Taxi Mobility, Weather, and NYPD Collisions).
-
-Author: Nguyễn Hùng Anh (MSSV: 202416113 - Trụ cột 3: IT4931)
-References: KeHoach_BTL_IT4931_Nhom (1).tex (Mục 3.1.3 - Trụ cột 3, dòng 460-508)
-
-Key Features:
-  1. Joins 3 heterogeneous Big Data sources:
-       - Mobility: 39.04M clean Yellow Taxi trips aggregated by (date, hour, borough).
-       - Meteorology: 8,784 hourly NYC weather records (temp, humidity, precipitation, rain, wind).
-       - Safety: 2024 NYPD crash records (borough, collisions, casualties).
-  2. Evaluates 3 scientific hypotheses:
-       - H1: Velocity degradation under heavy rain (>5mm/h) and light/moderate rain.
-       - H2: Increased risk of IQR congestion threshold drops.
-       - H3: Multi-source Pearson r and Spearman rho correlation matrix.
-  3. Exports:
-       - reports/p03_variety_hourly_joined.parquet
-       - reports/p03_weather_traffic_crash_correlation.json
+Ghép đa nguồn (Variety Join): Taxi + Thời tiết Open-Meteo + Tai nạn NYPD năm 2024.
+Trụ cột 3 — Nguyễn Hùng Anh (202416113). Liên hệ báo cáo: Mục 3.3, 4.3 (Câu 6, 7).
+Lưu ý: ghép thời tiết theo khóa thời gian (ngày, giờ địa phương), KHÔNG spatial join vì điểm
+lưới Open-Meteo nằm ngoài ranh giới NYC ~3,21 km về phía tây sông Hudson.
 """
 
 import os
@@ -35,7 +22,7 @@ from scipy import stats
 
 
 def run_variety_correlation_analytics(raw_dir: Path, reports_dir: Path, cleaned_dir: Path) -> Dict[str, Any]:
-    """Executes multi-source Variety Join and evaluates correlation hypotheses."""
+    """Chạy Variety Join 3 nguồn bằng DuckDB và đánh giá tương quan (H1, H2, H3)."""
     print("=" * 70)
     print("RUNNING MULTI-SOURCE ANALYTICAL VARIETY JOIN (P03)")
     print("=" * 70)
@@ -114,6 +101,8 @@ def run_variety_correlation_analytics(raw_dir: Path, reports_dir: Path, cleaned_
             GROUP BY date_str, hour_of_day, z.borough
         )"""
 
+    # Khớp thời tiết 1–nhiều theo (date_str, hour_of_day) đã quy đổi GMT -> America/New_York ở P02
+    # LEFT JOIN tai nạn để không mất các ô giờ không có vụ tai nạn nào
     query_join = f"""
     WITH zones AS (
         SELECT location_id, borough
@@ -174,12 +163,12 @@ def run_variety_correlation_analytics(raw_dir: Path, reports_dir: Path, cleaned_
     df_joined = con.execute(query_join).df()
     print(f"[*] Variety Join complete: {len(df_joined):,} hourly borough rows in {time.time()-t_join:.2f}s")
 
-    # Save joined dataset
+    # Lưu bảng ghép đầy đủ theo ô (ngày, giờ, quận) để nạp sang PostgreSQL và kiểm tra ví dụ
     out_parquet = reports_dir / "p03_variety_hourly_joined.parquet"
     df_joined.to_parquet(out_parquet, index=False)
     print(f"[*] Saved Joined Variety Dataset to: {out_parquet}")
 
-    # 1. Hypothesis H1: Weather impact on speed
+    # 1. Giả thuyết H1: so sánh vận tốc trung bình khi trời quang, mưa nhẹ và mưa to (>5 mm/h)
     weather_speed_stats = df_joined.groupby("weather_condition").agg({
         "trip_count": ["count", "sum"],
         "avg_speed_kmh": "mean",
@@ -188,7 +177,7 @@ def run_variety_correlation_analytics(raw_dir: Path, reports_dir: Path, cleaned_
     weather_speed_stats.columns = ["hourly_cells", "total_trips", "mean_speed_kmh", "total_crashes", "crashes_per_hour"]
     weather_speed_stats = weather_speed_stats.round(2).reset_index()
 
-    # Manhattan specific speed impact
+    # Tách riêng Manhattan vì mật độ chuyến áp đảo và nhạy hơn với mưa lớn
     manhattan_df = df_joined[df_joined["borough"] == "Manhattan"]
     manhattan_weather = manhattan_df.groupby("weather_condition").agg({
         "trip_count": "sum",
@@ -203,7 +192,7 @@ def run_variety_correlation_analytics(raw_dir: Path, reports_dir: Path, cleaned_
 
     manhattan_speed_drop_pct = round(((manhattan_clear - manhattan_heavy) / manhattan_clear) * 100, 2)
 
-    # 2. Hypothesis H2: Empirical IQR Congestion Threshold Breach Risk under Heavy Rain vs Clear
+    # 2. Giả thuyết H2: tỷ lệ ô (vùng, giờ) tụt dưới ngưỡng IQR khi mưa to vs trời quang
     h2_stats = {}
     if iqr_parquet.exists() and is_precleaned:
         iqr_str = str(iqr_parquet).replace('\\', '/')
@@ -249,7 +238,7 @@ def run_variety_correlation_analytics(raw_dir: Path, reports_dir: Path, cleaned_
         }
     con.close()
 
-    # 3. Hypothesis H3: Pearson & Spearman Correlations
+    # 3. Giả thuyết H3: tính cả Pearson (tuyến tính) và Spearman (phi tuyến/thứ hạng, bền với ngoại lai)
     clean_numeric = df_joined[["trip_count", "avg_speed_kmh", "precipitation_mm", "temperature_2m_c", "crash_count"]].dropna()
 
     p_precip_speed, p_pval_precip_speed = stats.pearsonr(clean_numeric["precipitation_mm"], clean_numeric["avg_speed_kmh"])

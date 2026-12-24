@@ -1,24 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-==============================================================================
-NẠP DỮ LIỆU BÁN CẤU TRÚC VÀO NOSQL MONGODB & TRÍCH XUẤT TÂM ĐA GIÁC (CENTROID)
-==============================================================================
-Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
-Đề tài: Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi
-        & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực
-Trụ cột 2: NoSQL MongoDB, Elasticsearch & Spark Batch ETL (Bùi Anh Minh - MSSV: 202400059)
-==============================================================================
-Chức năng chính:
-  1. Trích xuất chính xác 263 tâm hình học đa giác (Centroid: lat, lon) và Bounding Box
-     từ taxi_zones.geojson kết hợp taxi_zone_lookup.csv (Tuyệt đối không sinh ngẫu nhiên).
-  2. Chuẩn hóa dữ liệu khí tượng 2024 (8,784 giờ): Chuyển đổi múi giờ từ UTC sang
-     America/New_York (xử lý EST/EDT) và tạo cờ mưa lớn is_heavy_rain (> 5.0 mm/h).
-  3. Nạp vào MongoDB (Database: traffic_db):
-     - Collection taxi_zones: Lưu GeoJSON, tạo chỉ mục không gian 2dsphere.
-     - Collection weather_hourly: Lưu 8,784 tài liệu BSON, tạo chỉ mục (date_str, hour_of_day).
-  4. Hỗ trợ chạy tự động cả khi MongoDB online lẫn chế độ offline/dry-run.
-==============================================================================
+Trích tâm đa giác (centroid), đổi múi giờ thời tiết (UTC -> New York) và nạp vào MongoDB.
+Trụ cột 2 — Bùi Anh Minh (202400059). Liên hệ báo cáo: Mục 3.2, 4.3 (Câu 2, 6, 7).
 """
 
 import os
@@ -163,6 +147,7 @@ def convert_weather_timezone(raw_dir: str) -> List[Dict[str, Any]]:
 
     records = []
     for i, t_str in enumerate(timestamps):
+        # Dùng ZoneInfo("America/New_York") để tự xử lý đúng EST (UTC-5) và EDT (UTC-4) theo DST
         dt_utc = datetime.fromisoformat(t_str).replace(tzinfo=utc_tz)
         dt_ny = dt_utc.astimezone(ny_tz)
 
@@ -206,6 +191,7 @@ def ingest_to_mongodb(zones: List[Dict], weather: List[Dict], host: str = "local
         col_zones.drop()  # Tái tạo sạch
         col_zones.insert_many(zones)
         col_zones.create_index([("location_id", ASCENDING)], unique=True)
+        # Chỉ mục 2dsphere cho phép truy vấn $geoIntersects trực tiếp trên đa giác GeoJSON
         col_zones.create_index([("geometry", GEOSPHERE)])
         print(f"  [+] Đã nạp {len(zones)} tài liệu vào Collection 'taxi_zones' & tạo chỉ mục 2dsphere.")
 

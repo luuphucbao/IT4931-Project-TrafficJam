@@ -1,24 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Distributed Greenwald-Khanna percentile_approx IQR Congestion & Anomaly Detector.
-
-Author: Nguyễn Hùng Anh (MSSV: 202416113 - Trụ cột 3: IT4931)
-References: KeHoach_BTL_IT4931_Nhom (1).tex (Mục 3.1.3 - Trụ cột 3, dòng 460-508)
-
-Key Features:
-  1. Computes 6,312 spatiotemporal quantile cells (263 TLC zones x 24 hours of day).
-  2. Single-pass streaming quantiles: P10, Q1, Median (Q2), Q3, P90 for speed & Q1, Med, Q3 for fare.
-  3. Hierarchical Fallback Imputation for sparse cells (n < 30) from Borough-level hourly baselines.
-  4. 100% complete coverage (6,312/6,312 cells, 0 NULLs) ensuring zero streaming lookup failures.
-  5. Computes:
-       - iqr_speed_kmh = Q3 - Q1
-       - tukey_lower_bound_kmh = max(3.0, Q1 - 1.5 * IQR)
-       - congestion_threshold_kmh = max(5.0, Q1 - 0.5 * IQR)
-       - fare_upper_bound_usd = Q3_fare + 1.5 * IQR_fare
-  6. Exports:
-       - reports/p03_congestion_iqr_matrix.parquet & .json
-       - reports/p03_iqr_anomaly_summary.json
+Tính ma trận ngưỡng ùn tắc IQR (263 vùng × 24 giờ = 6.312 ô) bằng phân vị xấp xỉ.
+Trụ cột 3 — Nguyễn Hùng Anh (202416113). Liên hệ báo cáo: Mục 3.3, 4.3 (Câu 5).
+Đầu vào: Parquet Taxi sạch (ưu tiên 12 tháng trên cleaned/HDFS).
+Đầu ra: p03_congestion_iqr_matrix.parquet/.json và p03_iqr_anomaly_summary.json.
 """
 
 import os
@@ -42,6 +28,7 @@ except ImportError:
 
 
 def _resolve_taxi_source(raw_dir: Path, cleaned_dir: Path) -> tuple[str, bool]:
+    # Ưu tiên dữ liệu đã làm sạch đủ 12 tháng để không phải lọc/khử trùng lại
     cleaned_glob = sorted((cleaned_dir / "taxi").glob("year=2024/month=*/*.parquet"))
     if len(cleaned_glob) >= 12:
         return str(cleaned_dir / "taxi" / "year=2024" / "month=*" / "*.parquet").replace("\\", "/"), True
@@ -55,7 +42,8 @@ def _assemble_and_save_iqr_matrix(
     reports_dir: Path,
     methodology: str
 ) -> Dict[str, Any]:
-    """Assembles the 6,312-cell matrix with Hierarchical Fallback Imputation and saves reports."""
+    """Ghép ma trận 6.312 ô (bù ô thưa mẫu bằng nền quận) rồi xuất báo cáo."""
+    # Bảng nền cấp quận/giờ dùng bù cho các vùng ít chuyến (< 30)
     borough_fallback_map = {}
     for _, row in df_borough_base.iterrows():
         b_key = (str(row["borough"]), int(row["hour_of_day"]))
@@ -87,8 +75,10 @@ def _assemble_and_save_iqr_matrix(
 
         for hour in range(24):
             raw_entry = zone_raw_map.get((loc_id, hour))
+            # Nếu thiếu quận thì mượn tạm nền Manhattan cùng giờ để đảm bảo 0 NULL
             fallback = borough_fallback_map.get((borough, hour), borough_fallback_map.get(("Manhattan", hour)))
 
+            # Chỉ tin phân vị riêng của vùng khi có >= 30 chuyến; ít hơn thì bù theo quận
             if raw_entry is not None and int(raw_entry["sample_count"]) >= 30:
                 s_pct = raw_entry["speed_pct"]
                 f_pct = raw_entry["fare_pct"]
@@ -108,7 +98,9 @@ def _assemble_and_save_iqr_matrix(
                 sample_cnt = int(raw_entry["sample_count"]) if raw_entry is not None else 0
                 is_imputed = True
 
+            # Kẹp sàn tránh IQR = 0 hoặc ngưỡng quá thấp gây mất cảnh báo / nhiễu giả
             iqr_spd = round(max(0.5, q3_spd - q1_spd), 2)
+            # Hàng rào Tukey Q1 - 1,5*IQR dùng bắt CRITICAL; ngưỡng kẹt xe nới hơn ở Q1 - 0,5*IQR
             tukey_lower = round(max(3.0, q1_spd - 1.5 * iqr_spd), 2)
             cong_thresh = round(max(5.0, q1_spd - 0.5 * iqr_spd), 2)
             iqr_fare = round(max(1.0, q3_fare - q1_fare), 2)
@@ -145,6 +137,7 @@ def _assemble_and_save_iqr_matrix(
     out_json = reports_dir / "p03_congestion_iqr_matrix.json"
     df_matrix.to_parquet(out_parquet, index=False)
 
+    # Top 20 điểm nghẽn mãn tính giờ cao điểm chiều (16–19h), lọc > 1.000 chuyến tránh nhiễu mẫu nhỏ
     peak_df = df_matrix[df_matrix["hour_of_day"].isin([16, 17, 18, 19]) & (df_matrix["sample_count"] > 1000)]
     chronic_ranking = peak_df.groupby(["location_id", "zone_name", "borough"]).agg({
         "median_speed_kmh": "mean",
@@ -188,7 +181,7 @@ def _assemble_and_save_iqr_matrix(
 
 
 def run_iqr_congestion_detector(raw_dir: Path, reports_dir: Path, cleaned_dir: Optional[Path] = None) -> Dict[str, Any]:
-    """Calculates robust 6,312-cell IQR matrix with hierarchical imputation across 39,038,857 trips."""
+    """Nhánh cục bộ DuckDB: tính ma trận IQR 6.312 ô trên máy host không cần Spark."""
     print("=" * 70)
     print("RUNNING DISTRIBUTED IQR CONGESTION & FARE ANOMALY DETECTOR (P03)")
     print("=" * 70)
@@ -267,7 +260,7 @@ def run_iqr_congestion_detector(raw_dir: Path, reports_dir: Path, cleaned_dir: O
 
 
 def run_pyspark_iqr_congestion_detector(source_uri: str, reports_dir: Path) -> Dict[str, Any]:
-    """Distributed PySpark implementation using percentile_approx (Greenwald-Khanna)."""
+    """Nhánh phân tán PySpark: dùng percentile_approx (Greenwald–Khanna) trên HDFS."""
     spark = SparkSession.builder \
         .appName("P03_Greenwald_Khanna_IQR_Matrix") \
         .config("spark.sql.session.timeZone", "America/New_York") \
@@ -288,10 +281,12 @@ def run_pyspark_iqr_congestion_detector(source_uri: str, reports_dir: Path) -> D
 
     df_zones = spark.read.option("multiline", "true").json(str(reports_dir / "p02_taxi_zone_centroids.json")) \
         .select(F.col("location_id").cast("int"), F.col("borough"))
+    # Broadcast bảng 263 vùng để không phải shuffle 39 triệu dòng khi nối lấy quận
     df_clean = spark.read.parquet(source_uri).join(
         F.broadcast(df_zones), F.col("PULocationID") == df_zones["location_id"], "inner"
     ).cache()
 
+    # accuracy=10000 cho sai số phân vị rất nhỏ (~0,01%) mà chỉ quét một lượt
     df_borough_base = df_clean.groupBy("borough", "hour_of_day").agg(
         F.count("*").alias("sample_count"),
         F.round(F.avg("avg_speed_kmh"), 2).alias("mean_speed_kmh"),

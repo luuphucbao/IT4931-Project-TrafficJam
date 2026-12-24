@@ -35,9 +35,7 @@ except ImportError:
 
 _BASE32 = "0123456789bcdefghjkmnpqrstuvwxyz"
 
-# ---------------------------------------------------------------------------
-# Hằng số dùng chung với frontend (frontend lấy qua /api/meta, không tự định nghĩa lại)
-# ---------------------------------------------------------------------------
+# Hằng số dùng chung với frontend (frontend lấy qua /api/meta để không lệch cấu hình)
 BOROUGHS = ["Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island", "EWR"]
 SEVERITY_LABEL = {"CRITICAL": "Nghiêm trọng", "WARNING": "Cảnh báo", "NORMAL": "Bình thường",
                   "LOW_SAMPLE": "Chưa đủ chuyến"}
@@ -101,6 +99,7 @@ def map_source() -> Dict[str, str]:
 
 
 def _decode_geohash_center(gh: str) -> Tuple[float, float]:
+    # Giải mã chuỗi Geohash base32 về tọa độ tâm ô lưới (bit chẵn là kinh độ, lẻ là vĩ độ)
     lat_r = [-90.0, 90.0]
     lon_r = [-180.0, 180.0]
     even = True
@@ -126,7 +125,7 @@ def _decode_geohash_center(gh: str) -> Tuple[float, float]:
 
 
 def _query_es_crash_grid() -> Optional[List[Dict[str, Any]]]:
-    """Đọc geohash_grid precision 6 từ Elasticsearch nypd_crashes kèm cache TTL ngắn và ngắt mạch."""
+    """Đọc geohash_grid precision 6 từ ES nypd_crashes (dùng requests trực tiếp tránh lệch header SDK 9 vs ES 8.12)."""
     global _es_retry_after, _es_crash_cache
     if config.MAP_DATA_SOURCE == "file":
         with _es_lock:
@@ -223,6 +222,7 @@ def pg_query_df(sql: str, params: Optional[Tuple[Any, ...]] = None) -> Optional[
         with _pg_lock:
             _batch_source.update({"source": "file", "detail": "Thiếu thư viện psycopg2"})
         return None
+    # Ngắt mạch 30 s khi PG lỗi để API fallback sang reports/ ngay, không chờ timeout lặp lại
     now = time.monotonic()
     with _pg_lock:
         if now < _pg_retry_after:
@@ -563,6 +563,7 @@ def sri_heatmap() -> List[Dict[str, Any]]:
 
 
 def _compute_daily_trend(ts: pd.DataFrame) -> Dict[str, Any]:
+    # Tách xu hướng (median trượt 15 ngày) + mùa vụ thứ; z > 3 dùng 1.4826*MAD cho bền ngoại lai
     d = ts.copy()
     d["date"] = pd.to_datetime(d["date_str"])
     d = d.sort_values("date")

@@ -7,7 +7,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List
 
-# (container, vai trò, cổng hiển thị, cách kiểm tra) theo docker/docker-compose.yml
+# 13 dịch vụ runtime có cổng mạng cần theo dõi (bỏ nodemanager và container kafka-init chạy 1 lần)
 CLUSTER_SERVICES = [
     ("namenode", "HDFS NameNode", "9000 / 9870", ("http", "http://localhost:9870/jmx")),
     ("datanode1", "HDFS DataNode 1", "9864", ("tcp", 9864)),

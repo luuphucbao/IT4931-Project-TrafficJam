@@ -1,24 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-==============================================================================
-KIỂM ĐỊNH TÍNH TOÀN VẸN VÀ LƯỢC ĐỒ 29 TỆP DỮ LIỆU ĐẦU VÀO (DATASET AUDIT)
-==============================================================================
-Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
-Đề tài: Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi
-        & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực
-Trụ cột 1: Hạ tầng & Thu thập Dữ liệu (Lưu Phúc Bảo - MSSV: 202416131 | Commit #10)
-==============================================================================
-Đối chiếu trực tiếp với: BaoCao_PhanTich_DuLieu_IT4931.tex & KeHoach_BTL_IT4931_Nhom (1).tex
-Cấu trúc kho dữ liệu chuẩn (Tổng cộng 29 tệp tin ~ 4.88 GB / 4,981.31 MB):
-  - data/01_raw/: 12 tệp Taxi Parquet Snappy (660.90 MB, 41,169,720 bản ghi)
-  - data/01_raw/ hoặc data/01_raw/csv/: 12 tệp Taxi Raw CSV Benchmark (4,237.11 MB / 4.14 GB, 41,169,720 bản ghi)
-  - data/01_raw/: NYPD_Crash_Data.parquet (74.84 MB, 2,161,034 bản ghi)
-  - data/01_raw/: taxi_zones.geojson (3.71 MB, 263 Features)
-  - data/01_raw/: taxi_zone_lookup.csv (0.01 MB, 265 dòng)
-  - data/01_raw/: nyc_weather_2024_full.json (0.73 MB, 8,784 giờ)
-  - data/02_sample_stream/: stream_sample_10k.json (3.97 MB, 10,000 sự kiện)
-==============================================================================
+Kiểm định tính toàn vẹn và schema 29 tệp đầu vào (17 tệp nguồn không trùng + 12 CSV đối chứng I/O).
+Trụ cột 1 — Lưu Phúc Bảo (202416131).
 """
 
 import os

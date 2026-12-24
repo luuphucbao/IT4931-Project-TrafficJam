@@ -53,7 +53,7 @@ def summarize(telemetry: Dict[str, Any], steps: List[Dict[str, Any]]) -> Dict[st
         prog = [p for p in telemetry.get("query_progress", [])
                 if p.get("timestamp") and st["start_ms"] <= to_ms(p["timestamp"]) <= st["end_ms"]
                 and p.get("num_input_rows", 0) > 0]
-        # bỏ batch đầu của mỗi bậc: nó còn mang phần đuôi của bậc trước
+        # Bỏ batch đầu của mỗi bậc tải vì còn trộn phần đuôi của bậc trước đó
         prog = prog[1:] if len(prog) > 2 else prog
         sinks = [batches[p["batch_id"]] for p in prog if p["batch_id"] in batches]
         dur_s = (st["end_ms"] - st["start_ms"]) / 1000.0

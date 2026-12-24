@@ -1,16 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Academic Publication Figures Generator for Pillar 3 (Spark Batch Analytics & IQR Congestion).
-
-Author: Nguyễn Hùng Anh (MSSV: 202416113 - Trụ cột 3: IT4931)
-References: KeHoach_BTL_IT4931_Nhom (1).tex (Mục 3.1.3 - Trụ cột 3, dòng 460-508)
-
-Generates 4 publication-quality figures in dual format (.pdf vector & .png 300 DPI):
-  1. p03_iqr_speed_boxplot_24h: 24-Hour Diurnal IQR Quantile Boxplot & Dynamic Thresholds.
-  2. p03_moving_average_and_peak_trend: 366-Day Moving Average Trends & Borough Speed Profiles.
-  3. p03_od_matrix_and_corridors: Borough-to-Borough Heatmap & Top 15 Arterial Corridors.
-  4. p03_variety_weather_crash_and_cache_benchmark: Weather Variety Impact & In-Memory Caching Speedup.
+Vẽ 4 biểu đồ Trụ cột 3 (.pdf/.png): boxplot IQR 24h, MA_7/MA_28 366 ngày, ma trận O-D và tác động thời tiết/cache.
+Trụ cột 3 — Nguyễn Hùng Anh (202416113).
 """
 
 import os
@@ -36,7 +28,7 @@ COLOR_LIGHT_BG = "#F8FAFC"   # Background tint
 
 
 def setup_matplotlib_style():
-    """Sets publication-grade style parameters for matplotlib."""
+    """Cấu hình kiểu chữ và lưới dùng chung cho các biểu đồ matplotlib."""
     plt.rcParams.update({
         "font.family": "sans-serif",
         "font.sans-serif": ["DejaVu Sans", "Helvetica", "Arial"],

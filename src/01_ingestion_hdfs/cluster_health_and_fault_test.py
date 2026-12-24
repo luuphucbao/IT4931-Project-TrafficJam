@@ -1,25 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-==============================================================================
-GIÁM SÁT SỨC KHỎE CỤM HDFS & KIỂM THỬ CHỊU LỖI (FAULT TOLERANCE TEST)
-==============================================================================
-Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
-Đề tài: Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi
-        & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực
-Trụ cột 1: Hạ tầng & Thu thập Dữ liệu (Lưu Phúc Bảo - MSSV: 202416131 | Commit #8)
-==============================================================================
-Mục tiêu kỹ thuật & Trả lời trực tiếp Câu hỏi Vấn đáp #1 của Giảng viên:
-  1. Giám sát JMX REST API của NameNode:
-     - http://localhost:9870/jmx?qry=Hadoop:service=NameNode,name=FSNamesystemState
-     - Trích xuất: NumLiveDataNodes, NumDeadDataNodes, UnderReplicatedBlocks, BlocksTotal.
-  2. Kịch bản Kiểm thử Chịu lỗi Thực tế (DataNode Fault Tolerance Scenario):
-     - Giai đoạn 1: Trạng thái bình thường (2 Live DataNodes, 0 Under-replicated).
-     - Giai đoạn 2: Giả lập sự cố `docker stop datanode2` (Kill 1 DataNode).
-     - Giai đoạn 3: Kiểm chứng khả năng đọc dữ liệu không gián đoạn nhờ Replication=2.
-     - Giai đoạn 4: Phục hồi `docker start datanode2` và kiểm tra tái đồng bộ cụm.
-  3. Chế độ --simulate: Phân tích mô phỏng lý thuyết & log mẫu khi Docker offline.
-==============================================================================
+Giám sát JMX của NameNode và kiểm thử chịu lỗi HDFS khi dừng datanode2 (replication factor = 2).
+Trụ cột 1 — Lưu Phúc Bảo (202416131). Liên hệ báo cáo: Mục 3.1, 4.2.1, 4.3 (Câu 1).
 """
 
 import os
@@ -176,7 +159,7 @@ def execute_live_fault_test(datanode_to_kill: str = "datanode2"):
         print(f"     * NumLiveDataNodes: {metrics_fault['num_live_datanodes']}")
         print(f"     * UnderReplicatedBlocks: {metrics_fault['under_replicated_blocks']}")
 
-    # 3. Đọc thử dữ liệu qua DataNode còn sống
+    # 3. Đọc thử dữ liệu qua datanode1 để chứng minh failover đọc không gián đoạn ở R=2
     print(f"\n[3/4] Kiểm chứng khả năng đọc dữ liệu từ DataNode còn sống (datanode1)...")
     res = subprocess.run(
         ["docker", "exec", "namenode", "hdfs", "dfs", "-cat", "/bigdata/traffic/raw/dimensions/taxi_zone_lookup.csv"],

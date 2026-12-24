@@ -1,5 +1,6 @@
 import { deviationIndex, fmtDec, textOn, type DeviationClass } from '../lib'
 
+// Ô hiển thị phần trăm lệch vận tốc kèm nền màu theo thang độ lệch dùng chung từ /api/meta
 export function DevCell({ v, classes }: { v: number | null | undefined; classes: DeviationClass[] }) {
   const i = deviationIndex(v ?? null, classes)
   if (i === null) return <td className="dev">—</td>

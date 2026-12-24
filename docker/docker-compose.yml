@@ -169,6 +169,7 @@ services:
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      # Dual listener: container dùng kafka:9092, máy host (Python/FastAPI) dùng localhost:29092
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
@@ -320,6 +321,7 @@ services:
       - "9200:9200"   # Elasticsearch REST API
       - "9300:9300"
     environment:
+      # Single-node tắt bảo mật & cố định heap 1 GB (container 2 GB) cho gọn RAM trên laptop
       - discovery.type=single-node
       - xpack.security.enabled=false
       - ES_JAVA_OPTS=-Xms1g -Xmx1g

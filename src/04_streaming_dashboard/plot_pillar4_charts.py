@@ -1,19 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-==============================================================================
-ACADEMIC PUBLICATION FIGURES GENERATOR FOR PILLAR 4 (STREAMING & DASHBOARD)
-==============================================================================
-Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh - HUST)
-Trụ cột 4: Đặng Trung Hiếu (MSSV: 202416201 - Thành viên kỹ thuật)
-Tài liệu tham chiếu: KeHoach_BTL_IT4931_Nhom (1).tex (Mục 3.1.4 - Trụ cột 4, dòng 512-559)
-==============================================================================
-Sinh bộ 04 đồ thị học thuật định dạng kép (.pdf vector và .png 300 DPI) cho Chương 5 & 6:
-  1. p04_watermark_and_sliding_window: Event-Time Progression vs Watermark 10m & Phân bổ Trễ 4G.
-  2. p04_realtime_nye_congestion_alerts: Vận tốc Đêm Giao Thừa vs Ngưỡng IQR tại Top 12 Manhattan Hotspots.
-  3. p04_serving_latency_and_geohash_benchmark: Đo kiểm Độ trễ Serving Layer (< 100ms) & Thông lượng Streaming.
-  4. p04_lambda_views_and_dashboard_kpis: Mặt cắt Không gian Hợp nhất Lambda & Mật độ Rủi ro Tai nạn Geohash.
-==============================================================================
+Vẽ 4 biểu đồ Trụ cột 4 (.pdf/.png): watermark 10 phút, cảnh báo giao thừa, độ trễ Serving <100 ms và góc nhìn Lambda.
+Trụ cột 4 — Đặng Trung Hiếu (202416201).
 """
 
 import os

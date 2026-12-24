@@ -1,28 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-==============================================================================
-KAFKA STREAM PRODUCER: PHÁT LUỒNG SỰ KIỆN CHUYẾN ĐI & GIẢ LẬP TRỄ MẠNG 4G
-==============================================================================
-Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
-Đề tài: Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi
-        & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực
-Trụ cột 1: Hạ tầng & Thu thập Dữ liệu (Lưu Phúc Bảo - MSSV: 202416131 | Commit #6)
-==============================================================================
-Mục tiêu kỹ thuật & 5 Chốt chặn đáp ứng:
-  1. Thống nhất Kafka Topic: `traffic-trip-events` (3 partitions).
-  2. Nguồn dữ liệu: Đọc tuần tự hoặc lặp vòng từ `data/02_sample_stream/stream_sample_10k.json`.
-  3. Bảo toàn dữ liệu gốc: Giữ nguyên `tpep_pickup_datetime` và `tpep_dropoff_datetime`
-     để Trụ cột 4 tính chính xác thời lượng (delta_t) và vận tốc xe (v = distance / delta_t).
-  4. Giả lập trễ mạng 4G (Late-Data Simulation cho Watermarking):
-     - Gắn trường `event_time = now()`.
-     - Xác suất 5% - 10% (mặc định 8% qua --late-prob 0.08) bị lùi `event_time` về
-       quá khứ từ 2 đến 12 phút (tạo cả sự kiện trễ <= 10m và vi phạm Watermark > 10m).
-     - Gắn cờ `is_simulated_late: bool` và `simulated_delay_seconds: float`.
-  5. Phân bổ Partition: Key = `str(PULocationID)` giúp Kafka băm đều theo khu vực
-     đón khách, bảo toàn thứ tự thời gian cục bộ và mở rộng quy mô tiêu thụ song song.
-  6. Khả năng chịu lỗi: Bắt lỗi kết nối, Exponential Backoff Retry, thống kê định kỳ mỗi 5s.
-==============================================================================
+Kafka Producer phát luồng chuyến đi vào topic traffic-trip-events (3 partition, key=PULocationID).
+Trụ cột 1 — Lưu Phúc Bảo (202416131). Liên hệ báo cáo: Mục 3.1, 4.2.2.
+Hỗ trợ giả lập trễ mạng 4G (--late-prob 0.08, lùi 2–12 phút), --original-time và --dry-run.
 """
 
 import os
@@ -196,6 +177,7 @@ def create_kafka_producer(bootstrap_servers: str, max_retries: int = 5):
                     bootstrap_servers=bootstrap_servers.split(","),
                     key_serializer=lambda k: str(k).encode("utf-8") if k is not None else None,
                     value_serializer=lambda v: json.dumps(v, ensure_ascii=False).encode("utf-8"),
+                    # acks=all chờ đủ in-sync replica xác nhận; linger_ms=10 gom batch nhỏ giảm RPC
                     acks="all",
                     retries=3,
                     linger_ms=10,

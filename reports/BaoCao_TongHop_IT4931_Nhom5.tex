@@ -129,7 +129,7 @@
 % ==================== ĐẦU TRANG THÔNG TIN (KHÔNG BÌA RIÊNG) ====================
 \begin{tcolorbox}[colback=white, colframe=primary, boxrule=1pt, arc=2pt, top=6pt, bottom=6pt]
   \begin{center}
-    {\footnotesize\color{muted}\textbf{ĐẠI HỌC BÁCH KHOA HÀ NỘI -- TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG (SOICT)}}\\[3pt]
+    {\footnotesize\color{muted}\textbf{ĐẠI HỌC BÁCH KHOA HÀ NỘI -- TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG}}\\[3pt]
     {\Large\bfseries\color{primary} Hệ Thống Dữ Liệu Lớn Giám Sát Lưu Lượng Chuyến Đi\\[1pt]
     \& Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị}\\[4pt]
     {\small
@@ -143,18 +143,17 @@
 \end{tcolorbox}
 
 \noindent{\footnotesize
-\begin{tabularx}{\textwidth}{@{}C{0.6cm}L{2.8cm}C{1.65cm}Y L{4.1cm}@{}}
+\begin{tabularx}{\textwidth}{@{}C{0.6cm}L{2.7cm}C{1.65cm}Y L{4.6cm}@{}}
   \toprule
   \textbf{TT} & \textbf{Họ và tên} & \textbf{MSSV} & \textbf{Trụ cột chuyên môn} & \textbf{Phân công} \\
   \midrule
-  1 & Lưu Phúc Bảo & 202416131 & Trụ cột 1: Hạ tầng Docker, HDFS Lake, benchmark I/O, Kafka Producer & Mục 1.1--1.3, 1.4 (múi giờ), 2.1, 2.2 (Kafka, HDFS), 2.3 (kafka-python-ng, pacing), 2.4, 3.1, 4.2 (I/O) \\
-  2 & Bùi Anh Minh & 202400059 & Trụ cột 2: MongoDB, Elasticsearch mapping, ETL Taxi \& Spatial Join NYPD & Mục 1.4 (NYPD, GeoJSON), 2.2 (NoSQL/ES), 2.3 (PyArrow, STRtree), 3.2 \\
-  3 & Nguyễn Hùng Anh & 202416113 & Trụ cột 3: Phân tích lô, xu hướng, ma trận O--D, ngưỡng IQR 6.312 ô & Mục 2.2 (Spark/DuckDB lô), 3.3, 4.2 (Caching lô) \\
-  4 & Đặng Trung Hiếu & 202416201 & Trụ cột 4: Spark Streaming, Kafka SSE, FastAPI/React Dashboard & Mục 1.4 (pickup\_hour), 2.2 (SSE/UI), 2.3 (Spark image, CB), 3.4, 4.1, 4.2 (Cụm, API) \\
+  1 & Lưu Phúc Bảo & 202416131 & Trụ cột 1: Hạ tầng Docker, HDFS Lake, benchmark I/O, Kafka Producer & 1.1, 1.2, 1.3 (RAM/Lambda), 1.4 (múi giờ), 2.1 (Docker/HDFS), 2.2 (Kafka, HDFS), 2.3 (kafka-python-ng, pacing), 2.4, 3.1, 4.2.1 (I/O), 4.3 (Câu 1, 6) \\
+  2 & Bùi Anh Minh & 202400059 & Trụ cột 2: MongoDB, Elasticsearch mapping, ETL Taxi \& Spatial Join NYPD & 1.4 (NYPD, GeoJSON), 2.2 (NoSQL/ES), 2.3 (PyArrow, STRtree), 3.2, 4.2.1 (Taxi, NYPD), 4.2.3 (ES), 4.3 (Câu 2, 3) \\
+  3 & Nguyễn Hùng Anh & 202416113 & Trụ cột 3: Phân tích lô, xu hướng, ma trận O--D, ngưỡng IQR 6.312 ô & 1.3 (IQR), 2.2 (Spark/DuckDB lô), 3.3, 4.2.1 (IQR, O--D, Cache), 4.2.3 (PG), 4.3 (Câu 5, 7) \\
+  4 & Đặng Trung Hiếu & 202416201 & Trụ cột 4: Spark Streaming, Kafka SSE, FastAPI/React Dashboard & 1.4 (pickup\_hour), 2.1 (SSE), 2.2 (SSE/UI), 2.3 (Spark image, CB), 2.5, 3.4, 4.1, 4.2.2, 4.2.3 (API/UI/test), 4.3 (Câu 4) \\
   \bottomrule
 \end{tabularx}%
 }
-{\scriptsize\color{muted}\emph{Ghi chú: Mục 2.5 (bản đồ thực thi) và 4.3 (hạn chế \& cải tiến) do cả nhóm cùng tổng hợp.}}
 
 \vspace{4pt}
 \begin{summarybox}{Tóm tắt nhanh}
@@ -383,7 +382,7 @@ Riêng dashboard chạy trên host Python/Node để tiết kiệm RAM cụm.
   \end{tabularx}
 \end{table}
 
-\noindent\textbf{Cấu hình tài nguyên Spark:} Trong \texttt{docker/spark.env}, mỗi worker được cấp tối đa 2 cores và 1.536~MB JVM heap (container \texttt{mem\_limit=2048m} để chừa $\approx$512~MB cho Python worker và Apache Arrow); khi chạy đo tải ngày 22/12/2026 dùng cấu hình mặc định 2 executor $\times$ 1 core / 1~GB.
+\noindent\textbf{Cách chia RAM cho Spark Worker:} Mỗi container worker có trần 2\,GB RAM, nhưng trong \texttt{docker/spark.env} nhóm chỉ cấp 1,5\,GB và 2 core cho JVM của Spark; phần $\approx$512\,MB còn lại chừa cho tiến trình Python và Apache Arrow khi chạy PySpark để tránh bị Docker ngắt vì tràn RAM. Khi chạy thực nghiệm, script submit giữ cấu hình mặc định (1 core / 1\,GB JVM mỗi worker) để an toàn cho laptop; mức này dư cho xử lý luồng, còn với xử lý lô trên máy chủ lớn hơn chỉ cần nâng \texttt{--executor-cores} và \texttt{--executor-memory} để chạy nhanh hơn và cache vừa RAM.
 
 \subsection{Ma trận quyết định công nghệ từng tầng}
 \label{subsec:tech_decisions}
@@ -461,7 +460,7 @@ Ngoài kiến trúc lớn, các thư viện và kỹ thuật triển khai dướ
 
 \begin{table}[htbp]
   \centering
-  \caption{Môi trường thực thi của từng phân hệ (tính đến 24/12/2026).}
+  \caption{Môi trường thực thi của từng phân hệ}
   \label{tab:exec_map}
   \scriptsize
   \setlength{\tabcolsep}{4pt}
@@ -585,7 +584,7 @@ Watermark động là:
   T_{\text{watermark}}(t) = \max_{e \le t}(\text{event\_time}_e) - 10\text{ phút}.
 \]
 \textbf{Vì sao chọn 10 phút?} Dữ liệu giả lập độ trễ 4G trong khoảng 2--12 phút; mốc 10 phút cứu được \textbf{575/738 (77,91\%)} sự kiện đến trễ và dọn 163 gói tin quá hạn (\Cref{fig:p04_wm}), giữ State Store quanh 2.100--3.200 dòng thay vì tích lũy mãi gây OOM.
-Cả chế độ phát lại lẫn chế độ cụm đều tra ngưỡng theo giờ đón khách gốc \texttt{pickup\_hour} (23h--02h) để đúng bối cảnh đêm giao thừa của tập mẫu (Phương án~A).
+Cả chế độ phát lại lẫn chế độ cụm đều tra ngưỡng theo giờ đón khách gốc \texttt{pickup\_hour} (23h--02h) để đúng bối cảnh đêm giao thừa của tập mẫu.
 
 \subsubsection{Cải tiến quy tắc cảnh báo dùng chung (\texttt{alert\_rules.py})}
 Bản đầu tiên sinh quá nhiều cảnh báo giả (584 cảnh báo tại 64 vùng, trong đó 583 là \texttt{CRITICAL} và $\approx$ 40\% đến từ cửa sổ chỉ có 1 chuyến).
@@ -654,10 +653,10 @@ Elasticsearch sink ghi lũy đẳng theo khóa \texttt{alert\_\{location\_id\}\_
 % PHẦN 4: MINH HỌA (DEMO) VÀ ĐÁNH GIÁ HỆ THỐNG
 % ==============================================================================
 \clearpage
-\section{Minh họa (Demo) và đánh giá hệ thống}
+\section{Minh họa và đánh giá hệ thống}
 \label{sec:demo}
 
-\noindent Hệ thống đã chạy ở cả chế độ trực tiếp trên cụm Docker (2.000 sự kiện/s khi tắt ES, 19/19 batch \texttt{http\_200} khi bật ES live, khôi phục đúng checkpoint HDFS) lẫn chế độ phát lại dự phòng. Phần này trình bày kịch bản Demo, kết quả đo kèm các phép đo mở rộng chưa thực hiện (đối chiếu từng cửa sổ và trần tải $>$2.000/s).
+\noindent Hệ thống vận hành được cả trực tiếp trên cụm Docker lẫn chế độ phát lại dự phòng. Phần này trình bày kịch bản Demo, đánh giá hiệu năng theo ba câu hỏi kỹ thuật cốt lõi và phần giải đáp câu hỏi của giảng viên.
 
 \subsection{Giao diện Demo React 4 tab và kịch bản trình diễn}
 \label{subsec:demo_ui}
@@ -703,25 +702,49 @@ Elasticsearch sink ghi lũy đẳng theo khóa \texttt{alert\_\{location\_id\}\_
   \item \emph{Trực tiếp trên cụm (giờ đón gốc):} Bật HDFS, Kafka, Spark; nộp job bằng \texttt{submit\_spark\_batch.sh} (kèm \texttt{MSYS\_NO\_PATHCONV=1}, \texttt{--mode cluster}, \texttt{--trigger-seconds 5}, \texttt{--starting-offsets latest}, checkpoint mới); mở dashboard (\emph{``Trực tiếp từ Kafka''}) rồi phát \texttt{kafka\_trip\_producer.py} với cờ \texttt{--original-time --speedup 12 --loop} (5\,s/cửa sổ).
 \end{enumerate}
 
-\subsection{Đánh giá hiệu năng thực nghiệm (tách rõ cụm và cục bộ)}
+\subsection{Đánh giá hiệu năng thực nghiệm}
 \label{subsec:eval_perf}
 
-\subsubsection{Hiệu năng lưu trữ và I/O (Parquet vs Raw CSV -- \statusLocal{})}
-Kết quả từ \texttt{p01\_benchmark\_results.json} (\Cref{fig:p01_io}) cho thấy Parquet nén tiết kiệm \textbf{84,4\%} dung lượng (hệ số 6,41$\times$). Quét toàn bảng tháng 01 (2.964.624 dòng) mất 0,0181\,s so với 0,2885\,s của CSV (nhanh \textbf{15,97$\times$}); truy vấn có lọc và cắt cột mất 0,0216\,s so với 0,3997\,s (nhanh 18,49$\times$); ghi tuần tự 1.048.576 dòng nhanh gấp 2,13$\times$ (0,4836\,s so với 1,0319\,s).
+Phần này tổ chức kết quả đo theo ba câu hỏi kỹ thuật chính: \emph{tầng lưu trữ và xử lý lô chịu tải ra sao}, \emph{luồng thời gian thực đạt thông lượng và độ tin cậy nào}, và \emph{tầng phục vụ có đáp ứng SLA dưới 100\,ms hay không}.
+
+\subsubsection{Hiệu quả lưu trữ và xử lý lô quy mô lớn}
+Trên bài đo I/O cục bộ (\Cref{fig:p01_io}, \statusLocal{}), Parquet nén cột tiết kiệm \textbf{84,4\%} dung lượng so với CSV (hệ số 6,41$\times$). Quét toàn bảng tháng 01 (2,96M dòng) nhanh \textbf{15,97$\times$} (0,0181\,s vs 0,2885\,s), lọc kèm cắt cột nhanh \textbf{18,49$\times$} (0,0216\,s vs 0,3997\,s) và ghi 1,05M dòng nhanh 2,13$\times$ (0,4836\,s vs 1,0319\,s) — chứng minh lợi thế đọc chọn lọc cột trước khi đưa vào Spark.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.76\textwidth]{p01_io_throughput_benchmark.pdf}
+  \includegraphics[width=0.72\textwidth]{p01_io_throughput_benchmark.pdf}
   \caption{So sánh thời gian quét toàn bảng, lọc/cắt cột và ghi tuần tự giữa Raw CSV và Parquet Snappy.}
   \label{fig:p01_io}
 \end{figure}
 
-\subsubsection{Thông lượng và khôi phục Checkpoint trên cụm Docker (\statusCluster{}, 22/12/2026)}
-Cấu hình đo gồm Spark standalone 2 executor $\times$ 1 core / 1~GB, Kafka 1 broker (3 partition), trigger 10\,s, trần \texttt{maxOffsetsPerTrigger} = 20.000 (2.000 sự kiện/s), checkpoint trên HDFS (2 DataNode) và sink ghi Kafka; lượt đo này tắt Elasticsearch để tránh vượt 7,4\,GB RAM cấp cho Docker. Mỗi bậc phát 150\,s, bỏ batch đầu của bậc (\Cref{tab:cluster_load}).
+\Cref{tab:batch_vs_cluster} đối chiếu kết quả giữa \mbox{\statusLocal{}} (DuckDB/host) và cụm HDFS + Spark 3.5 (\mbox{\statusCluster{}}, 1 worker $\times$ 1 core / 1\,GB JVM). Hai điểm rút ra là \textbf{độ nhất quán thuật toán rất cao} (chênh lệch ETL chỉ 0,0001\%, ngưỡng IQR lệch TB 0,15\,km/h) và \textbf{giới hạn bộ nhớ cache quyết định tốc độ Spark} (nếu heap hẹp thì đọc Parquet cột thẳng từ HDFS nhờ Catalyst pruning còn nhanh hơn cache).
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
-  \caption{Số đo thông lượng Spark Structured Streaming trên cụm Docker thật (\statusCluster{}, tắt ES).}
+  \caption{Đối chiếu hiệu năng và độ nhất quán giữa động cơ cục bộ (\statusLocal{}) và cụm HDFS + Spark 3.5 (\statusCluster{}).}
+  \label{tab:batch_vs_cluster}
+  \scriptsize
+  \setlength{\tabcolsep}{3.8pt}
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\textwidth}{@{}L{2.75cm}L{2.75cm}L{3.2cm}Y@{}}
+    \toprule
+    \textbf{Tác vụ lô} & \textbf{Cục bộ (DuckDB/host)} & \textbf{Cụm HDFS + Spark 3.5} & \textbf{Ý nghĩa kỹ thuật} \\
+    \midrule
+    P02 Taxi ETL\newline(41,17M gốc) & 22,23\,s (1,85M/s);\newline 39.038.857 dòng sạch & 588,46\,s (69.962/s);\newline 39.038.895 sạch, 48 tệp \texttt{zstd} (737,9\,MB) & Khớp 99,9999\% (+38 dòng do làm tròn biên); Spark đọc/ghi xuyên HDFS vượt RAM đơn máy \\
+    P02 NYPD Spatial\newline(2,16M gốc) & 67,48\,s (32.025/s);\newline 456.990 vụ khôi phục & \textbf{31,15\,s (69.374/s)};\newline 456.990 vụ (\texttt{shapely==2.1.2}) & Broadcast R-tree + \texttt{@pandas\_udf} nhanh hơn 2$\times$ ngay cả trên 1 worker \\
+    P03 IQR, Multidim\newline\& O--D & 6.312 ô (0 NULL);\newline Top 1: 275.528 chuyến & 9 phút 59\,s; lệch TB 0,0558\,km/h (trung vị), 0,1450 (ngưỡng)$^\dagger$ & \texttt{percentile\_approx} (1 lượt quét) gần tương đương phân vị chính xác; Manhattan \& O--D khớp hệt \\
+    P03 Cache\newline(\texttt{MEMORY\_AND\_DISK}) & 1,75\,s $\to$ 1,58\,s\newline(1,11$\times$) & No-cache \textbf{11,56\,s} vs\newline cache \textbf{87,04\,s (0,13$\times$)} & Heap 1\,GB (cache $\approx$434\,MiB) tràn đĩa/GC nặng; Catalyst pruning 4 cột (\texttt{AdaptiveSparkPlan}) nhanh gấp 7,5$\times$ \\
+    \bottomrule
+  \end{tabularx}
+  \raggedright{\scriptsize $^\dagger$Sai khác lớn nhất 13,79\,km/h rơi vào ô thưa \texttt{EWR} giờ 2 ($n=2$, bù theo quận) do \texttt{quantile\_cont} nội suy khác \texttt{percentile\_approx} rời rạc.}
+\end{table}
+
+\subsubsection{Thông lượng, độ khớp và khả năng chịu lỗi của xử lý luồng}
+Trên cụm 2 worker (2 executor $\times$ 1 core / 1\,GB, Kafka 1 broker / 3 partition, trigger 10\,s, tắt ES để giữ an toàn RAM 7,4\,GB), mỗi bậc phát 150\,s cho thấy cụm xử lý mọi micro-batch trong \textbf{dưới 1/3 chu kỳ 10\,s} và giữ State Store ổn định quanh 2.077--3.150 dòng (\Cref{tab:cluster_load}). Điều này chứng minh Watermark 10 phút kiểm soát bộ nhớ hiệu quả, không tích lũy vô hạn khi tải tăng gấp 20 lần (từ 100 lên 2.000/s).
+
+\begin{table}[H]
+  \centering
+  \caption{Thông lượng Spark Structured Streaming theo bậc tải ổn định (\statusCluster{}, 2 worker, tắt ES).}
   \label{tab:cluster_load}
   \footnotesize
   \begin{tabularx}{\textwidth}{@{}R{1.65cm}R{1.8cm}R{2.1cm}R{2.35cm}R{1.75cm}Y@{}}
@@ -734,22 +757,19 @@ Cấu hình đo gồm Spark standalone 2 executor $\times$ 1 core / 1~GB, Kafka 
     2.000/s & 1.989,3/s & 1.999,8 dòng/s & 7.483,1 dòng/s & 2,67 / 2,95\,s & 3.150 dòng $|$ 16,6\,s$^*$ \\
     \bottomrule
   \end{tabularx}
-  \raggedright{\scriptsize $^*$Ở bậc 2.000/s, trung vị cả bậc là 44,3\,s do dồn tải ngay lúc vừa tăng bậc; cuối bậc ổn định về 16,6\,s. Cụm hoàn tất mọi trigger trong $<$ 1/3 chu kỳ 10\,s; giới hạn thật của cụm cao hơn 2.000/s nhưng chưa đo.}
+  \raggedright{\scriptsize $^*$Ở bậc 2.000/s, trung vị cả bậc là 44,3\,s do dồn tải ngay lúc vừa tăng bậc; cuối bậc ổn định về 16,6\,s.}
 \end{table}
 
-\noindent\textbf{Kiểm chứng Checkpoint HDFS (\statusCluster{}):} Khi phát 100 sự kiện/s, nhóm dừng driver sau batch~71, chờ khoảng 60\,s rồi chạy lại cùng lệnh. Ứng dụng tiếp tục từ batch~73, chỉ đọc đúng \textbf{9.463} thông điệp tồn đọng (không đọc lại từ offset~0) và khôi phục 3.219 dòng state; batch~73 mất 22,9\,s và tới batch~75 độ trễ đầu-cuối p50 trở về 3,6\,s (\texttt{p04\_streaming\_checkpoint\_restart.json}).
+Ba kiểm chứng bổ sung xác nhận tính sẵn sàng khi vận hành:
+\begin{itemize}
+  \item \textbf{Dư địa thông lượng vượt 2.000/s:} Bơm burst 150.000 sự kiện vào Kafka (2,95\,s) với trần \texttt{maxOffsets\allowbreak PerTrigger} = 60.000/10\,s trên 1 worker (tắt ES); batch ấm xử lý 60.000 dòng trong \textbf{3,635\,s (16.506 dòng/s)}, khẳng định mức 2.000/s ở \Cref{tab:cluster_load} chỉ là trần cấu hình chứ chưa phải trần của cụm.
+  \item \textbf{Khôi phục Checkpoint HDFS không đọc lại từ đầu:} Dừng driver sau batch~71 ở tải 100/s rồi khởi động lại sau 60\,s: job nối tiếp từ \textbf{batch~73}, chỉ tiêu thụ đúng 9.463 bản ghi tồn đọng, khôi phục 3.219 dòng state và đưa độ trễ p50 về \textbf{3,6\,s} ở batch~75.
+  \item \textbf{Nhất quán giữa cụm và bản replay:} Khi bật ES sink thật, \textbf{19/19 batch} có dữ liệu đều bulk index \texttt{http\_200} (vào 600,1 dòng/s, xử lý 1.543,2 dòng/s, trigger p50 3,08\,s, lag p50 5,3\,s; 21 vùng kẹt / 15 \texttt{CRITICAL} khớp replay). Đối chiếu từng cửa sổ (\texttt{--trigger-once}, mẫu 10k đồng bộ) phủ kín 4.569/4.569 khóa, khớp \textbf{99,30\%} \texttt{is\_evaluated}, \textbf{99,13\%} \texttt{is\_congested} và \textbf{98,23\%} \texttt{severity} (chênh +254 dòng ở Spark vì 1 micro-batch \texttt{availableNow} chưa loại 163 gói quá hạn giữa chừng).
+\end{itemize}
 
-\noindent\textbf{Kết quả chạy Elasticsearch live (\statusCluster{}, 23/12/2026):} Ở P02 (\texttt{LIVE\_SYNC}), script đã index 263 tài liệu \texttt{traffic\_zone\_views} và 1.915.979 / 1.915.979 vụ \texttt{nypd\_crashes}; độ trễ phía ES (\texttt{took}) đạt 445\,ms cho \texttt{geohash\_grid} cấp 6 và 105\,ms cho \texttt{geo\_distance} bán kính 2\,km quanh Times Square (130.513 vụ, \texttt{p02\_es\_serving\_\allowbreak benchmark\_live\_es.json}).
+\subsubsection{Độ trễ tầng phục vụ, tối ưu giao diện và kiểm thử tự động}
+Để giao diện phản hồi dưới 100\,ms, hai CSDL phục vụ được phân vai rõ và đều có bộ đệm tránh truy vấn nặng lặp lại: \textbf{PostgreSQL 15} (tiêu thụ 42,62\,MiB / 512\,MiB RAM) lưu 5 bảng phân tích lô (\texttt{6.312} IQR, \texttt{144} SRI, \texttt{148} O--D gồm Top 50 + Top 20/quận, \texttt{35.741} thời tiết--tai nạn sau khi khử 4 dòng trùng giờ DST 01:00 ngày 03/11/2024, \texttt{366} chuỗi ngày) cấp cho Tab 3 và API O--D qua ngắt mạch 30\,s; \textbf{Elasticsearch 8.12} đánh chỉ mục 263 vùng và 1.915.979 vụ NYPD (\texttt{geo\_distance} 2\,km quanh Times Square = 105\,ms; \texttt{geohash\_grid} cấp 6 = 445\,ms P02 / 1.473\,ms P04). Nhờ lớp Serving cache và TTL cache 60\,s ở backend (\texttt{crash\_grid()}, kiểm chứng 200k vụ / 1.282 ô, \texttt{took=240\,ms}), độ trễ bản đồ giảm về mức tức thời (\Cref{tab:api_tests}).
 
-Tại tầng Serving P04 (\texttt{p04\_lambda\_serving\_\allowbreak benchmark\_live\_es.json}, \texttt{LIVE\_ELASTICSEARCH}), 1.420 ô lưới Geohash mất 160,62\,ms nếu quét GPS thô, 1.473,0\,ms nếu chạy \texttt{geohash\_grid} trên ES và còn \textbf{12,06\,ms} qua Serving cache (nhanh \textbf{13,3$\times$}, dưới ngưỡng 100\,ms); tệp \texttt{unified\_zone\_\allowbreak serving\_view\_live\_es.json} ghi nhận 21 vùng kẹt (15 \texttt{CRITICAL}), khớp với replay. Khi bật ES sink trong Spark Structured Streaming (\texttt{p04\_streaming\_\allowbreak cluster\_load\_with\_es.json}, 20 micro-batch, trigger 10\,s), cả 19/19 batch có dữ liệu đều bulk index \texttt{http\_200} và ghi Kafka \texttt{ok}; tốc độ vào trung vị 600,1 dòng/s (max 1.105,4), xử lý trung vị 1.543,2 dòng/s (max 4.268,1), trigger p50 3,08\,s, state max 2.634 dòng và lag p50 trung vị 5,3\,s.
-
-\noindent\textbf{Kết quả PostgreSQL Serving live (\statusCluster{}, 24/12/2026):} Container \texttt{postgres:15-alpine} tiêu thụ thực tế \textbf{42,62\,MiB / 512\,MiB} RAM; đã đồng bộ 5 bảng (\texttt{LIVE\_SYNC\_UPSERTED}): \texttt{p03\_congestion\_iqr\_matrix} (6.312), \texttt{p03\_hourly\_borough\_stats} (144), \texttt{p03\_od\_top\_corridors} (148, Top 50 toàn thành phố + Top 20 mỗi quận), \texttt{p03\_weather\_crash\_correlation} (35.741 sau khi khử 4 dòng trùng giờ quay lui DST 01:00 ngày 03/11/2024) và \texttt{p03\_daily\_timeseries} (366). Backend FastAPI đọc trực tiếp PostgreSQL cho Tab 3 và API O--D (kèm ngắt mạch 30\,s và tự fallback \texttt{reports/} khi container tắt).
-
-\noindent\textbf{Kết quả lô P02/P03 trên cụm HDFS + Spark 3.5 (\statusCluster{}, 24/12/2026, \texttt{reports/cluster\_run/}):} Với 1 worker (1 executor $\times$ 1 core / 1\,GB), P02 Taxi ETL xử lý 41.169.720 dòng trong 588,46\,s (69.962/s, ghi 48 tệp \texttt{zstd} 737,9\,MB), còn P02 NYPD (\texttt{shapely==2.1.2}, \texttt{@pandas\_udf}) xong trong \textbf{31,15\,s (69.373,6/s)}, khớp tuyệt đối 456.990 vụ khôi phục. Ba job P03 (\texttt{IQR}, \texttt{Multidim}, \texttt{Trend \& O--D}) chạy nối tiếp trong 9 phút 59\,s: 6.312 ô IQR (0 NULL) lệch trung bình 0,0558\,km/h (trung vị) và 0,1450\,km/h (ngưỡng) so với DuckDB (max 13,79\,km/h ở \texttt{EWR} giờ 2, $n=2$, do \texttt{quantile\_cont} vs \texttt{percentile\_approx}); Manhattan và Top 1 O--D khớp hệt. Phép đo \texttt{MEMORY\_AND\_DISK} trên heap 1\,GB cho không cache \textbf{11,56\,s} vs bật cache \textbf{87,04\,s} (\textbf{0,13$\times$}) do tràn đĩa/GC và restart executor, trong khi đọc Parquet cột với Catalyst pruning (4 cột) nhanh gấp 7,5$\times$ (\texttt{AdaptiveSparkPlan}, \texttt{PushedFilters}, \texttt{InMemoryFileIndex(48 paths)}).
-
-\noindent\textbf{Mở rộng Giai đoạn 3 (\statusCluster{}, 24/12/2026):} (1) Backend \texttt{crash\_grid()} đã nối ES 8.12 (\texttt{nypd\_crashes}, 200k vụ test, 1.282 ô, \texttt{took=240\,ms}, cache TTL 60\,s hit \textbf{0,0\,ms}, fallback \texttt{reports/}). (2) Đối chiếu \texttt{--trigger-once} trên mẫu 10k đồng bộ đồng hồ phủ kín \textbf{4.569/4.569 khóa} replay: khớp \textbf{99,30\%} \texttt{is\_evaluated}, \textbf{99,13\%} \texttt{is\_congested} và \textbf{98,23\%} \texttt{severity} (chênh +254 dòng ở Spark do 1 micro-batch \texttt{availableNow} chưa loại 163 gói quá hạn giữa chừng). (3) Burst 150.000 sự kiện vào Kafka (2,95\,s) với trần \texttt{maxOffsetsPerTrigger=60000/10\,s} trên 1 worker (tắt ES): batch ấm xử lý 60.000 dòng trong \textbf{3,635\,s} (\textbf{16.506 dòng/s}, vượt xa mức 2.000/s cũ; lưu ý burst pre-buffer, khác cấu hình 2 worker).
-
-\subsubsection{Hiệu năng API, Dashboard và kiểm thử tự động}
 \begin{table}[H]
   \centering
   \caption{Tổng hợp hiệu năng tầng phục vụ API, giao diện React và kết quả kiểm thử.}
@@ -757,50 +777,155 @@ Tại tầng Serving P04 (\texttt{p04\_lambda\_serving\_\allowbreak benchmark\_l
   \scriptsize
   \setlength{\tabcolsep}{3.5pt}
   \renewcommand{\arraystretch}{1.12}
-  \begin{tabularx}{\textwidth}{@{}L{4.0cm}R{2.3cm}R{2.4cm}Y@{}}
+  \begin{tabularx}{\textwidth}{@{}L{4.2cm}R{2.25cm}R{2.35cm}Y@{}}
     \toprule
     \textbf{Hạng mục đo} & \textbf{Trước / Gốc} & \textbf{Sau / Hiện tại} & \textbf{Nhãn bằng chứng \& ghi chú} \\
     \midrule
     \texttt{/api/map/geojson} (263 vùng) & 14,2\,MB / 122\,ms & \textbf{60\,KB / 3,7\,ms} & Giản lược + gzip sẵn + \texttt{ETag/304} \\
-    \texttt{/api/map/snapshot} \& \texttt{/overview} & --- & 4,3\,KB (23\,ms); 0,5\,KB (5,1\,ms) & Đọc cache theo \texttt{mtime} tệp \\
     Bundle JS chính (React + Vite) & 2,7\,MB & \textbf{714\,KB (207\,KB nén)} & Tách chunk \texttt{MapTab} lazy-load \\
-    Truy vấn Serving cache (ES live) & 160,62\,ms (raw) & \textbf{12,06\,ms (13,3$\times$)} & \statusCluster{} (\texttt{LIVE\_ELASTICSEARCH}, 1.420 ô) \\
-    Truy vấn Serving cache (cục bộ) & 79,73\,ms (raw) & \textbf{8,46\,ms (9,4$\times$)} & \statusOffline{} (\texttt{OFFLINE\_DUCKDB\_FALLBACK}, 974 ô) \\
-    Caching Spark HDFS (1\,GB heap) & 11,56\,s (no-cache) & 87,04\,s (0,13$\times$) & \statusCluster{} (tràn đĩa/GC; Catalyst thật) \\
-    Caching Batch (3 action liên tiếp) & 1,75\,s & 1,58\,s (1,11$\times$) & \statusLocal{} (\texttt{DUCKDB\_LOCAL\_CACHE\_SIMULATION}) \\
+    Serving cache (ES live, 1.420 ô) & 160,62\,ms (raw) & \textbf{12,06\,ms (13,3$\times$)} & \statusCluster{} (\texttt{LIVE\_ELASTICSEARCH}, đạt $<$100\,ms) \\
+    REST \texttt{crash\_grid()} (TTL 60\,s) & 240\,ms (ES) & \textbf{0,0\,ms (cache hit)} & \statusCluster{} (fallback \texttt{reports/} 974 ô, 8,46\,ms) \\
     Kiểm thử tự động 4 trụ cột & --- & \textbf{24/24 PASS} & Gồm kiểm tra \texttt{is\_evaluated} \& \texttt{LOW\_SAMPLE} \\
-    Kiểm thử backend FastAPI + SSE + PG + ES & --- & \textbf{19/19 PASS} & Gồm 6 SSE, 3 PG, 3 ES/TTL, nhảy $>$6\,h \& 263 ID duy nhất \\
+    Kiểm thử backend FastAPI + SSE + PG + ES & --- & \textbf{19/19 PASS} & 6 SSE, 3 PG, 3 ES/TTL, nhảy $>$6\,h, 263 ID duy nhất \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
 \begin{pendingbox}
-  \textbf{Ghi chú còn lại (cập nhật 24/12/2026):} Toàn bộ các phép đo GĐ 1--3 đã hoàn tất (gồm \texttt{--trigger-once}, NYPD Spark HDFS, API ES live và burst 6.000/s). Lưu ý duy nhất: client Python \texttt{elasticsearch 9.5.1} trên máy host lệch header tương thích với ES \texttt{8.12.0} (cần pin bản \texttt{8.x} hoặc dùng \texttt{requests} trực tiếp), và bài đo burst 6.000/s chạy dạng pre-buffer 1 worker khi tắt ES.
+  \textbf{Lưu ý phạm vi diễn giải:} Kết quả burst 16.506 dòng/s chạy dạng pre-buffer trên 1 worker khi tắt ES (không so trực tiếp với bảng 2 worker ở trên). Ngoài ra, client Python \texttt{elasticsearch 9.5.1} trên máy host lệch header tương thích với server \texttt{8.12.0}, nên REST API dùng \texttt{requests} trực tiếp thay cho SDK.
 \end{pendingbox}
 
-\subsection{Hạn chế tự nhận và hướng cải tiến ưu tiên}
-\label{subsec:limitations}
+\subsection{Câu hỏi của giảng viên và phần trả lời}
+\label{subsec:qa_instructor}
 
-\begin{table}[H]
-  \centering
-  \caption{Tổng hợp hạn chế hiện tại và đề xuất cải tiến theo thứ tự ưu tiên.}
-  \label{tab:roadmap}
-  \scriptsize
-  \setlength{\tabcolsep}{4pt}
-  \renewcommand{\arraystretch}{1.12}
-  \begin{tabularx}{\textwidth}{@{}C{0.8cm}L{4.8cm}Y@{}}
-    \toprule
-    \textbf{Mức} & \textbf{Hạn chế hiện tại} & \textbf{Hướng cải tiến cụ thể} \\
-    \midrule
-    B & REST API bản đồ vùng vẫn đọc \texttt{reports/} (Tab 3, O--D đã nối PG; lưới tai nạn đã nối ES live) & Chuyển thêm API tổng hợp vùng sang đọc ES/PG live (cache TTL ngắn, fallback offline) \\
-    B & Chưa nối luồng sự kiện Kafka ghi ngược về HDFS cho tầng lô & Ghi định kỳ vào \texttt{/traffic/stream/date=...} và compaction thành tệp vài trăm MB tránh small files \\
-    C & Kafka 1 broker chưa có nhân bản; phân bổ partition lệch (Manhattan 41,7\%) & Tăng từ 3 lên 6 partition, bật \texttt{enable.idempotence}, nén \texttt{lz4}/\texttt{zstd}, cân nhắc Avro + Schema Registry \\
-    C & Vận hành song song MongoDB và PostgreSQL cho dữ liệu địa lý & Nếu thiết kế lại, gộp MongoDB vào \textbf{PostGIS} để bớt một hệ quản trị cơ sở dữ liệu \\
-    C & \texttt{geohash\_grid} trực tiếp trên ES mất 445\,ms (P02) / 1.473\,ms (P04) ở 1,92M vụ & Lưu sẵn lưới đã tổng hợp (1.420 ô ES / 974 ô cục bộ) thay vì gom lại mỗi lần truy vấn \\
-    C & Tab Hệ thống kiểm tra 13 dịch vụ (bỏ \texttt{nodemanager}, \texttt{kafka-init}) & Bổ sung hiển thị rõ container init/node phụ để khớp con số 15 dịch vụ trong Compose \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+\begin{tcolorbox}[
+  colback=softbg,
+  colframe=secondary,
+  boxrule=0.5pt,
+  arc=2pt,
+  top=4pt, bottom=4pt,
+  fontupper=\footnotesize
+]
+  \textbf{Câu 1: Tại sao dự án dùng \texttt{replication factor = 2}?}
+  \par\vspace{2.5pt}
+  \begin{itemize}
+    \item \textbf{Mặc định của HDFS là 3 và ưu thế thật sự:} Trên cụm production nhiều rack, $R=3$ chịu được mất đồng thời 2 node (tránh \emph{single point of failure} khi 1 node bảo trì hoặc chờ sao chép bù) và tận dụng \textbf{Rack Awareness} (bản 1 cục bộ, bản 2 khác rack, bản 3 cùng rack 2 --- chỉ tốn 1 lần băng thông liên rack mà vẫn chịu sập cả 1 rack).
+    \item \textbf{Lý do cốt lõi vẫn chọn 2:} Toàn bộ cụm mô phỏng chạy trên \textbf{1 laptop duy nhất} (16\,GB RAM, WSL2 $\approx$7,6\,GB cho Docker), không có nhiều máy vật lý hay rack độc lập. Dựng thêm \texttt{datanode3} trên cùng ổ SSD/nguồn điện \textbf{không tạo ra miền lỗi vật lý độc lập}, nhưng tốn thêm 1\,GB RAM Docker và +50\% dung lượng/I/O ghi, làm chật chỗ cho Spark, Kafka, ES. Hơn nữa trên cụm 2 DataNode, đặt $R=3$ sẽ báo \texttt{under-replicated} vĩnh viễn; $R=2$ đủ để chứng minh cơ chế nhân bản, heartbeat, failover đọc và tự hồi phục của HDFS.
+    \item \textbf{Thực nghiệm đã làm và chưa làm:} Nhóm \textbf{chưa chạy đối sánh giữa $R=2$ và $R=3$} (do không dựng \texttt{datanode3}), nhưng đã kiểm thử chịu lỗi mức container ở $R=2$ (\Cref{tab:hdfs_fault}): dừng \texttt{datanode2} khiến 24/24 block thiếu bản sao nhưng đọc vẫn thành công 100\%, bật lại tự hồi phục về 0. Khi triển khai production trên cụm $\ge$3 máy vật lý / $\ge$2 rack, nhóm sẽ đặt $R=3$.
+  \end{itemize}
+\end{tcolorbox}
+
+\vspace{3pt}
+\begin{tcolorbox}[
+  colback=softbg,
+  colframe=secondary,
+  boxrule=0.5pt,
+  arc=2pt,
+  top=4pt, bottom=4pt,
+  fontupper=\footnotesize
+]
+  \textbf{Câu 2: 263 vùng đa giác GeoJSON được dự án lưu trữ ở đâu?}
+  \par\vspace{2.5pt}
+  \begin{itemize}
+    \item \textbf{Tệp gốc \& HDFS Data Lake:} \texttt{data/01\_raw/taxi\_zones.geojson} (3,71\,MB, chuẩn WGS84) và nạp lên HDFS tại \texttt{/bigdata/traffic/raw/geojson/\allowbreak taxi\_zones.geojson} (1 block logic / 2 block vật lý).
+    \item \textbf{MongoDB (\texttt{traffic\_db.taxi\_zones}):} Lưu nguyên tài liệu GeoJSON ghép cùng \texttt{taxi\_zone\_lookup.csv} theo khóa duy nhất \texttt{objectid} 1..263, đánh chỉ mục không gian \textbf{\texttt{2dsphere}} (\texttt{mongodb\_ingestor.py}). \emph{(Chỉ nạp khi bật container MongoDB; ở cấu hình tiết kiệm RAM thì dùng bản tệp gốc.)}
+    \item \textbf{Elasticsearch (\texttt{traffic\_zone\_views}):} Lưu 263 tài liệu tổng hợp vùng gồm đa giác \texttt{boundary} (\textbf{\texttt{geo\_shape}}) và tâm \texttt{centroid} (\textbf{\texttt{geo\_point}}), đã đồng bộ đủ 263 vùng trên ES live (\texttt{sync\_to\_elasticsearch.py}).
+    \item \textbf{Trong xử lý \& giao diện:} Khi chạy Spark Spatial Join, đa giác được chuyển sang \texttt{WKB} rồi \textbf{broadcast} dựng \texttt{Shapely STRtree}; tâm hình học Shoelace lưu ở \texttt{reports/p02\_taxi\_zone\_centroids.json} (và PostgreSQL). Backend FastAPI (\texttt{backend/app/data.py}) đọc tệp gốc, giản lược Douglas--Peucker ($\approx$20\,m) và nén \texttt{gzip} sẵn (60\,KB, ETag/304) để trả cho bản đồ \texttt{deck.gl}.
+  \end{itemize}
+\end{tcolorbox}
+
+\vspace{3pt}
+\begin{tcolorbox}[
+  colback=softbg,
+  colframe=secondary,
+  boxrule=0.5pt,
+  arc=2pt,
+  top=4pt, bottom=4pt,
+  fontupper=\footnotesize
+]
+  \textbf{Câu 3: \texttt{STRtree} dùng để làm gì? Nó được lưu trữ và tính toán thế nào?}
+  \par\vspace{2.5pt}
+  \begin{itemize}
+    \item \textbf{Mục đích:} Thực hiện \emph{Point-in-Polygon Spatial Join} gán mã vùng TLC và khôi phục \texttt{BOROUGH} bị khuyết cho \textbf{1.915.979 tọa độ GPS} tai nạn NYPD (263 đa giác). Thay vì duyệt vét cạn $O(N \times M) \approx 504\text{ triệu}$ phép kiểm tra, \texttt{STRtree} giảm chi phí tra cứu trung bình về \textbf{$O(N \log M)$}.
+    \item \textbf{Lưu trữ (không ghi xuống đĩa/CSDL):} Vì chỉ có 263 đa giác nên cây được \textbf{dựng động hoàn toàn trong RAM} (tốn vài chục ms). Trong chế độ Spark cụm (\texttt{spark\_nypd\_spatial\_etl.py}), driver tuần tự hóa 263 đa giác sang nhị phân \texttt{WKB} rồi \textbf{broadcast} ($\approx$1,4\,MB) tới executor; mỗi lô \texttt{@pandas\_udf} (Arrow) tự dựng \texttt{STRtree} cục bộ trong RAM (tránh lỗi không pickle được đối tượng C của GEOS qua mạng).
+    \item \textbf{Cơ chế tính toán (2 pha trên \texttt{Shapely 2.0} / GEOS):} \emph{Sort-Tile-Recursive R-tree} gom hộp bao chữ nhật (MBR) của 263 đa giác thành cây tĩnh cân bằng. Khi tra cứu vector hóa \texttt{tree.query(pts, predicate="intersects")}: (1) \textbf{lọc thô} nhanh theo giao hộp bao MBR để loại hầu hết vùng không liên quan; (2) \textbf{kiểm tra tinh} phép giao đa giác chính xác chỉ trên vài ứng viên còn lại. Kết quả đạt \textbf{32.025 vụ/s} (host, 67,48\,s) và \textbf{69.373,6 vụ/s} (Spark cụm, 31,15\,s), khôi phục 456.990 / 668.540 vụ (68,36\%).
+  \end{itemize}
+\end{tcolorbox}
+
+\vspace{3pt}
+\begin{tcolorbox}[
+  colback=softbg,
+  colframe=secondary,
+  boxrule=0.5pt,
+  arc=2pt,
+  top=4pt, bottom=4pt,
+  fontupper=\footnotesize
+]
+  \textbf{Câu 4: ``Delta trượt'' (bước trượt $\delta$) là gì trong dự án? Dùng để làm gì?}
+  \par\vspace{2.5pt}
+  \begin{itemize}
+    \item \textbf{Định nghĩa trong mã nguồn (\texttt{spark\_streaming\_pipeline.py}):} Trong cấu hình cửa sổ trượt $W_k = [t_k, t_k + 5\text{ phút})$, \textbf{bước trượt $\delta = 1\text{ phút}$} (\texttt{slide\_minutes = 1}, gọi qua \texttt{F.window("event\_time\_ts", "5 minutes", "1 minute")}) là khoảng thời gian dịch chuyển giữa hai cửa sổ liên tiếp. \emph{(Cần phân biệt với $\Delta_{\text{watermark}} = 10\text{ phút}$ --- ngưỡng trễ tối đa cho phép sự kiện đến muộn, và $\Delta t$ --- thời lượng chuyến đi.)}
+    \item \textbf{Dùng để làm gì (so với cửa sổ không chồng lấp \emph{tumbling} 5 phút):} (1) \textbf{Cập nhật cảnh báo mỗi 1 phút} thay vì chờ trọn 5 phút mới biết kẹt xe; (2) \textbf{Chống nhiễu mẫu nhỏ và nhấp nháy cảnh báo} nhờ chồng lấp 4 phút dữ liệu với cửa sổ trước, đảm bảo đủ chuyến ($\ge$3) để tính trung vị ổn định.
+    \item \textbf{Đánh đổi tài nguyên:} Mỗi sự kiện rơi vào đúng $5 / 1 = 5$ cửa sổ; với quy mô 263 vùng, State Store vẫn giữ gọn ở \textbf{2.077--3.150 dòng} (\Cref{tab:cluster_load}). Nếu hạ $\delta$ xuống 10\,s thì số cửa sổ hoạt động tăng gấp 6 lần (30 cửa sổ/sự kiện), tốn thêm RAM/CPU không cần thiết.
+  \end{itemize}
+\end{tcolorbox}
+
+\vspace{3pt}
+\begin{tcolorbox}[
+  colback=softbg,
+  colframe=secondary,
+  boxrule=0.5pt,
+  arc=2pt,
+  top=4pt, bottom=4pt,
+  fontupper=\footnotesize
+]
+  \textbf{Câu 5: Vận tốc trung bình được tính theo vùng đa giác hay theo tọa độ hành chính trên bản đồ?}
+  \par\vspace{2.5pt}
+  \begin{itemize}
+    \item \textbf{Tính theo mã vùng đa giác TLC (\texttt{PULocationID}):} Bộ dữ liệu Yellow Taxi 2024 \textbf{không có cột GPS} (\texttt{lat}/\texttt{lon}) vì NYC TLC đã ẩn tọa độ từ năm 2016 để bảo vệ quyền riêng tư; 19 cột gốc chỉ có mã vùng đón/trả \texttt{PULocationID} và \texttt{DOLocationID} (1..263), ánh xạ 1--1 với 263 đa giác \texttt{taxi\_zones.geojson}.
+    \item \textbf{Cách gán và hiển thị:} Vận tốc mỗi chuyến tính từ $v = (\text{trip\_distance} \times 1{,}60934) / (\Delta t / 3600)$ (km/h), sau đó gom theo \textbf{vùng đón \texttt{PULocationID}} (cả Batch IQR lẫn Streaming) rồi tô màu lên đúng đa giác ranh giới trên \texttt{deck.gl}. Tâm hình học Shoelace chỉ dùng đặt điểm \texttt{geo\_point}, không dùng để tính vận tốc.
+    \item \textbf{Phân biệt với dữ liệu tai nạn \& hạn chế:} Chỉ bộ \texttt{NYPD\_Crash\_Data.parquet} có tọa độ GPS nên mới cần \texttt{STRtree} ánh xạ vào 263 đa giác (và gom lưới Geohash cấp 6 trên ES). Hạn chế cố hữu của dữ liệu TLC là vận tốc gán cho vùng \texttt{PULocationID} phản ánh trung bình \emph{cả hành trình} của chuyến đi xuất phát từ vùng đó, không phải tốc độ tức thời trên riêng từng đoạn đường bên trong đa giác.
+  \end{itemize}
+\end{tcolorbox}
+
+\vspace{3pt}
+\begin{tcolorbox}[
+  colback=softbg,
+  colframe=secondary,
+  boxrule=0.5pt,
+  arc=2pt,
+  top=4pt, bottom=4pt,
+  fontupper=\footnotesize
+]
+  \textbf{Câu 6: Nguồn dữ liệu thời tiết của nhóm em là thế nào?}
+  \par\vspace{2.5pt}
+  \begin{itemize}
+    \item \textbf{Nguồn \& quy mô:} Lấy từ cổng mở \textbf{Open-Meteo Historical Weather API} (miễn phí, không cần API key), lưu tại \texttt{data/01\_raw/nyc\_weather\_2024\_full.json} (\textbf{0,73\,MB}) gồm trọn \textbf{năm nhuận 2024}: $366 \times 24 = \mathbf{8.784}$ mốc giờ từ \texttt{2024-01-01T00:00} đến \texttt{2024-12-31T23:00}.
+    \item \textbf{Vị trí \& các biến đo:} Dữ liệu ở 1 điểm lưới đại diện khu vực NYC (\texttt{40,738136$^\circ$N, -74,04254$^\circ$W}, độ cao 32\,m), gồm \texttt{time} (\texttt{iso8601}, gốc \textbf{GMT}) và 5 biến khí tượng: nhiệt độ 2\,m ($^\circ$C), độ ẩm tương đối (\%), tổng lượng giáng thủy \texttt{precipitation} (mm), lượng mưa \texttt{rain} (mm) và tốc độ gió 10\,m (km/h).
+    \item \textbf{Xử lý \& lưu ý hạn chế:} Tệp gốc ở \texttt{GMT} (\texttt{utc\_offset\_seconds = 0}) nên nhóm quy đổi sang \texttt{America/New\_York} trước khi join theo \texttt{(ngày, giờ)} với Taxi và NYPD (giờ quay lui DST \texttt{2024-11-03 01:00} sinh 2 bản ghi EDT/EST, đã khử 4 dòng trùng khi nạp PostgreSQL). Vì dùng chung 1 chuỗi cho cả thành phố và số giờ mưa to ít (175 ô giờ), kết luận ảnh hưởng mưa cần diễn giải thận trọng.
+  \end{itemize}
+\end{tcolorbox}
+
+\vspace{3pt}
+\begin{tcolorbox}[
+  breakable=false,
+  colback=softbg,
+  colframe=secondary,
+  boxrule=0.5pt,
+  arc=2pt,
+  top=4pt, bottom=4pt,
+  fontupper=\footnotesize
+]
+  \textbf{Câu 7: Taxi dùng 263 đa giác, còn thời tiết dùng tọa độ điểm --- hai nguồn có cùng hệ quy chiếu không? Khớp nhau thế nào? Lấy ví dụ cụ thể.}
+  \par\vspace{2.5pt}
+  \begin{itemize}
+    \item \textbf{Về hệ quy chiếu không gian (cùng WGS84 / EPSG:4326, nhưng khác thứ tự trục và KHÔNG chồng khít):} Cả \texttt{taxi\_zones.geojson} (RFC 7946, \texttt{lon=[-74,25559; -73,70001]}, \texttt{lat=[40,49612; 40,91553]}, thứ tự \texttt{[lon, lat]}) lẫn Open-Meteo (\texttt{latitude=40,738136}, \texttt{longitude=-74,04254}) đều dùng kinh--vĩ độ \textbf{WGS84}. Tuy nhiên, điểm lưới thời tiết thực chất nằm \textbf{bên ngoài cả 263 đa giác NYC} (cách vùng gần nhất là \emph{Meatpacking/West Village West}, \texttt{objectid=158}, khoảng \textbf{3,21\,km} về phía tây qua sông Hudson). Vì vậy, nếu làm \emph{spatial join} điểm--đa giác giữa thời tiết và vùng taxi sẽ trả về \textbf{0 dòng khớp}.
+    \item \textbf{Về hệ quy chiếu thời gian (ban đầu LỆCH):} Dữ liệu Taxi dùng giờ địa phương \texttt{America/New\_York} (EST \texttt{UTC-5} / EDT \texttt{UTC-4} theo DST), còn Open-Meteo gốc dùng \textbf{\texttt{GMT} (\texttt{UTC+0})}. Nếu không quy đổi trước khi ghép, thời tiết sẽ bị lệch \textbf{4--5 giờ} so với dòng xe thực tế.
+    \item \textbf{Cách dự án thực sự khớp hai nguồn (ghép theo THỜI GIAN, không ghép theo không gian):} Ở \texttt{spark\_variety\_correlation.py}, sau khi đổi thời tiết \texttt{GMT} $\to$ \texttt{America/New\_York} và gom Taxi theo \texttt{(date\_str, hour\_of\_day, borough)} (từ \texttt{PULocationID}), hai bảng được ghép bằng khóa thời gian \textbf{1--nhiều}: \texttt{t.date\_str = w.date\_str AND t.hour\_of\_day = w.hour\_of\_day} (rồi \texttt{LEFT JOIN} thêm NYPD theo \texttt{ngày, giờ, UPPER(borough)}). Tức là 1 giá trị thời tiết cấp thành phố mỗi giờ được áp chung cho mọi quận trong cùng giờ địa phương đó.
+    \item \textbf{Ví dụ thật từ dữ liệu (\texttt{p03\_variety\_hourly\_joined.parquet}):} Trận mưa lớn nhất mùa hè năm 2024 tại Manhattan xảy ra lúc \textbf{15:00 ngày 06/08/2024} (giờ New York, \texttt{EDT = UTC-4}). Trên tệp Open-Meteo gốc (\texttt{GMT}), bản ghi này nằm ở mốc \textbf{\texttt{2024-08-06T19:00}} (\texttt{26,2$^\circ$C}, lượng mưa \textbf{17,3\,mm/h}). Sau khi lùi 4 giờ từ \texttt{19:00 GMT} về \texttt{15:00 EDT}, giá trị \texttt{17,3\,mm} được gắn đồng loạt cho cả 5 quận trong giờ 15:00: \emph{Manhattan} (5.618 chuyến, 12,65\,km/h, 2 tai nạn), \emph{Brooklyn} (44 chuyến, 13,67\,km/h, 6 tai nạn), \emph{Queens} (459 chuyến, 27,91\,km/h, 5 tai nạn), \emph{Bronx} (7 chuyến, 22,66\,km/h, 3 tai nạn) và \emph{Staten Island} (1 chuyến, 34,08\,km/h, 0 tai nạn). Nếu quên đổi múi giờ, cơn mưa này sẽ bị ghép sai sang tận 19:00 tối.
+    \item \textbf{Đánh giá trung thực:} Cách ghép thời gian đơn giản và hợp lý cho phân tích cấp thành phố, nhưng có hạn chế là \textbf{bỏ qua khác biệt vi khí hậu giữa các quận} (cơn dông có thể chỉ trút xuống Manhattan mà Queens khô ráo). Hướng cải tiến nếu cần độ chính xác không gian cao hơn là lấy thời tiết tại \textbf{nhiều trạm/điểm đại diện} (tối thiểu 5 điểm tâm quận + JFK/LGA/EWR) rồi gán mỗi vùng taxi theo trạm gần nhất (\emph{nearest-neighbor}).
+  \end{itemize}
+\end{tcolorbox}
 
 \vspace{4pt}
 \begin{tcolorbox}[

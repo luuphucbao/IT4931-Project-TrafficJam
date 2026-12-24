@@ -1,24 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Automated Verification & Handoff Acceptance Test Suite for Pillar 3.
-
-Author: Nguyễn Hùng Anh (MSSV: 202416113 - Trụ cột 3: IT4931)
-References: KeHoach_BTL_IT4931_Nhom (1).tex (Mục 3.1.3 - Trụ cột 3, dòng 460-508)
-
-Tests:
-  1. test_01_multidim_spatiotemporal_and_peak_hours:
-       Verifies 144 hourly borough rows, diurnal profiles, and Manhattan SRI > 45%.
-  2. test_02_timeseries_moving_average_and_od_matrix:
-       Verifies 366 days in leap year 2024 (MA_7, MA_28) and >40k O-D corridor pairs.
-  3. test_03_iqr_congestion_matrix_completeness_6312:
-       Verifies exactly 6,312 cells, 0 NULLs, 100% coverage, and quantile inequalities.
-  4. test_04_multi_source_variety_join_correlations:
-       Verifies 3-way Variety Join (>30k records) and negative precipitation-speed correlation.
-  5. test_05_spark_caching_benchmark_and_charts_artifacts:
-       Verifies In-Memory Caching Speedup >= 1.5x and all 8 publication charts (4 PDF + 4 PNG).
-  6. test_06_handoff_contract_and_latex_chapter4:
-       Verifies HANDOFF_CONTRACT_P03.md and Chapter 4 LaTeX report completeness.
+Bộ 6 kiểm thử nghiệm thu bàn giao Trụ cột 3 — Nguyễn Hùng Anh (202416113).
+Kiểm tra: hồ sơ 144 ô quận/giờ, xu hướng 366 ngày + O-D, 6.312 ô IQR (0 NULL), Variety Join, cache benchmark và tài liệu.
 """
 
 import os
@@ -38,7 +22,7 @@ class TestPillar3Handoff(unittest.TestCase):
         cls.p03_src_dir = cls.project_root / "src" / "03_spark_batch_analytics"
 
     def test_01_multidim_spatiotemporal_and_peak_hours(self):
-        """Test 1: Verifies multi-dimensional spatiotemporal aggregation and peak hour SRI."""
+        """Test 1: Đủ 144 ô (6 quận × 24 giờ), tổng 39.038.857 chuyến và SRI giờ cao điểm Manhattan > 45%."""
         hourly_file = self.reports_dir / "p03_hourly_borough_profile.parquet"
         self.assertTrue(hourly_file.exists(), f"Hourly borough profile missing: {hourly_file}")
 
@@ -62,7 +46,7 @@ class TestPillar3Handoff(unittest.TestCase):
         self.assertGreater(m_high["peak_evening_sri_pct"], 45.0)
 
     def test_02_timeseries_moving_average_and_od_matrix(self):
-        """Test 2: Verifies 366-day moving averages (MA_7, MA_28) and Origin-Destination (O-D) matrix."""
+        """Test 2: Chuỗi đủ 366 ngày năm nhuận 2024 (MA_7, MA_28) và hơn 40.000 cặp O–D."""
         ma_file = self.reports_dir / "p03_timeseries_moving_average.parquet"
         self.assertTrue(ma_file.exists(), f"Moving average parquet missing: {ma_file}")
 
@@ -83,7 +67,7 @@ class TestPillar3Handoff(unittest.TestCase):
         self.assertTrue(od_json.exists(), f"O-D summary JSON missing: {od_json}")
 
     def test_03_iqr_congestion_matrix_completeness_6312(self):
-        """Test 3: Verifies 6,312-cell IQR matrix with 100% coverage, 0 NULLs, and valid inequalities."""
+        """Test 3: Ma trận IQR đủ 6.312 ô, 0 NULL và đảm bảo thứ tự Tukey <= Q1 <= Median <= Q3."""
         matrix_file = self.reports_dir / "p03_congestion_iqr_matrix.parquet"
         self.assertTrue(matrix_file.exists(), f"IQR matrix parquet missing: {matrix_file}")
 
@@ -112,7 +96,7 @@ class TestPillar3Handoff(unittest.TestCase):
         self.assertEqual(summ["matrix_specifications"]["coverage_pct"], 100.0)
 
     def test_04_multi_source_variety_join_correlations(self):
-        """Test 4: Verifies multi-source Variety Join and weather-traffic correlation hypotheses."""
+        """Test 4: Variety Join 3 nguồn >30k ô và kiểm chứng giả thuyết H1/H2/H3."""
         variety_file = self.reports_dir / "p03_variety_hourly_joined.parquet"
         self.assertTrue(variety_file.exists(), f"Variety joined parquet missing: {variety_file}")
 
@@ -139,7 +123,7 @@ class TestPillar3Handoff(unittest.TestCase):
         self.assertLess(h3["precipitation_vs_speed"]["spearman_rho"], 0.0)
 
     def test_05_spark_caching_benchmark_and_charts_artifacts(self):
-        """Test 5: Verifies Spark in-memory caching speedup (>=1.5x) and all 8 publication charts (4 PDF + 4 PNG)."""
+        """Test 5: Benchmark cache (>1,0× DuckDB hoặc >=1,5× Spark), DDL PG và đủ 8 biểu đồ (4 PDF + 4 PNG)."""
         bench_file = self.reports_dir / "p03_spark_caching_benchmark.json"
         self.assertTrue(bench_file.exists(), f"Caching benchmark missing: {bench_file}")
 
@@ -174,7 +158,7 @@ class TestPillar3Handoff(unittest.TestCase):
             self.assertGreater(png_path.stat().st_size, 50000, f"Chart PNG too small: {png_path}")
 
     def test_06_handoff_contract_and_latex_chapter4(self):
-        """Test 6: Verifies technical handoff contract and Chapter 4 LaTeX report completeness."""
+        """Test 6: Kiểm tra hợp đồng bàn giao và chương LaTeX Trụ cột 3."""
         contract_file = self.p03_src_dir / "HANDOFF_CONTRACT_P03.md"
         self.assertTrue(contract_file.exists(), f"Handoff contract missing: {contract_file}")
         self.assertGreater(contract_file.stat().st_size, 1000)

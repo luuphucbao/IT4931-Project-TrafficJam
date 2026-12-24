@@ -20,6 +20,7 @@ type Od = { pu_zone: string; do_zone: string; trip_count: number; avg_speed_kmh:
 
 const ALL = 'Toàn thành phố'
 
+// Tab 1: Bản đồ deck.gl 263 vùng Taxi, phủ lưới tai nạn NYPD (ES live/fallback) và Top 10 hành lang O-D (PG/file)
 export default function MapTab({ meta, stream }: { meta: Meta; stream: ReturnType<typeof useAlertStream> }) {
   const geo = useApi<GeoJSON.FeatureCollection>('/map/geojson')
   const zones = useApi<Zone[]>('/map/zones')
@@ -61,6 +62,7 @@ export default function MapTab({ meta, stream }: { meta: Meta; stream: ReturnTyp
     return () => { alive = false }
   }, [useLive, savedWindow])
 
+  // Chỉ gọi API lưới tai nạn khi người dùng bật lớp phủ để không làm chậm lần mở bản đồ đầu tiên
   useEffect(() => {
     if (showCrash && !crashes) api<CrashCell[]>('/map/crashes').then(setCrashes)
   }, [showCrash, crashes])
@@ -117,6 +119,7 @@ export default function MapTab({ meta, stream }: { meta: Meta; stream: ReturnTyp
   const slower = withData.filter((r) => (r.dev ?? 0) >= 25).length
   const maxN = Math.max(1, ...dist.map((d) => d.n))
 
+  // Chọn tâm bản đồ và độ phóng đại khi lọc riêng 1 quận
   const view = useMemo(() => {
     if (borough === ALL || !zones.data) return undefined
     const zs = zones.data.filter((z) => z.borough === borough)

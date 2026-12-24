@@ -1,20 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Elasticsearch Serving Layer Synchronization & Geospatial Benchmark.
-
-Author: Bùi Anh Minh (MSSV: 202400059 - Trụ cột 2: IT4931)
-References: KeHoach_BTL_IT4931_Nhom (1).tex (Mục 3.1.2 - Trụ cột 2)
-
-Key Features:
-  1. Synchronizes 263 aggregated zone documents to `traffic_zone_views` (centroid geo_point, boundary geo_shape).
-  2. Synchronizes NYPD crash records to `nypd_crashes` (location geo_point).
-  3. Executes and benchmarks geospatial queries:
-       - geohash_grid aggregation (precision 6 & 7) for density heatmap.
-       - geo_distance query (2 km radius around Times Square).
-       - Top 10 high-risk / severe congestion zones ranking.
-  4. Supports live Elasticsearch 8.12 or offline dry-run benchmark simulation.
-  5. Exports reports/p02_es_serving_benchmark.json.
+Đồng bộ 263 vùng + tai nạn NYPD sang Elasticsearch và đo truy vấn geohash_grid / geo_distance.
+Trụ cột 2 — Bùi Anh Minh (202400059). Liên hệ báo cáo: Mục 3.2, 4.2.3, 4.3 (Câu 2).
+Khi ES tắt, script tự chuyển sang mô phỏng CPU (NumPy Haversine) và ghi rõ nhãn chế độ.
 """
 
 import os
@@ -42,7 +31,7 @@ BASE32 = "0123456789bcdefghjkmnpqrstuvwxyz"
 
 
 def encode_geohash(lat: float, lon: float, precision: int = 6) -> str:
-    """Encodes (lat, lon) into a Geohash string of given precision."""
+    """Mã hóa (lat, lon) thành chuỗi Geohash base32 (cấp 6 ≈ 1,2 × 0,6 km)."""
     lat_range = [-90.0, 90.0]
     lon_range = [-180.0, 180.0]
     geohash = []
@@ -76,7 +65,7 @@ def encode_geohash(lat: float, lon: float, precision: int = 6) -> str:
 
 
 def vectorized_haversine_km(lat1: float, lon1: float, lats: np.ndarray, lons: np.ndarray) -> np.ndarray:
-    """Vectorized great-circle distance between point (lat1, lon1) and arrays of coordinates in km."""
+    """Khoảng cách đường tròn lớn (Haversine, km) vector hóa bằng NumPy cho nhanh."""
     r = 6371.0
     dlat = np.radians(lats - lat1)
     dlon = np.radians(lons - lon1)
@@ -88,7 +77,7 @@ def vectorized_haversine_km(lat1: float, lon1: float, lats: np.ndarray, lons: np
 
 
 def load_geojson_geometries(geojson_path: Path) -> Dict[int, Dict[str, Any]]:
-    """Loads all 263 polygon geometries keyed by unique polygon_id (objectid 1..263)."""
+    """Đọc 263 đa giác GeoJSON theo khóa duy nhất objectid (1..263)."""
     if not geojson_path.exists():
         return {}
     with open(geojson_path, "r", encoding="utf-8") as f:
@@ -102,7 +91,7 @@ def load_geojson_geometries(geojson_path: Path) -> Dict[int, Dict[str, Any]]:
 
 
 def prepare_zone_documents(zone_views_path: Path, geojson_path: Path, crash_parquet_path: Path) -> List[Dict[str, Any]]:
-    """Merges zone summary metrics, boundary geo_shape, and crash counts."""
+    """Gộp chỉ số vận tốc/chuyến Taxi, đa giác ranh giới và tổng tai nạn cho 263 vùng."""
     if not zone_views_path.exists():
         raise FileNotFoundError(f"Zone views file missing: {zone_views_path}")
 
@@ -162,7 +151,7 @@ def run_elasticsearch_sync_and_benchmark(
     cleaned_dir: Path,
     crash_limit: int = 0
 ) -> Dict[str, Any]:
-    """Runs live bulk sync (zone views + NYPD crashes) & ES DSL benchmarks, with offline fallback."""
+    """Đồng bộ bulk lên ES (hoặc mô phỏng offline) và đo truy vấn geohash_grid / geo_distance 2 km."""
     print("=" * 70)
     print("ELASTICSEARCH SERVING LAYER SYNC & SPATIAL BENCHMARK")
     print("=" * 70)
@@ -256,7 +245,7 @@ def run_elasticsearch_sync_and_benchmark(
                     src["vehicle_type"] = str(rec.vehicle_type_1)
                 yield {"_index": "nypd_crashes", "_id": rec.collision_id, "_source": src}
 
-        # Disable refresh temporarily if recreating or bulk in 10k chunks, then refresh at end
+        # Gửi bulk theo lô 10.000 dòng, dùng collision_id làm _id để chạy lại không nhân đôi bản ghi
         success_cnt, _ = helpers.bulk(
             es_client,
             crash_action_gen(df_sync),
@@ -295,7 +284,7 @@ def run_elasticsearch_sync_and_benchmark(
         times_square_crashes = int(res_dist["hits"]["total"]["value"])
         print(f"[+] Live ES geohash_grid took={geohash_time_ms} ms | geo_distance took={geo_distance_time_ms} ms ({times_square_crashes:,} hits)")
     else:
-        # Offline simulation using vectorized DuckDB / NumPy evaluation
+        # Chế độ offline: lấy mẫu tối đa 100k điểm để mô phỏng geohash trên CPU cho nhanh
         print("[*] Benchmarking Geohash Grid spatial clustering on NYPD Crashes (Offline simulation)...")
         t_geo_start = time.time()
         lats = df_crashes_gps["latitude"].to_numpy()

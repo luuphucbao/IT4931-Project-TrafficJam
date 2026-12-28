@@ -560,6 +560,25 @@ Trên Spark, phân vị được tính bằng \texttt{percentile\_approx(v, [0.1
   \end{tabularx}
 \end{table}
 
+\begin{tcolorbox}[
+  breakable=false,
+  colback=softbg,
+  colframe=secondary,
+  boxrule=0.5pt,
+  arc=2pt,
+  top=4pt, bottom=4pt,
+  fontupper=\footnotesize
+]
+  \textbf{Kiểm chứng độ nhạy (\emph{Sensitivity Check}) với dữ liệu thời tiết 8 điểm:}
+  Để kiểm tra xem kết quả trên có phụ thuộc vào việc chỉ lấy 1 điểm lưới ngoài biên hay không, nhóm thu thập thử nghiệm bộ Open-Meteo đa trạm \texttt{nyc\_weather\_2024\_8pts.json} (5 tâm quận --- riêng Manhattan đặt tại \emph{Midtown East} --- và 3 sân bay JFK/LGA/EWR; 8/8 ô lưới ERA5 riêng biệt) rồi ánh xạ 263 vùng Taxi về ô lưới gần nhất bằng khoảng cách Haversine (TB 4,88\,km, lớn nhất 14,69\,km). Đối chiếu nhanh A/B trên cùng 39 triệu chuyến sạch cho thấy:
+  \begin{itemize}
+    \item \textbf{Manhattan:} khi mưa to ($>$5\,mm/h), vận tốc chỉ còn giảm từ 18,59 xuống 18,39\,km/h (\textbf{$-$1,08\%}, thay vì $-$5,92\% ở bản 1 điểm); tai nạn vẫn tăng nhẹ từ 1,65 lên 1,93\,vụ/giờ.
+    \item \textbf{Toàn thành phố \& H2:} tương quan Spearman mưa--vận tốc đổi từ $-0{,}0272$ lên $\mathbf{-0{,}0370}$ (vẫn rất yếu); giả thuyết H2 vẫn không được ủng hộ (tỷ lệ ô dưới ngưỡng IQR giảm từ 1,86\% xuống 1,23\%).
+    \item \textbf{Các khu vực khác:} do Manhattan chiếm \textbf{89,40\%} tổng chuyến Taxi, còn các quận/sân bay khác ít chuyến và số giờ mưa to ít (~34--39 giờ/năm, nhiều giờ rơi ngoài cao điểm), tốc độ trung bình lúc mưa to thậm chí tăng nhẹ (Queens $+7{,}26\%$, LGA $+10{,}87\%$, JFK $+3{,}22\%$, Brooklyn $+1{,}53\%$).
+  \end{itemize}
+  \textbf{Kết luận trung thực:} Phép kiểm chứng xác nhận mật độ xe và khung giờ mới là yếu tố chi phối chính; dữ liệu mưa ở mức gộp trung bình cả ngày khá nhạy do mẫu mưa to ít. Vì vậy nhóm giữ nguyên pipeline 1 điểm ổn định và dùng đối chứng 8 điểm này làm kiểm chứng độ nhạy.
+\end{tcolorbox}
+
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.84\textwidth]{p03_iqr_speed_boxplot_24h.pdf}
@@ -923,7 +942,7 @@ Ba kiểm chứng bổ sung xác nhận tính sẵn sàng khi vận hành:
     \item \textbf{Về hệ quy chiếu thời gian (ban đầu LỆCH):} Dữ liệu Taxi dùng giờ địa phương \texttt{America/New\_York} (EST \texttt{UTC-5} / EDT \texttt{UTC-4} theo DST), còn Open-Meteo gốc dùng \textbf{\texttt{GMT} (\texttt{UTC+0})}. Nếu không quy đổi trước khi ghép, thời tiết sẽ bị lệch \textbf{4--5 giờ} so với dòng xe thực tế.
     \item \textbf{Cách dự án thực sự khớp hai nguồn (ghép theo THỜI GIAN, không ghép theo không gian):} Ở \texttt{spark\_variety\_correlation.py}, sau khi đổi thời tiết \texttt{GMT} $\to$ \texttt{America/New\_York} và gom Taxi theo \texttt{(date\_str, hour\_of\_day, borough)} (từ \texttt{PULocationID}), hai bảng được ghép bằng khóa thời gian \textbf{1--nhiều}: \texttt{t.date\_str = w.date\_str AND t.hour\_of\_day = w.hour\_of\_day} (rồi \texttt{LEFT JOIN} thêm NYPD theo \texttt{ngày, giờ, UPPER(borough)}). Tức là 1 giá trị thời tiết cấp thành phố mỗi giờ được áp chung cho mọi quận trong cùng giờ địa phương đó.
     \item \textbf{Ví dụ thật từ dữ liệu (\texttt{p03\_variety\_hourly\_joined.parquet}):} Trận mưa lớn nhất mùa hè năm 2024 tại Manhattan xảy ra lúc \textbf{15:00 ngày 06/08/2024} (giờ New York, \texttt{EDT = UTC-4}). Trên tệp Open-Meteo gốc (\texttt{GMT}), bản ghi này nằm ở mốc \textbf{\texttt{2024-08-06T19:00}} (\texttt{26,2$^\circ$C}, lượng mưa \textbf{17,3\,mm/h}). Sau khi lùi 4 giờ từ \texttt{19:00 GMT} về \texttt{15:00 EDT}, giá trị \texttt{17,3\,mm} được gắn đồng loạt cho cả 5 quận trong giờ 15:00: \emph{Manhattan} (5.618 chuyến, 12,65\,km/h, 2 tai nạn), \emph{Brooklyn} (44 chuyến, 13,67\,km/h, 6 tai nạn), \emph{Queens} (459 chuyến, 27,91\,km/h, 5 tai nạn), \emph{Bronx} (7 chuyến, 22,66\,km/h, 3 tai nạn) và \emph{Staten Island} (1 chuyến, 34,08\,km/h, 0 tai nạn). Nếu quên đổi múi giờ, cơn mưa này sẽ bị ghép sai sang tận 19:00 tối.
-    \item \textbf{Đánh giá trung thực:} Cách ghép thời gian đơn giản và hợp lý cho phân tích cấp thành phố, nhưng có hạn chế là \textbf{bỏ qua khác biệt vi khí hậu giữa các quận} (cơn dông có thể chỉ trút xuống Manhattan mà Queens khô ráo). Hướng cải tiến nếu cần độ chính xác không gian cao hơn là lấy thời tiết tại \textbf{nhiều trạm/điểm đại diện} (tối thiểu 5 điểm tâm quận + JFK/LGA/EWR) rồi gán mỗi vùng taxi theo trạm gần nhất (\emph{nearest-neighbor}).
+    \item \textbf{Đánh giá trung thực:} Cách ghép thời gian đơn giản và hợp lý cho phân tích cấp thành phố, nhưng có hạn chế là \textbf{bỏ qua khác biệt vi khí hậu giữa các quận} (cơn dông có thể chỉ trút xuống Manhattan mà Queens khô ráo). Nhóm đã chạy thử đối chứng A/B với \textbf{8 điểm lưới ERA5 riêng biệt} (\texttt{nyc\_weather\_2024\_8pts.json}: 5 tâm quận + JFK/LGA/EWR, gán Haversine TB 4,88\,km): kết quả cho thấy tương quan toàn thành phố vẫn rất yếu ($\rho = -0{,}0370$), còn mức giảm vận tốc Manhattan hạ từ $-$5,92\% xuống \textbf{$-$1,08\%} (giả thuyết H2 vẫn không được ủng hộ). Do đó nhóm giữ nguyên pipeline 1 điểm đang ổn định và ghi nhận kết quả 8 điểm như kiểm chứng độ nhạy.
   \end{itemize}
 \end{tcolorbox}
 

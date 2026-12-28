@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Trích tâm đa giác (centroid), đổi múi giờ thời tiết (UTC -> New York) và nạp vào MongoDB.
-Trụ cột 2 — Bùi Anh Minh (202400059). Liên hệ báo cáo: Mục 3.2, 4.3 (Câu 2, 6, 7).
+Trụ cột 2 — Nguyễn Hùng Anh (202416113). Liên hệ báo cáo: Mục 3.2, 4.3 (Câu 2, 6, 7).
 """
 
 import os

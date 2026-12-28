@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Đồng bộ 263 vùng + tai nạn NYPD sang Elasticsearch và đo truy vấn geohash_grid / geo_distance.
-Trụ cột 2 — Bùi Anh Minh (202400059). Liên hệ báo cáo: Mục 3.2, 4.2.3, 4.3 (Câu 2).
+Trụ cột 2 — Nguyễn Hùng Anh (202416113). Liên hệ báo cáo: Mục 3.2, 4.2.3, 4.3 (Câu 2).
 Khi ES tắt, script tự chuyển sang mô phỏng CPU (NumPy Haversine) và ghi rõ nhãn chế độ.
 """
 

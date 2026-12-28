@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Vẽ 3 biểu đồ Trụ cột 2 (.pdf/.png): phễu làm sạch Taxi, khôi phục quận NYPD bằng STRtree và vận tốc vs tai nạn 263 vùng.
-Trụ cột 2 — Bùi Anh Minh (202400059).
+Trụ cột 2 — Nguyễn Hùng Anh (202416113).
 """
 
 import os

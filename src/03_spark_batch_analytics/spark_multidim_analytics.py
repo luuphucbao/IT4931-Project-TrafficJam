@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Phân tích lô đa chiều (quận × giờ × ngày thường/cuối tuần) và chỉ số giảm tốc SRI.
-Trụ cột 3 — Nguyễn Hùng Anh (202416113). Liên hệ báo cáo: Mục 3.3, 4.2.1.
+Trụ cột 3 — Bùi Anh Minh (202400059). Liên hệ báo cáo: Mục 3.3, 4.2.1.
 Đầu ra: p03_hourly_borough_profile.parquet/.json và p03_multidim_spatiotemporal_stats.json.
 """
 

@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Đo kiểm Spark caching, trích kế hoạch Catalyst và đồng bộ 5 bảng lô sang PostgreSQL 15.
-Trụ cột 3 — Nguyễn Hùng Anh (202416113). Liên hệ báo cáo: Mục 3.3, 4.2.1, 4.2.3.
+Trụ cột 3 — Bùi Anh Minh (202400059). Liên hệ báo cáo: Mục 3.3, 4.2.1, 4.2.3.
 Hỗ trợ --sync-only để chỉ nạp lại Parquet báo cáo vào PostgreSQL mà không chạy lại benchmark.
 """
 
@@ -37,7 +37,7 @@ def generate_postgres_ddl() -> str:
     """Sinh lệnh SQL tạo 5 bảng Serving Layer và index tra cứu trên PostgreSQL."""
     return """-- ==============================================================================
 -- POSTGRESQL SERVING LAYER BATCH VIEWS DDL (PILLAR 3: SPARK BATCH ANALYTICS)
--- Author: Nguyễn Hùng Anh (MSSV: 202416113)
+-- Author: Bùi Anh Minh (MSSV: 202400059)
 -- ==============================================================================
 
 -- 1. Ma trận phân vị và ngưỡng ùn tắc IQR (6,312 dòng: 263 zones x 24 hours)

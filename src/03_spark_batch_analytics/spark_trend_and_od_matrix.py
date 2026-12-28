@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Xu hướng vận tốc 366 ngày (MA_7, MA_28) và ma trận hành lang đi–đến (O–D).
-Trụ cột 3 — Nguyễn Hùng Anh (202416113). Liên hệ báo cáo: Mục 3.3, 4.2.1.
+Trụ cột 3 — Bùi Anh Minh (202400059). Liên hệ báo cáo: Mục 3.3, 4.2.1.
 Đầu ra: p03_timeseries_moving_average.parquet/.json và p03_od_corridor_matrix.parquet/.json.
 """
 

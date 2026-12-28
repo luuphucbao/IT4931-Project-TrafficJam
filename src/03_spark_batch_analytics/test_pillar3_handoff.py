@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Bộ 6 kiểm thử nghiệm thu bàn giao Trụ cột 3 — Nguyễn Hùng Anh (202416113).
+Bộ 6 kiểm thử nghiệm thu bàn giao Trụ cột 3 — Bùi Anh Minh (202400059).
 Kiểm tra: hồ sơ 144 ô quận/giờ, xu hướng 366 ngày + O-D, 6.312 ô IQR (0 NULL), Variety Join, cache benchmark và tài liệu.
 """
 

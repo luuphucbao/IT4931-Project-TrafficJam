@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Spatial Join tai nạn NYPD (2,16 triệu dòng) vào 263 đa giác Taxi để khôi phục quận bị thiếu.
-Trụ cột 2 — Bùi Anh Minh (202400059). Liên hệ báo cáo: Mục 3.2, 4.2.1, 4.3 (Câu 2, 3).
+Trụ cột 2 — Nguyễn Hùng Anh (202416113). Liên hệ báo cáo: Mục 3.2, 4.2.1, 4.3 (Câu 2, 3).
 Đầu ra: data/03_cleaned/nypd_crashes_cleaned.parquet và p02_nypd_spatial_recovery_report.json.
 """
 

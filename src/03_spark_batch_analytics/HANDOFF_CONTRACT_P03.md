@@ -2,7 +2,7 @@
 
 **Dự án:** Hệ thống Phân tích & Cảnh báo Ùn tắc Giao thông Đô thị New York (IT4931)  
 **Phân hệ:** Trụ cột 3 — Phân tích Dữ liệu Lớn Phân tán Spark Batch, Phân tích Xu hướng Giờ cao điểm, Ma trận Lưu lượng O-D & Phát hiện Điểm nóng Ùn tắc IQR  
-**Kỹ sư phụ trách:** Nguyễn Hùng Anh (MSSV: `202416113` — Thành viên kỹ thuật)  
+**Kỹ sư phụ trách:** Bùi Anh Minh (MSSV: `202400059` — Thành viên kỹ thuật)  
 **Bên tiếp nhận:**  
 - **Trụ cột 4:** Đặng Trung Hiếu (MSSV: `202416201`) — Xử lý Luồng Dữ liệu Thời gian thực (Spark Structured Streaming) & Bảng Điều khiển Bản đồ nhiệt Tương tác (Streamlit Dashboard)  
 
@@ -11,7 +11,7 @@
 ## 1. MỤC TIÊU VÀ PHẠM VI BÀN GIAO
 
 Trụ cột 3 chịu trách nhiệm:
-1. Tiếp nhận kho dữ liệu sạch từ **Bùi Anh Minh (Trụ cột 2)**: 39,038,857 chuyến đi Yellow Taxi 2024 sạch, 2,161,034 vụ va chạm NYPD sạch và 8,784 mốc giờ thời tiết theo giờ địa phương New York.
+1. Tiếp nhận kho dữ liệu sạch từ **Nguyễn Hùng Anh (Trụ cột 2)**: 39,038,857 chuyến đi Yellow Taxi 2024 sạch, 2,161,034 vụ va chạm NYPD sạch và 8,784 mốc giờ thời tiết theo giờ địa phương New York.
 2. Xây dựng các Batch Job phân tán thực hiện thống kê mô tả đa chiều ($6$ Quận $\times$ $24$ giờ) và tính toán chỉ số suy giảm vận tốc (**Speed Reduction Index — SRI**).
 3. Phân tích chuỗi thời gian 366 ngày năm nhuận 2024 bằng **Window Functions** tính đường trung bình trượt 7 ngày và 28 ngày (`MA_7`, `MA_28`) và thiết lập Ma trận lưu lượng Điểm đi – Điểm đến (**O-D Matrix**).
 4. Triển khai giải thuật xấp xỉ phân tán một lượt quét **`percentile_approx` (Greenwald-Khanna)** tính ma trận ngưỡng ùn tắc IQR cho $263 \times 24 = 6,312$ phân nhóm không gian – thời gian, áp dụng cơ chế *Hierarchical Fallback Imputation* đảm bảo **độ phủ tra cứu đạt tuyệt đối 100% (0 NULLs)** bàn giao cho luồng Spark Streaming.
@@ -103,4 +103,4 @@ congestion_alerts = streaming_with_thresholds.withColumn(
 
 ---
 *Ký xác nhận hoàn tất bàn giao kỹ thuật:*  
-**Nguyễn Hùng Anh (MSSV: 202416113)** — Kỹ sư Trụ cột 3
+**Bùi Anh Minh (MSSV: 202400059)** — Kỹ sư Trụ cột 3

@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Quản lý mapping cho 3 index Elasticsearch 8.12: traffic_zone_views, nypd_crashes, traffic_realtime_alerts.
-Trụ cột 2 — Bùi Anh Minh (202400059). Liên hệ báo cáo: Mục 2.2, 3.2, 4.3 (Câu 2).
+Trụ cột 2 — Nguyễn Hùng Anh (202416113). Liên hệ báo cáo: Mục 2.2, 3.2, 4.3 (Câu 2).
 Cấu hình 3 shard / 0 replica để an toàn với heap 1 GB trên máy đơn (không đẩy 41M chuyến thô vào ES).
 """
 

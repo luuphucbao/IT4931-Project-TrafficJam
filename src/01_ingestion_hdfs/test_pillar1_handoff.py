@@ -183,7 +183,7 @@ class TestPillar1Handoff(unittest.TestCase):
 
         self.assertNotIn("MLlib", c_text, "Hợp đồng bàn giao còn tàn dư MLlib vi phạm yêu cầu GVHD!")
         self.assertNotIn("Quốc Huy", c_text, "Hợp đồng bàn giao chưa cập nhật nhân sự Trụ cột 3!")
-        self.assertIn("Nguyễn Hùng Anh", c_text)
+        self.assertIn("Bùi Anh Minh", c_text)
         self.assertIn("1.60934", c_text)
         self.assertIn("p03_congestion_iqr_matrix", c_text)
 
@@ -208,7 +208,7 @@ def run_standalone_test_suite():
     print("=" * 104)
     print("      BỘ KIỂM THỬ TỰ ĐỘNG NGHIỆM THU ĐẦU RA BÀN GIAO TRỤ CỘT 1 (HANDOFF AUDIT - COMMIT #15)")
     print("      Thành viên phụ trách: Lưu Phúc Bảo (MSSV: 202416131 - Nhóm trưởng)")
-    print("      Bàn giao cho: Bùi Anh Minh (Trụ cột 2) | Nguyễn Hùng Anh (Trụ cột 3) | Đặng Trung Hiếu (Trụ cột 4)")
+    print("      Bàn giao cho: Nguyễn Hùng Anh (Trụ cột 2) | Bùi Anh Minh (Trụ cột 3) | Đặng Trung Hiếu (Trụ cột 4)")
     print("=" * 104)
 
     loader = unittest.TestLoader()

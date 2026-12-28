@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Bộ 6 kiểm thử nghiệm thu bàn giao Trụ cột 2 — Bùi Anh Minh (202400059).
+Bộ 6 kiểm thử nghiệm thu bàn giao Trụ cột 2 — Nguyễn Hùng Anh (202416113).
 Kiểm tra: 263 tâm đa giác + thời tiết NY, mapping ES, phễu làm sạch Taxi, khôi phục quận NYPD, benchmark và tài liệu.
 """
 

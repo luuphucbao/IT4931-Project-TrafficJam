@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 ETL làm sạch 41,17 triệu chuyến Yellow Taxi 2024 (DuckDB trên host hoặc PySpark trên HDFS).
-Trụ cột 2 — Bùi Anh Minh (202400059). Liên hệ báo cáo: Mục 3.2, 4.2.1, 4.3 (Câu 5).
+Trụ cột 2 — Nguyễn Hùng Anh (202416113). Liên hệ báo cáo: Mục 3.2, 4.2.1, 4.3 (Câu 5).
 Lưu ý: Taxi 2024 không có GPS nên vận tốc tính theo chuyến và gom theo vùng đón PULocationID.
 Đầu ra: data/03_cleaned/taxi/year=2024/month=XX/, p02_taxi_cleaning_report.json, p02_zone_summary_views.*.
 """

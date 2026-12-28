@@ -35,8 +35,8 @@ Dự án xây dựng một kiến trúc Lambda kết hợp trên nền tảng Do
 ```
 
 * **Trụ cột 1 (Lưu Phúc Bảo - Lead | MSSV: 202416131):** Thiết kế hạ tầng Docker phân tán, Thu thập đa nguồn, Hồ dữ liệu HDFS (chống *Small Files Problem*: 53 blocks logic / 106 blocks vật lý) & Kafka Producer phát luồng giả lập trễ mạng 4G.
-* **Trụ cột 2 (Bùi Anh Minh | MSSV: 202400059):** Thiết kế cơ sở dữ liệu NoSQL MongoDB, ETL pipeline đồng bộ Elasticsearch với tọa độ tâm đa giác `(centroid_lat, centroid_lon)` và truy vấn không gian - thời gian đa chiều.
-* **Trụ cột 3 (Nguyễn Hùng Anh | MSSV: 202416113):** Động cơ xử lý lô Apache Spark, phân tích quy luật giờ cao điểm, kiểm định tương quan thời tiết (Pearson/Spearman) và thuật toán thống kê phân vị IQR ($Q_1 - 0.5 \times \text{IQR}$) phát hiện điểm nóng kẹt xe kết xuất sang PostgreSQL.
+* **Trụ cột 2 (Nguyễn Hùng Anh | MSSV: 202416113):** Thiết kế cơ sở dữ liệu NoSQL MongoDB, ETL pipeline đồng bộ Elasticsearch với tọa độ tâm đa giác `(centroid_lat, centroid_lon)` và truy vấn không gian - thời gian đa chiều.
+* **Trụ cột 3 (Bùi Anh Minh | MSSV: 202400059):** Động cơ xử lý lô Apache Spark, phân tích quy luật giờ cao điểm, kiểm định tương quan thời tiết (Pearson/Spearman) và thuật toán thống kê phân vị IQR ($Q_1 - 0.5 \times \text{IQR}$) phát hiện điểm nóng kẹt xe kết xuất sang PostgreSQL.
 * **Trụ cột 4 (Đặng Trung Hiếu | MSSV: 202416201):** Xử lý luồng thời gian thực Spark Structured Streaming với cơ chế Watermarking 10 phút, Broadcast Join với bảng ngưỡng động IQR, đẩy cảnh báo sang Kafka `traffic-congestion-alerts`; backend FastAPI phát cảnh báo xuống trình duyệt bằng Server-Sent Events, giao diện React vẽ bản đồ deck.gl.
 
 ---

@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Ghép đa nguồn (Variety Join): Taxi + Thời tiết Open-Meteo + Tai nạn NYPD năm 2024.
-Trụ cột 3 — Nguyễn Hùng Anh (202416113). Liên hệ báo cáo: Mục 3.3, 4.3 (Câu 6, 7).
+Trụ cột 3 — Bùi Anh Minh (202400059). Liên hệ báo cáo: Mục 3.3, 4.3 (Câu 6, 7).
 Lưu ý: ghép thời tiết theo khóa thời gian (ngày, giờ địa phương), KHÔNG spatial join vì điểm
 lưới Open-Meteo nằm ngoài ranh giới NYC ~3,21 km về phía tây sông Hudson.
 """

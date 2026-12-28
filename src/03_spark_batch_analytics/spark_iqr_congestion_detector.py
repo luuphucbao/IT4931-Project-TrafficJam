@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Tính ma trận ngưỡng ùn tắc IQR (263 vùng × 24 giờ = 6.312 ô) bằng phân vị xấp xỉ.
-Trụ cột 3 — Nguyễn Hùng Anh (202416113). Liên hệ báo cáo: Mục 3.3, 4.3 (Câu 5).
+Trụ cột 3 — Bùi Anh Minh (202400059). Liên hệ báo cáo: Mục 3.3, 4.3 (Câu 5).
 Đầu vào: Parquet Taxi sạch (ưu tiên 12 tháng trên cleaned/HDFS).
 Đầu ra: p03_congestion_iqr_matrix.parquet/.json và p03_iqr_anomaly_summary.json.
 """

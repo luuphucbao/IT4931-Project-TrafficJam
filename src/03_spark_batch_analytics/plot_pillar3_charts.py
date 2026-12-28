@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Vẽ 4 biểu đồ Trụ cột 3 (.pdf/.png): boxplot IQR 24h, MA_7/MA_28 366 ngày, ma trận O-D và tác động thời tiết/cache.
-Trụ cột 3 — Nguyễn Hùng Anh (202416113).
+Trụ cột 3 — Bùi Anh Minh (202400059).
 """
 
 import os

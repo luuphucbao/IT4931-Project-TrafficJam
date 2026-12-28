@@ -13,8 +13,8 @@
 Trụ cột 4 là mắt xích hội tụ hoàn thiện cuối cùng của toàn bộ hệ thống phân tán theo **Kiến trúc Lambda**:
 1. **Tiếp nhận đầu vào hoàn chỉnh từ 3 trụ cột:**
    - **Trụ cột 1 (Lưu Phúc Bảo):** Kafka topic `traffic-trip-events` (3 partitions, tiêm 8% bản ghi trễ mạng 4G từ 2 đến 12 phút vào `event_time`).
-   - **Trụ cột 2 (Bùi Anh Minh):** Cấu hình Elasticsearch 8.12 (`traffic_realtime_alerts`), tọa độ tâm thực tế 263 vùng TLC (`p02_taxi_zone_centroids.json`) và `1,915,979` tọa độ NYPD hợp lệ (từ `2,161,034` vụ gốc).
-   - **Trụ cột 3 (Nguyễn Hùng Anh):** Ma trận `6,312` ngưỡng động IQR (`p03_congestion_iqr_matrix.parquet`) đạt độ phủ 100% không khuyết thiếu (0 `NULL`).
+   - **Trụ cột 2 (Nguyễn Hùng Anh):** Cấu hình Elasticsearch 8.12 (`traffic_realtime_alerts`), tọa độ tâm thực tế 263 vùng TLC (`p02_taxi_zone_centroids.json`) và `1,915,979` tọa độ NYPD hợp lệ (từ `2,161,034` vụ gốc).
+   - **Trụ cột 3 (Bùi Anh Minh):** Ma trận `6,312` ngưỡng động IQR (`p03_congestion_iqr_matrix.parquet`) đạt độ phủ 100% không khuyết thiếu (0 `NULL`).
 2. **Xây dựng Pipeline Spark Structured Streaming:**
    - Ép kiểu Schema, chuẩn hóa công thức vận tốc vật lý $v = (\text{trip\_distance} \times 1.60934) / (\Delta t / 3600)$ (km/h) từ thời lượng chuyến đi gốc.
    - Áp dụng kỹ thuật **Event-Time Watermarking 10 phút** (`.withWatermark("event_time", "10 minutes")`) phân loại chính xác các gói tin trễ $\le 10$ phút (cứu sống vào State Store) và trễ $> 10$ phút (loại bỏ dọn dẹp RAM).
@@ -35,7 +35,7 @@ Trụ cột 4 là mắt xích hội tụ hoàn thiện cuối cùng của toàn 
 Kịch bản Demo trực tiếp kéo dài **4 đến 5 phút** trước Hội đồng TS. Vũ Tuyết Trinh, phối hợp nhịp nhàng giữa 4 thành viên:
 
 ```text
-[BƯỚC 1: TV 1 - BẢO] ──► [BƯỚC 2: TV 2 - MINH & TV 3 - ANH] ──► [BƯỚC 3: TV 4 - HIẾU] ──► [BƯỚC 4: TV 4 - HIẾU]
+[BƯỚC 1: TV 1 - BẢO] ──► [BƯỚC 2: TV 2 - HÙNG ANH & TV 3 - MINH] ──► [BƯỚC 3: TV 4 - HIẾU] ──► [BƯỚC 4: TV 4 - HIẾU]
  Kích hoạt Luồng Kafka     Show Dữ liệu sạch & Ma trận IQR       Xử lý Watermark & Alert     Trình diễn Web Dashboard
 ```
 
@@ -47,7 +47,7 @@ Kịch bản Demo trực tiếp kéo dài **4 đến 5 phút** trước Hội đ
   ```
 - **Thuyết minh:** *"Em đã cấu hình cụm Kafka Broker với topic `traffic-trip-events` gồm 3 partitions băm theo `PULocationID`. Producer đang phát 10,000 sự kiện chuyến đi đêm Giao thừa, đồng thời tiêm 8% bản ghi bị trễ mạng 4G từ 2 đến 12 phút để kiểm định cơ chế Watermarking của Trụ cột 4."*
 
-### Bước 2: Thẩm Định Kho Dữ Liệu Sạch & Ma Trận Ngưỡng IQR (Bùi Anh Minh & Nguyễn Hùng Anh - 60 giây)
+### Bước 2: Thẩm Định Kho Dữ Liệu Sạch & Ma Trận Ngưỡng IQR (Nguyễn Hùng Anh & Bùi Anh Minh - 60 giây)
 - **Mục tiêu:** Chứng minh dữ liệu đã qua sàng lọc chất lượng cao và sẵn sàng phục vụ phân tích.
 - **Thực thi lệnh:**
   ```bash

@@ -4,8 +4,8 @@
 > **Đề tài:** Hệ Thống Dữ Liệu Lớn Giám Sát, Phân Tích Lưu Lượng Chuyến Đi & Phát Hiện Điểm Nóng Ùn Tắc Giao Thông Đô Thị Theo Thời Gian Thực  
 > **Người bàn giao (Trụ cột 1):** **Lưu Phúc Bảo** (Lead | MSSV: `202416131`)  
 > **Bên tiếp nhận:**  
-> - **Bùi Anh Minh (Trụ cột 2 - MSSV: 202400059):** Thiết kế NoSQL MongoDB, ETL pipeline đồng bộ Elasticsearch & Truy vấn không gian - thời gian đa chiều  
-> - **Nguyễn Hùng Anh (Trụ cột 3 - MSSV: 202416113):** Động cơ Xử lý Lô Apache Spark, Xu hướng Giờ cao điểm, Tương quan Đa nguồn & Thuật toán Thống kê IQR Phát hiện Kẹt xe  
+> - **Nguyễn Hùng Anh (Trụ cột 2 - MSSV: 202416113):** Thiết kế NoSQL MongoDB, ETL pipeline đồng bộ Elasticsearch & Truy vấn không gian - thời gian đa chiều  
+> - **Bùi Anh Minh (Trụ cột 3 - MSSV: 202400059):** Động cơ Xử lý Lô Apache Spark, Xu hướng Giờ cao điểm, Tương quan Đa nguồn & Thuật toán Thống kê IQR Phát hiện Kẹt xe  
 > - **Đặng Trung Hiếu (Trụ cột 4 - MSSV: 202416201):** Xử lý luồng Spark Structured Streaming với Watermarking 10 phút & Bảng điều khiển giám sát trực quan Streamlit  
 
 ---
@@ -161,7 +161,7 @@ Mỗi thông điệp được Kafka Producer phát luồng ở định dạng JS
      $$\text{hour\_of\_day} = \text{hour}(\text{tpep\_pickup\_datetime}) \in [0..23]$$
    * Thực hiện **Broadcast Join** giữa luồng sự kiện với bảng ngưỡng động do Trụ cột 3 đã tính sẵn và kết xuất sang PostgreSQL:
      ```sql
-     -- Bảng do Trụ cột 3 (Nguyễn Hùng Anh) lưu tại PostgreSQL (traffic_db):
+     -- Bảng do Trụ cột 3 (Bùi Anh Minh) lưu tại PostgreSQL (traffic_db):
      p03_congestion_iqr_matrix (
          location_id INT,
          hour_of_day INT,

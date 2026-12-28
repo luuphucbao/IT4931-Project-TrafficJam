@@ -3,6 +3,6 @@
 TRỤ CỘT 2: LƯU TRỮ NOSQL MONGODB, TÌM KIẾM ELASTICSEARCH & SPARK BATCH ETL
 ==============================================================================
 Học phần: IT4931 - Lưu Trữ Và Xử Lý Dữ Liệu Lớn (TS. Vũ Tuyết Trinh)
-Thành viên phụ trách: Bùi Anh Minh (MSSV: 202400059)
+Thành viên phụ trách: Nguyễn Hùng Anh (MSSV: 202416113)
 ==============================================================================
 """

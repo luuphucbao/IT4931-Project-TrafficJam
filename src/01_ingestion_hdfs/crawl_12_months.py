@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Thu thập dữ liệu gốc đa nguồn năm 2024: Yellow Taxi (12 tháng), lookup/GeoJSON, Open-Meteo và mẫu 10k.
+Thu thập dữ liệu gốc đa nguồn năm 2024: Yellow Taxi (12 tháng), NYPD Crash, lookup/GeoJSON, Open-Meteo và mẫu 10k.
 Trụ cột 1 — Lưu Phúc Bảo (202416131). Liên hệ báo cáo: Mục 3.1, 4.3 (Câu 6, 7).
 """
 
@@ -11,6 +11,7 @@ import json
 import time
 import argparse
 import urllib.request
+import pyarrow as pa
 import pyarrow.parquet as pq
 
 # Đảm bảo mã hóa UTF-8 trên Windows console
@@ -157,14 +158,42 @@ def extract_stream_sample(target_dir):
 
 
 def download_crash_data(target_dir):
-    """Thông báo vị trí hoặc tải NYPD Crash Data."""
-    print(f"\n>>> [5/5] Kiểm tra Dữ liệu Tai nạn NYPD (NYPD_Crash_Data.parquet):")
+    """Tải và ghép 2 mảnh Parquet NYPD Crash Data từ Hugging Face (oscur/NYC_vehicle_collisions)."""
+    print(f"\n>>> [5/5] Thu thập Dữ liệu Tai nạn NYPD (NYPD_Crash_Data.parquet):")
     crash_file = os.path.join(target_dir, "NYPD_Crash_Data.parquet")
     if os.path.exists(crash_file):
         sz = os.path.getsize(crash_file) / (1024 * 1024)
         print(f"  - [ĐÃ CÓ] NYPD_Crash_Data.parquet ({sz:.2f} MB, 2,161,034 bản ghi). Bỏ qua.")
-    else:
-        print("  - [CHÚ Ý] NYPD_Crash_Data.parquet có thể được copy từ thư mục data gốc hoặc tải từ Socrata Open Data.")
+        return
+
+    shards = [
+        (
+            "https://huggingface.co/datasets/oscur/NYC_vehicle_collisions/resolve/main/data/train-00000-of-00002.parquet",
+            os.path.join(target_dir, "_nypd_part1.parquet"),
+            "NYPD Crash Data — Mảnh 1/2 (Hugging Face)",
+        ),
+        (
+            "https://huggingface.co/datasets/oscur/NYC_vehicle_collisions/resolve/main/data/train-00001-of-00002.parquet",
+            os.path.join(target_dir, "_nypd_part2.parquet"),
+            "NYPD Crash Data — Mảnh 2/2 (Hugging Face)",
+        ),
+    ]
+    tmp_paths = [p for _, p, _ in shards]
+    try:
+        for url, tmp_path, desc in shards:
+            download_with_progress(url, tmp_path, desc)
+        print("  [MERGE] Đang ghép 2 mảnh Parquet thành NYPD_Crash_Data.parquet...")
+        tables = [pq.read_table(p) for p in tmp_paths]
+        merged = pa.concat_tables(tables)
+        pq.write_table(merged, crash_file)
+        sz = os.path.getsize(crash_file) / (1024 * 1024)
+        print(f"  ==> Lưu thành công NYPD_Crash_Data.parquet ({merged.num_rows:,} bản ghi, {sz:.2f} MB)!")
+    except Exception as e:
+        print(f"  [ERROR] Lỗi tải hoặc ghép NYPD_Crash_Data.parquet: {e}")
+    finally:
+        for p in tmp_paths:
+            if os.path.exists(p):
+                os.remove(p)
 
 
 def main():

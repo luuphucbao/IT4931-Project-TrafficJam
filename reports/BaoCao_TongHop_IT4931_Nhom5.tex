@@ -155,19 +155,6 @@
   \bottomrule
 \end{tabularx}%
 }
-
-\vspace{4pt}
-\begin{summarybox}{Tóm tắt nhanh}
-  \footnotesize
-  \begin{itemize}
-    \item \textbf{Dữ liệu nguồn (3V):} \textbf{43.350.066} bản ghi không trùng lặp, gồm 41,17 triệu chuyến Yellow Taxi 2024, 2,16 triệu vụ tai nạn NYPD, 263 đa giác GeoJSON, 8.784 giờ thời tiết và 10.000 sự kiện mẫu phát luồng. \emph{(Ngoài ra còn 12 tệp CSV đối chứng.)}
-    \item \textbf{Kiến trúc:} Lambda 4 tầng (Bulk/Kafka $\to$ HDFS/MongoDB $\to$ Spark Batch \& Streaming $\to$ PostgreSQL/ES/Kafka SSE $\to$ FastAPI + React + deck.gl).
-    \item \textbf{Phương pháp:} Tuân thủ yêu cầu \emph{không dùng ML phức tạp}; phát hiện kẹt xe dựa trên ngưỡng thống kê IQR theo từng cặp (khu vực, giờ).
-    \item \textbf{Kết quả chính:} 39.038.857 chuyến sạch (94,82\%), khôi phục 456.990 vụ tai nạn thiếu quận (68,36\%), 6.312 ngưỡng IQR (0 NULL) và 175 cảnh báo tại 21 vùng đêm giao thừa sau lọc nhiễu.
-    \item \textbf{Trạng thái đo kiểm:} Cụm Docker (\statusCluster{}) đã chạy thật \textbf{toàn bộ đường lõi}: HDFS + Spark 3.5 cho P02 Taxi ETL (39.038.895 dòng, 588,46\,s), P02 NYPD Spatial (31,15\,s, khớp 456.990 vụ), P03 IQR/Multidim/O--D (Catalyst thật), Spark Streaming (burst 6.000/s 1 worker, 19/19 \texttt{http\_200} ES live), đối chiếu \texttt{--trigger-once} (khớp 99,13\% \texttt{is\_congested}), ES live (1.915.979 NYPD; API tai nạn cache TTL 60\,s) và PostgreSQL 15 live (5 bảng, Tab 3 \& O--D). Chỉ còn Variety Join (\statusLocal{}) và REST bản đồ vùng đọc \texttt{reports/}.
-  \end{itemize}
-\end{summarybox}
-
 \vspace{2pt}
 {\footnotesize
 \textbf{Cấu trúc báo cáo:}

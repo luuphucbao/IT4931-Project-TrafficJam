@@ -186,12 +186,14 @@ def alerts_search(
     lon: Optional[float] = Query(None, ge=-180.0, le=180.0),
     radius_km: float = Query(2.0, gt=0.0, le=50.0),
     limit: int = Query(20, ge=1, le=100),
+    latest_only: bool = Query(False, description="Chỉ khu vực kẹt trong cửa sổ mới nhất đã trọn 5 phút"),
 ):
     """Truy vấn cảnh báo nóng trực tiếp từ Elasticsearch index traffic_realtime_alerts (không fallback)."""
     if (lat is None) != (lon is None):
         raise HTTPException(400, "Cần truyền đủ cả lat và lon khi lọc theo bán kính")
     try:
-        return data.search_realtime_alerts(severity=severity, lat=lat, lon=lon, radius_km=radius_km, limit=limit)
+        return data.search_realtime_alerts(severity=severity, lat=lat, lon=lon, radius_km=radius_km, limit=limit,
+                                          latest_only=latest_only)
     except Exception as exc:
         raise HTTPException(503, f"Không truy vấn được Elasticsearch traffic_realtime_alerts: {exc}")
 

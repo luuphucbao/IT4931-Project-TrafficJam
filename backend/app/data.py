@@ -13,7 +13,7 @@ import json
 import time
 import math
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -204,9 +204,20 @@ def search_realtime_alerts(
     lon: Optional[float] = None,
     radius_km: float = 2.0,
     limit: int = 20,
+    latest_only: bool = False,
 ) -> Dict[str, Any]:
-    """Truy vấn trực tiếp index traffic_realtime_alerts trên Elasticsearch (không fallback)."""
+    """Truy vấn trực tiếp index traffic_realtime_alerts trên Elasticsearch (không fallback).
+
+    latest_only: chỉ lấy khu vực kẹt trong cửa sổ mới nhất đã trọn 5 phút (mỗi khu vực một dòng);
+    mặc định trả về mọi cảnh báo đã lưu.
+    """
     filters: List[Dict[str, Any]] = [{"term": {"is_congested": True}}]
+    window: Optional[Tuple[str, str]] = None
+    if latest_only:
+        window = _latest_alert_window()
+        if window is None:
+            return {"total": 0, "took_ms": None, "window_start": None, "window_end": None, "alerts": []}
+        filters.append({"term": {"window_start": window[0]}})
     if severity:
         filters.append({"term": {"severity": severity.upper()}})
     if lat is not None and lon is not None:
@@ -220,21 +231,46 @@ def search_realtime_alerts(
     payload: Dict[str, Any] = {
         "size": limit,
         "query": {"bool": {"filter": filters}},
-        "sort": [{"speed_deficit_pct": {"order": "desc"}}],
+        "sort": [{"speed_deficit_pct": {"order": "desc"}}, {"window_start": {"order": "desc"}}],
     }
-    res = requests.post(
-        f"{config.ES_HOST}/traffic_realtime_alerts/_search",
-        json=payload,
-        timeout=3.0,
-    )
-    res.raise_for_status()
-    body = res.json()
+    body = _es_alerts_query(payload)
     hits = body.get("hits", {}).get("hits", [])
     return {
         "total": int(body.get("hits", {}).get("total", {}).get("value", len(hits))),
         "took_ms": body.get("took"),
+        "window_start": window[0] if window else None,
+        "window_end": window[1] if window else None,
         "alerts": [h.get("_source", {}) for h in hits],
     }
+
+
+def _es_alerts_query(payload: Dict[str, Any]) -> Dict[str, Any]:
+    res = requests.post(f"{config.ES_HOST}/traffic_realtime_alerts/_search", json=payload, timeout=3.0)
+    res.raise_for_status()
+    return res.json()
+
+
+def _latest_alert_window() -> Optional[Tuple[str, str]]:
+    """Cửa sổ mới nhất đã trọn 5 phút theo giờ của luồng, cùng quy tắc với bản đồ (displayIndex ở frontend).
+
+    Không dùng thẳng window_start lớn nhất: luồng phát lại mang giờ gốc năm 2024, nên cảnh báo của một lần chạy
+    cũ gắn giờ hiện tại (2026) sẽ luôn "mới" hơn. Vì vậy chỉ xét các cảnh báo vừa ghi gần đây nhất (timestamp).
+    """
+    body = _es_alerts_query({
+        "size": 100,
+        "_source": ["window_start", "timestamp"],
+        "query": {"bool": {"filter": [{"term": {"is_congested": True}}]}},
+        "sort": [{"timestamp": {"order": "desc"}}, {"window_start": {"order": "desc"}}],
+    })
+    rows = [h["_source"] for h in body.get("hits", {}).get("hits", [])]
+    if not rows:
+        return None
+    last_write = datetime.fromisoformat(rows[0]["timestamp"])
+    recent = [r["window_start"] for r in rows
+              if last_write - datetime.fromisoformat(r["timestamp"]) <= timedelta(seconds=60)]
+    # Cửa sổ mới nhất còn đang mở, mới có vài giây dữ liệu: lùi 5 phút để lấy cửa sổ đã trọn
+    end = datetime.strptime(max(recent), "%Y-%m-%d %H:%M:%S")
+    return (end - timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S"), end.strftime("%Y-%m-%d %H:%M:%S")
 
 
 def _reset_pg_state() -> None:

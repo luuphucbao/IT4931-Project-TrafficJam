@@ -80,15 +80,15 @@ cd /d/Hust/Junior_year/First_semester/IT4931/IT4931-Project-TrafficJam
 
 # [0] Chuẩn bị môi trường (chạy 1 lần duy nhất sau khi git clone)
 pip install -r requirements.txt
-(cd frontend && npm.cmd install)
-# Mở Docker Desktop trước, rồi build ảnh Spark custom it4931/spark:3.5.0
+(cd frontend && npm install)          # Trên Windows Git Bash dùng `npm.cmd install` nếu cần
+# Mở Docker Desktop trước (cấp tối thiểu 7-8 GB RAM trong Settings -> Resources), rồi build ảnh Spark custom it4931/spark:3.5.0
 docker compose -f docker/docker-compose.yml build spark-master
 
 # [1] Tải dữ liệu gốc 2024 (Taxi + NYPD + GeoJSON + Thời tiết + mẫu 10k), tạo 12 CSV & kiểm định 29 tệp (P01)
 python src/01_ingestion_hdfs/crawl_12_months.py --data-dir data/01_raw
 mkdir -p data/02_sample_stream && mv data/01_raw/stream_sample_10k.json data/02_sample_stream/
-python src/01_ingestion_hdfs/export_raw_csv.py
-python src/01_ingestion_hdfs/verify_local_dataset.py --fast
+python src/01_ingestion_hdfs/export_raw_csv.py --months all
+python src/01_ingestion_hdfs/verify_local_dataset.py --fast-csv-check
 
 # [2] Bật cụm HDFS, nạp 28 tệp tĩnh lên Data Lake (53/106 blocks, R=2) & đo benchmark (P01)
 bash scripts/run_cluster.sh --profile storage
@@ -105,6 +105,7 @@ python src/02_nosql_elasticsearch_etl/mongodb_ingestor.py
 python src/02_nosql_elasticsearch_etl/elasticsearch_index_manager.py
 bash scripts/submit_spark_batch.sh src/02_nosql_elasticsearch_etl/spark_taxi_etl.py --hdfs --engine pyspark
 bash scripts/submit_spark_batch.sh src/02_nosql_elasticsearch_etl/spark_nypd_spatial_etl.py --hdfs
+python src/02_nosql_elasticsearch_etl/spark_nypd_spatial_etl.py  # Xuất thêm bản local data/03_cleaned/nypd_crashes_cleaned.parquet cho ES/P03/P04
 python src/02_nosql_elasticsearch_etl/sync_to_elasticsearch.py   # Nạp 263 vùng + 1,92M NYPD lên ES
 
 # [5] Phân tích lô: SRI, MA_7/MA_28, O-D, 6.312 ngưỡng IQR, Variety Join & đồng bộ PostgreSQL (P03)
@@ -115,17 +116,21 @@ python src/03_spark_batch_analytics/spark_variety_correlation.py
 python src/03_spark_batch_analytics/spark_performance_and_serving_sync.py --sync-only --pg-host localhost --pg-port 5432
 
 # [6] Tạo bản lưu dự phòng (replay) + bật cụm Streaming, chạy Spark Streaming & Kafka Producer song song (P04)
+python src/04_streaming_dashboard/spark_streaming_pipeline.py --mode replay
+bash scripts/run_cluster.sh --profile streaming
 python src/04_streaming_dashboard/realtime_alert_detector_and_es_sink.py
 python src/04_streaming_dashboard/lambda_serving_layer.py
-bash scripts/run_cluster.sh --profile streaming
-# Mở 2 cửa sổ Git Bash chạy song song:
+# Mở 2 cửa sổ chạy song song (Cửa sổ 1 dùng địa chỉ nội bộ Docker `kafka:9092` & `elasticsearch:9200`;
+# nếu muốn ghi checkpoint lên HDFS thay vì `/tmp`, bật thêm `--profile storage`, tạo `/checkpoints` rồi đổi `--checkpoint-dir`):
 #   Cửa sổ 1 (nhận luồng):
-bash scripts/submit_spark_batch.sh src/04_streaming_dashboard/spark_streaming_pipeline.py --mode cluster --trigger-seconds 10 --starting-offsets latest
-#   Cửa sổ 2 (phát luồng):
+MSYS_NO_PATHCONV=1 bash scripts/submit_spark_batch.sh src/04_streaming_dashboard/spark_streaming_pipeline.py \
+  --mode cluster --kafka-bootstrap kafka:9092 --es-host http://elasticsearch:9200 \
+  --trigger-seconds 10 --starting-offsets latest --checkpoint-dir "/tmp/p04_run_$(date +%s)"
+#   Cửa sổ 2 (đợi Cửa sổ 1 hiện `[+] Checkpoint: ...` thêm ~15-20s rồi chạy — phát luồng):
 python src/01_ingestion_hdfs/kafka_trip_producer.py --original-time --speedup 12 --loop
 
 # [7] Build React & chạy Web Dashboard (FastAPI phục vụ cả API/SSE lẫn giao diện 4 tab)
-(cd frontend && npm.cmd run build)
+(cd frontend && npm run build)        # Trên Windows Git Bash dùng `npm.cmd run build` nếu cần
 uvicorn backend.app.main:app --port 8000     # Mở http://localhost:8000
 ```
 

@@ -193,7 +193,7 @@
 Dữ liệu di chuyển từ taxi và xe công nghệ phát sinh liên tục với tốc độ hàng trăm chuyến mỗi giây, tích lũy hàng chục triệu bản ghi mỗi năm, vượt khả năng xử lý đơn luồng trên một bảng RDBMS thông thường.
 Đề tài xây dựng hệ thống giám sát giao thông đô thị đáp ứng ba kịch bản nghiệp vụ:
 \begin{enumerate}
-  \item \textbf{Bức tranh vĩ mô \& xu hướng 3V:} Theo dõi dung lượng HDFS, tốc độ luồng Kafka, hồ sơ vận tốc theo 24 giờ, xu hướng 366 ngày và Top hành lang O--D trọng điểm.
+  \item \textbf{Bức tranh tổng thể giao thông và quy mô dữ liệu:} Theo dõi dung lượng HDFS, tốc độ luồng Kafka, hồ sơ vận tốc theo 24 giờ, xu hướng 366 ngày và Top hành lang O--D trọng điểm.
   \item \textbf{Cảnh báo điểm nóng thời gian thực:} Khi vận tốc trung vị trong cửa sổ 5 phút của một khu vực rơi xuống dưới ngưỡng IQR lịch sử của chính khu vực đó ở cùng khung giờ, hệ thống đẩy cảnh báo ngay tới trình duyệt.
   \item \textbf{Truy vết bối cảnh sự cố \& thời tiết:} Đối chiếu điểm nóng với lưới mật độ tai nạn giao thông và điều kiện mưa lớn theo giờ để hỗ trợ giải thích nguyên nhân.
 \end{enumerate}
@@ -246,7 +246,7 @@ Mọi lựa chọn kiến trúc và công nghệ ở Phần~2 xuất phát từ 
     Vừa phân tích lịch sử 41,17 triệu chuyến, vừa cảnh báo cửa sổ 5 phút & Không thể dùng riêng Batch (quá chậm) hay chỉ Stream (không đủ lịch sử) & Chọn \textbf{Kiến trúc Lambda}: tách Batch Layer, Speed Layer, gộp ở Serving Layer \\
     Ngưỡng kẹt xe phụ thuộc \emph{từng khu vực và từng giờ} ($263 \times 24 = 6.312$ ô) & Tính phân vị lịch sử ngay trong luồng quá tốn RAM và thiếu dữ liệu & Batch tính sẵn bảng ngưỡng 6.312 dòng; Streaming chỉ \textbf{Broadcast Join} tra bảng \\
     Chỉ đạo học phần: xử lý đơn giản, minh bạch, không lạm dụng ML/DL & Các mô hình hộp đen (GBT, Deep Learning) khó giải thích khi bảo vệ & Dùng \textbf{thống kê IQR + trung vị} \\
-    Máy cá nhân $\approx$ 16~GB RAM (WSL2 mặc định $\approx$ 7,4--7,9~GB cho Docker) & Không thể lúc nào cũng bật đủ 14 container và nạp 41,17M dòng vào ES & Phân tầng \texttt{profile} Docker; \textbf{Dual-Engine} (Spark cụm + DuckDB cục bộ); bảo vệ ES Heap 1~GB \\
+    Máy cá nhân $\approx$ 16~GB RAM (WSL2 mặc định $\approx$ 7,4--7,9~GB cho Docker) & Không thể lúc nào cũng bật đủ 14 container và nạp 41,17M dòng vào ES & Phân tầng \texttt{profile} Docker; Spark cụm + DuckDB cục bộ \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -486,7 +486,7 @@ Dữ liệu lô được phân vùng theo tháng tại \texttt{/bigdata/traffic/
 
 Phễu làm sạch 5 tầng áp dụng cho 41.169.720 chuyến Taxi (\statusLocal{} DuckDB/PyArrow): (1) lọc mã vùng đón/trả $\in [1, 263]$; (2) quãng đường $[0{,}1;\, 100]$ dặm, cước $[\$2{,}50;\, \$500]$, tổng trả $> 0$; (3) điền khuyết \texttt{passenger\_count=1}, \texttt{RatecodeID=1}, phụ phí \texttt{=0}; (4) thời lượng $[60;\, 18.000]$\,s, vận tốc $[0{,}5;\, 150]$\,km/h, năm 2024; (5) khử trùng lặp (loại 5 dòng). Bản DuckDB giữ lại \textbf{39.038.857 chuyến sạch (94,82\%)} sau 22,23\,s (\Cref{fig:p02_funnel}); bản chạy trên cụm HDFS + Spark 3.5 (\statusCluster{}, 1 executor $\times$ 1 core / 1\,GB) giữ \textbf{39.038.895 chuyến sạch} (chênh +38 dòng $\approx$ 0,0001\% do làm tròn số thực ở biên vận tốc, cùng khử 5 dòng trùng) sau 588,46\,s (69.962 dòng/s), ghi 737,9\,MB codec \texttt{zstd} xuống \texttt{hdfs://.../cleaned/taxi}.
 
-Với dữ liệu tai nạn NYPD, quy trình ép kiểu 29 cột chuỗi, lọc tọa độ trong khung bao NYC (\texttt{1.915.979} điểm hợp lệ) rồi đối chiếu cây \texttt{Shapely STRtree} dựng từ 263 đa giác TLC. Kết quả khớp vùng cho 1.907.362 vụ và khôi phục \textbf{456.990 / 668.540} ca thiếu \texttt{BOROUGH} (68,36\%), hạ tỷ lệ thiếu từ 30,94\% xuống 9,79\% trong 67,48\,s trên host và \textbf{31,15\,s (69.373,6 vụ/s)} trên cụm HDFS + Spark (\statusCluster{}, \texttt{@pandas\_udf}, \texttt{shapely==2.1.2}, \Cref{fig:p02_nypd}). Song song đó, tâm hình học của 263 vùng được tính bằng công thức diện tích có dấu \emph{Shoelace} để xuất \texttt{p02\_taxi\_zone\_centroids.json} (khớp \texttt{objectid} 1..263), và dữ liệu thời tiết 8.784 giờ được đổi từ \texttt{GMT} sang \texttt{America/New\_York} trước khi join theo giờ.
+Với dữ liệu tai nạn NYPD, quy trình ép kiểu 29 cột chuỗi, lọc tọa độ trong khung bao NYC (\texttt{1.915.979} điểm hợp lệ) rồi đối chiếu cây \texttt{Shapely STRtree} dựng từ 263 đa giác TLC. Kết quả khớp vùng cho 1.907.362 vụ và khôi phục \textbf{456.990 / 668.540} ca thiếu \texttt{BOROUGH} (68,36\%), hạ tỷ lệ thiếu từ 30,94\% xuống 9,79\% trong 67,48\,s trên host và \textbf{31,15\,s (69.373,6 vụ/s)} trên cụm HDFS + Spark (\statusCluster{}, \Cref{fig:p02_nypd}). Song song đó, tâm hình học của 263 vùng được tính bằng công thức diện tích có dấu \emph{Shoelace} để xuất \texttt{p02\_taxi\_zone\_centroids.json} (khớp \texttt{objectid} 1..263), và dữ liệu thời tiết 8.784 giờ được đổi từ \texttt{GMT} sang \texttt{America/New\_York} trước khi join theo giờ.
 
 \begin{figure}[htbp]
   \centering
@@ -506,7 +506,7 @@ Với dữ liệu tai nạn NYPD, quy trình ép kiểu 29 cột chuỗi, lọc 
 \subsection{Phân tích lô, lý do chọn IQR và ma trận 6.312 ngưỡng (Trụ cột 3)}
 \label{subsec:proc_p3}
 
-Phân phối vận tốc đô thị lệch mạnh theo giờ nên giá trị trung bình ($\mu$) và độ lệch chuẩn ($\sigma$) dễ bị kéo lệch bởi chuyến ngoại lai. Trung vị ($Q_2$) và khoảng tứ phân vị $\text{IQR} = Q_3 - Q_1$ ổn định hơn và dễ giải thích khi vận hành; nhóm đã gỡ \texttt{src/06\_spark\_ml} (GBT, KMeans) để giữ cách tính đơn giản theo yêu cầu môn học.
+Phân phối vận tốc đô thị lệch mạnh theo giờ nên giá trị trung bình ($\mu$) và độ lệch chuẩn ($\sigma$) dễ bị kéo lệch bởi chuyến ngoại lai. Trung vị ($Q_2$) và khoảng tứ phân vị $\text{IQR} = Q_3 - Q_1$ ổn định hơn và dễ giải thích khi vận hành.
 
 Trên Spark, phân vị được tính bằng \texttt{percentile\_approx(v, [0.10, 0.25, 0.50, 0.75, 0.90], 10000)} theo cấu trúc phác thảo luồng Greenwald--Khanna ($\epsilon = 10^{-4}$, 1 lượt quét, tránh sắp xếp toàn cục gây OOM). Với 1.494 ô thưa ($n < 30$) trong $263 \times 24 = 6.312$ phân nhóm, hệ thống áp dụng \emph{Hierarchical Fallback Imputation} từ mức nền toàn quận để đạt 100\% độ phủ (0 NULL). Ngưỡng phân tầng cho từng cặp $(\text{location\_id}, \text{hour\_of\_day})$ được xác định bởi:
 \[
@@ -530,25 +530,6 @@ Trên Spark, phân vị được tính bằng \texttt{percentile\_approx(v, [0.1
     \bottomrule
   \end{tabularx}
 \end{table}
-
-\begin{tcolorbox}[
-  breakable=false,
-  colback=softbg,
-  colframe=secondary,
-  boxrule=0.5pt,
-  arc=2pt,
-  top=4pt, bottom=4pt,
-  fontupper=\footnotesize
-]
-  \textbf{Kiểm chứng độ nhạy (\emph{Sensitivity Check}) với dữ liệu thời tiết 8 điểm:}
-  Để kiểm tra xem kết quả trên có phụ thuộc vào việc chỉ lấy 1 điểm lưới ngoài biên hay không, nhóm thu thập thử nghiệm bộ Open-Meteo đa trạm \texttt{nyc\_weather\_2024\_8pts.json} (5 tâm quận --- riêng Manhattan đặt tại \emph{Midtown East} --- và 3 sân bay JFK/LGA/EWR; 8/8 ô lưới ERA5 riêng biệt) rồi ánh xạ 263 vùng Taxi về ô lưới gần nhất bằng khoảng cách Haversine (TB 4,88\,km, lớn nhất 14,69\,km). Đối chiếu nhanh A/B trên cùng 39 triệu chuyến sạch cho thấy:
-  \begin{itemize}
-    \item \textbf{Manhattan:} khi mưa to ($>$5\,mm/h), vận tốc chỉ còn giảm từ 18,59 xuống 18,39\,km/h (\textbf{$-$1,08\%}, thay vì $-$5,92\% ở bản 1 điểm); tai nạn vẫn tăng nhẹ từ 1,65 lên 1,93\,vụ/giờ.
-    \item \textbf{Toàn thành phố \& H2:} tương quan Spearman mưa--vận tốc đổi từ $-0{,}0272$ lên $\mathbf{-0{,}0370}$ (vẫn rất yếu); giả thuyết H2 vẫn không được ủng hộ (tỷ lệ ô dưới ngưỡng IQR giảm từ 1,86\% xuống 1,23\%).
-    \item \textbf{Các khu vực khác:} do Manhattan chiếm \textbf{89,40\%} tổng chuyến Taxi, còn các quận/sân bay khác ít chuyến và số giờ mưa to ít (~34--39 giờ/năm, nhiều giờ rơi ngoài cao điểm), tốc độ trung bình lúc mưa to thậm chí tăng nhẹ (Queens $+7{,}26\%$, LGA $+10{,}87\%$, JFK $+3{,}22\%$, Brooklyn $+1{,}53\%$).
-  \end{itemize}
-  \textbf{Kết luận trung thực:} Phép kiểm chứng xác nhận mật độ xe và khung giờ mới là yếu tố chi phối chính; dữ liệu mưa ở mức gộp trung bình cả ngày khá nhạy do mẫu mưa to ít. Vì vậy nhóm giữ nguyên pipeline 1 điểm ổn định và dùng đối chứng 8 điểm này làm kiểm chứng độ nhạy.
-\end{tcolorbox}
 
 \begin{figure}[htbp]
   \centering
@@ -577,40 +558,11 @@ Watermark động là:
 \textbf{Vì sao chọn 10 phút?} Dữ liệu giả lập độ trễ 4G trong khoảng 2--12 phút; mốc 10 phút cứu được \textbf{575/738 (77,91\%)} sự kiện đến trễ và dọn 163 gói tin quá hạn (\Cref{fig:p04_wm}), giữ State Store quanh 2.100--3.200 dòng thay vì tích lũy mãi gây OOM.
 Cả chế độ phát lại lẫn chế độ cụm đều tra ngưỡng theo giờ đón khách gốc \texttt{pickup\_hour} (23h--02h) để đúng bối cảnh đêm giao thừa của tập mẫu.
 
-\subsubsection{Cải tiến quy tắc cảnh báo dùng chung (\texttt{alert\_rules.py})}
-Bản đầu tiên sinh quá nhiều cảnh báo giả (584 cảnh báo tại 64 vùng, trong đó 583 là \texttt{CRITICAL} và $\approx$ 40\% đến từ cửa sổ chỉ có 1 chuyến).
-\Cref{tab:alert_ablation} trình bày tác động từng bước của bộ quy tắc mới dùng chung cho cả DuckDB replay và Spark \texttt{foreachBatch}.
-
-\begin{table}[htbp]
-  \centering
-  \caption{Tác động từng bước khi tinh chỉnh quy tắc cảnh báo đêm giao thừa (\texttt{alert\_rules.py}).}
-  \label{tab:alert_ablation}
-  \footnotesize
-  \begin{tabularx}{\textwidth}{@{}L{0.7cm}L{5.6cm}R{2.3cm}Y@{}}
-    \toprule
-    \textbf{Bước} & \textbf{Thay đổi quy tắc} & \textbf{Số cảnh báo} & \textbf{Lý do kỹ thuật} \\
-    \midrule
-    0 & Bản cũ: trung bình, không lọc số chuyến, hụt $\ge$ 35\% & 584 (64 vùng) & Nhiễu nặng; 583/584 đều gắn \texttt{CRITICAL} \\
-    1 & Bỏ điều kiện ``hụt $\ge$ 35\% dù vẫn trên ngưỡng IQR'' & 225 & Không cảnh báo khi vẫn nằm trong vùng chấp nhận \\
-    2 & Yêu cầu \texttt{active\_trip\_count} $\ge 3$ (ít hơn $\to$ \texttt{LOW\_SAMPLE}) & 114 & Loại 1.558 cửa sổ mẫu quá nhỏ (1--2 chuyến) \\
-    3 & Đổi đại lượng đại diện từ trung bình sang \textbf{trung vị} & \textbf{175 (21 vùng)} & So cùng loại đại lượng với phân vị; không bị 1 chuyến nhanh che mất kẹt xe \\
-    4 & Nâng mốc \texttt{CRITICAL} lên dưới Tukey hoặc hụt $\ge$ 50\% & \textbf{62 CRIT / 113 WARN} & Mốc 35\% không phân biệt được (mọi cửa sổ dưới IQR đều hụt $\ge$ 38,8\%) \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
-
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.84\textwidth]{p04_watermark_and_sliding_window.pdf}
   \caption{Tiến trình Watermark 10 phút và phân loại gói tin đúng hạn / trễ hợp lệ / quá hạn.}
   \label{fig:p04_wm}
-\end{figure}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.84\textwidth]{p04_realtime_nye_congestion_alerts.pdf}
-  \caption{Vận tốc đêm giao thừa so với ngưỡng IQR sau khi lọc nhiễu (175 cảnh báo, 21 vùng).}
-  \label{fig:p04_alerts}
 \end{figure}
 
 \subsubsection{Phân phối cảnh báo lũy đẳng và nối lại SSE không mất sự kiện}
@@ -619,19 +571,18 @@ Elasticsearch sink ghi lũy đẳng theo khóa \texttt{alert\_\{location\_id\}\_
 \begin{figure}[htbp]
   \centering
   \begin{tikzpicture}[
-    node distance=0.4cm and 0.55cm,
-    st/.style={draw=primary, rounded corners=2pt, fill=softbg, font=\scriptsize, align=center, inner sep=4pt, minimum height=0.82cm},
-    act/.style={draw=accent, rounded corners=2pt, fill=white, dashed, font=\scriptsize, align=center, inner sep=4pt, minimum height=0.82cm},
+    st/.style={draw=primary, rounded corners=2pt, fill=softbg, font=\scriptsize, align=center, inner sep=4.5pt, minimum height=0.95cm},
+    act/.style={draw=accent, rounded corners=2pt, fill=white, dashed, font=\scriptsize, align=center, inner sep=4.5pt, minimum height=0.95cm},
     arr/.style={-{Stealth[length=4.5pt]}, semithick, color=primary}
   ]
-    \node[st, text width=2.85cm] (req) {\textbf{Client kết nối lại}\\Gửi \texttt{Last-Event-ID: k}};
-    \node[st, text width=2.95cm, right=0.6cm of req] (ok) {\textbf{Trong bộ đệm}\\Phát bù các sự kiện $> k$};
-    \node[act, text width=2.95cm, below=0.45cm of ok] (rst) {\textbf{Tràn đệm / restart}\\Gửi \texttt{event: reset} + đệm mới};
-    \node[st, text width=2.9cm, right=0.6cm of ok] (sw) {\textbf{Đổi nguồn}\\ \texttt{replay\_start} / \texttt{live\_start}\\Xóa đệm tránh trộn 2 ngày};
+    \node[st, text width=3.1cm] (req) {\textbf{Client kết nối lại}\\Gửi \texttt{Last-Event-ID: k}};
+    \node[st, text width=3.1cm, right=2.3cm of req] (ok) {\textbf{Trong bộ đệm}\\Phát bù các sự kiện $> k$};
+    \node[act, text width=3.1cm, below=0.75cm of ok] (rst) {\textbf{Tràn đệm / restart}\\Gửi \texttt{event: reset} + đệm mới};
+    \node[st, text width=3.3cm, right=1.1cm of ok] (sw) {\textbf{Đổi nguồn}\\ \texttt{replay\_start} / \texttt{live\_start}\\Xóa đệm tránh trộn 2 ngày};
 
-    \draw[arr] (req) -- node[above, font=\tiny]{$k \ge \text{first}-1$} (ok);
-    \draw[arr] (req.south) |- node[pos=0.7, above, font=\tiny]{$k < \text{first}-1$ hoặc $k > \text{seq}$} (rst.west);
-    \draw[arr] (ok) -- (sw);
+    \draw[arr] (req.east) -- node[above=2pt, font=\tiny]{$k \ge \text{first}-1$} (ok.west);
+    \draw[arr] (req.south) |- node[pos=0.75, below=2pt, font=\tiny]{$k < \text{first}-1$ hoặc $k > \text{seq}$} (rst.west);
+    \draw[arr] (ok.east) -- (sw.west);
     \draw[arr] (rst.east) -| (sw.south);
   \end{tikzpicture}
   \caption{Sơ đồ xử lý nối lại SSE và chuyển nguồn an toàn trong \texttt{backend/app/alert\_stream.py} (đã kiểm chứng bằng 6 unit test).}
@@ -656,7 +607,7 @@ Elasticsearch sink ghi lũy đẳng theo khóa \texttt{alert\_\{location\_id\}\_
 
 \begin{table}[htbp]
   \centering
-  \caption{Chức năng 4 tab của Dashboard React và luồng Demo đề xuất ($\approx$5 phút).}
+  \caption{Chức năng 4 tab của Dashboard React}
   \label{tab:demo_tabs}
   \footnotesize
   \begin{tabularx}{\textwidth}{@{}L{2.9cm}Y L{3.6cm}@{}}
@@ -700,13 +651,6 @@ Elasticsearch sink ghi lũy đẳng theo khóa \texttt{alert\_\{location\_id\}\_
   \caption{Ảnh chụp Dashboard khi chạy trực tiếp trên cụm Docker (Kafka $\to$ Spark $\to$ SSE, tua nhanh 12 lần) ngày 29/12/2026. Để tiết kiệm RAM, lần chạy này tắt \texttt{resourcemanager}, \texttt{kafka-ui} và \texttt{mongodb} nên Tab 4 báo 10/13 container phản hồi.}
   \label{fig:demo_screens}
 \end{figure}
-
-\noindent\textbf{Kịch bản vận hành Demo nhanh ($\approx$ 5 phút):}
-\begin{enumerate}
-  \item \emph{Dự phòng không cần Docker:} Chạy \texttt{uvicorn backend.app.main:app --port 8000} và mở trình duyệt tại \texttt{localhost:8000}; đèn trạng thái ghi \emph{``Phát lại bản lưu''}, đủ 4 tab hoạt động.
-  \item \emph{Trực tiếp trên cụm (giờ đón gốc):} Bật HDFS, Kafka, Spark; nộp job bằng \texttt{submit\_spark\_batch.sh} (kèm \texttt{MSYS\_NO\_PATHCONV=1}, \texttt{--mode cluster}, \texttt{--trigger-seconds 5}, \texttt{--starting-offsets latest}, checkpoint mới); mở dashboard (\emph{``Trực tiếp từ Kafka''}) rồi phát \texttt{kafka\_trip\_producer.py} với cờ \texttt{--original-time --speedup 12 --loop} (5\,s/cửa sổ).
-\end{enumerate}
-
 \FloatBarrier
 \subsection{Đánh giá hiệu năng thực nghiệm}
 \label{subsec:eval_perf}
@@ -796,10 +740,6 @@ Ba kiểm chứng bổ sung xác nhận tính sẵn sàng khi vận hành:
     \bottomrule
   \end{tabularx}
 \end{table}
-
-\begin{pendingbox}
-  \textbf{Lưu ý phạm vi diễn giải:} Kết quả burst 16.506 dòng/s chạy dạng pre-buffer trên 1 worker khi tắt ES (không so trực tiếp với bảng 2 worker ở trên). Ngoài ra, client Python \texttt{elasticsearch 9.5.1} trên máy host lệch header tương thích với server \texttt{8.12.0}, nên REST API dùng \texttt{requests} trực tiếp thay cho SDK.
-\end{pendingbox}
 
 \subsection{Câu hỏi của giảng viên và phần trả lời}
 \label{subsec:qa_instructor}
@@ -925,11 +865,13 @@ Ba kiểm chứng bổ sung xác nhận tính sẵn sàng khi vận hành:
   \textbf{Câu 7: Taxi dùng 263 đa giác, còn thời tiết dùng tọa độ điểm --- hai nguồn có cùng hệ quy chiếu không? Khớp nhau thế nào? Lấy ví dụ cụ thể.}
   \par\vspace{2.5pt}
   \begin{itemize}
-    \item \textbf{Về hệ quy chiếu không gian (cùng WGS84 / EPSG:4326, nhưng khác thứ tự trục và KHÔNG chồng khít):} Cả \texttt{taxi\_zones.geojson} (RFC 7946, \texttt{lon=[-74,25559; -73,70001]}, \texttt{lat=[40,49612; 40,91553]}, thứ tự \texttt{[lon, lat]}) lẫn Open-Meteo (\texttt{latitude=40,738136}, \texttt{longitude=-74,04254}) đều dùng kinh--vĩ độ \textbf{WGS84}. Tuy nhiên, điểm lưới thời tiết thực chất nằm \textbf{bên ngoài cả 263 đa giác NYC} (cách vùng gần nhất là \emph{Meatpacking/West Village West}, \texttt{objectid=158}, khoảng \textbf{3,21\,km} về phía tây qua sông Hudson). Vì vậy, nếu làm \emph{spatial join} điểm--đa giác giữa thời tiết và vùng taxi sẽ trả về \textbf{0 dòng khớp}.
-    \item \textbf{Về hệ quy chiếu thời gian (ban đầu LỆCH):} Dữ liệu Taxi dùng giờ địa phương \texttt{America/New\_York} (EST \texttt{UTC-5} / EDT \texttt{UTC-4} theo DST), còn Open-Meteo gốc dùng \textbf{\texttt{GMT} (\texttt{UTC+0})}. Nếu không quy đổi trước khi ghép, thời tiết sẽ bị lệch \textbf{4--5 giờ} so với dòng xe thực tế.
-    \item \textbf{Cách dự án thực sự khớp hai nguồn (ghép theo THỜI GIAN, không ghép theo không gian):} Ở \texttt{spark\_variety\_correlation.py}, sau khi đổi thời tiết \texttt{GMT} $\to$ \texttt{America/New\_York} và gom Taxi theo \texttt{(date\_str, hour\_of\_day, borough)} (từ \texttt{PULocationID}), hai bảng được ghép bằng khóa thời gian \textbf{1--nhiều}: \texttt{t.date\_str = w.date\_str AND t.hour\_of\_day = w.hour\_of\_day} (rồi \texttt{LEFT JOIN} thêm NYPD theo \texttt{ngày, giờ, UPPER(borough)}). Tức là 1 giá trị thời tiết cấp thành phố mỗi giờ được áp chung cho mọi quận trong cùng giờ địa phương đó.
-    \item \textbf{Ví dụ thật từ dữ liệu (\texttt{p03\_variety\_hourly\_joined.parquet}):} Trận mưa lớn nhất mùa hè năm 2024 tại Manhattan xảy ra lúc \textbf{15:00 ngày 06/08/2024} (giờ New York, \texttt{EDT = UTC-4}). Trên tệp Open-Meteo gốc (\texttt{GMT}), bản ghi này nằm ở mốc \textbf{\texttt{2024-08-06T19:00}} (\texttt{26,2$^\circ$C}, lượng mưa \textbf{17,3\,mm/h}). Sau khi lùi 4 giờ từ \texttt{19:00 GMT} về \texttt{15:00 EDT}, giá trị \texttt{17,3\,mm} được gắn đồng loạt cho cả 5 quận trong giờ 15:00: \emph{Manhattan} (5.618 chuyến, 12,65\,km/h, 2 tai nạn), \emph{Brooklyn} (44 chuyến, 13,67\,km/h, 6 tai nạn), \emph{Queens} (459 chuyến, 27,91\,km/h, 5 tai nạn), \emph{Bronx} (7 chuyến, 22,66\,km/h, 3 tai nạn) và \emph{Staten Island} (1 chuyến, 34,08\,km/h, 0 tai nạn). Nếu quên đổi múi giờ, cơn mưa này sẽ bị ghép sai sang tận 19:00 tối.
-    \item \textbf{Đánh giá trung thực:} Cách ghép thời gian đơn giản và hợp lý cho phân tích cấp thành phố, nhưng có hạn chế là \textbf{bỏ qua khác biệt vi khí hậu giữa các quận} (cơn dông có thể chỉ trút xuống Manhattan mà Queens khô ráo). Nhóm đã chạy thử đối chứng A/B với \textbf{8 điểm lưới ERA5 riêng biệt} (\texttt{nyc\_weather\_2024\_8pts.json}: 5 tâm quận + JFK/LGA/EWR, gán Haversine TB 4,88\,km): kết quả cho thấy tương quan toàn thành phố vẫn rất yếu ($\rho = -0{,}0370$), còn mức giảm vận tốc Manhattan hạ từ $-$5,92\% xuống \textbf{$-$1,08\%} (giả thuyết H2 vẫn không được ủng hộ). Do đó nhóm giữ nguyên pipeline 1 điểm đang ổn định và ghi nhận kết quả 8 điểm như kiểm chứng độ nhạy.
+    \item \textbf{Về hệ quy chiếu (Không gian CÙNG, Thời gian ban đầu LỆCH):}
+      \emph{Không gian:} cả \texttt{taxi\_zones.geojson} (RFC 7946, thứ tự \texttt{[lon, lat]}) lẫn Open-Meteo (\texttt{latitude}, \texttt{longitude}) đều dùng kinh--vĩ độ \textbf{WGS84 (EPSG:4326)}. Tọa độ trả về (\texttt{40,738136; -74,04254}) là tâm ô lưới khí tượng \textbf{ERA5} ($\approx$10\,km) mà Open-Meteo tự quy (\emph{snap}) từ tâm NYC (\texttt{40,7128; -74,0060}).
+      \emph{Thời gian:} Taxi dùng giờ địa phương \texttt{America/New\_York} (EST/EDT theo DST), còn Open-Meteo gốc dùng \texttt{GMT (UTC+0)} --- nếu không đổi múi giờ sẽ lệch \textbf{4--5 giờ}.
+    \item \textbf{Cách khớp hai nguồn:} Vì một điểm lưới ERA5 ($\approx$10\,km) đại diện cho điều kiện khí tượng cấp thành phố chứ không thuộc riêng 1 đa giác nhỏ, hệ thống không dùng phép giao điểm--đa giác mà khớp theo 2 mức:
+      (1) \emph{Pipeline chính (1 điểm):} đổi thời tiết \texttt{GMT} $\to$ \texttt{America/New\_York}, gom Taxi theo \texttt{(date\_str, hour\_of\_day, borough)} rồi ghép \textbf{1--nhiều theo khóa thời gian} \texttt{t.date\_str = w.date\_str AND t.hour\_of\_day = w.hour\_of\_day} (và \texttt{LEFT JOIN} NYPD theo ngày, giờ, quận).
+      (2) \emph{Đối chứng không gian (8 điểm ERA5):} lấy 8/8 ô lưới ERA5 riêng biệt (5 tâm quận + JFK/LGA/EWR), gán tâm 263 đa giác Taxi về ô gần nhất bằng khoảng cách \textbf{Haversine} (TB \textbf{4,88\,km} --- nhỏ hơn kích thước 1 ô lưới $\approx$10\,km nên không cần lấy thêm) rồi ghép theo \texttt{(trạm, ngày, giờ)}; kết quả xác nhận kết luận nghiệp vụ không đổi ($\rho = -0{,}0370$, H2 không được ủng hộ).
+    \item \textbf{Ví dụ cụ thể (\texttt{p03\_variety\_hourly\_joined.parquet}):} Trận mưa lớn nhất mùa hè 2024 xảy ra lúc \textbf{15:00 ngày 06/08/2024} (giờ New York, \texttt{EDT = UTC-4}). Trên tệp Open-Meteo gốc (\texttt{GMT}), bản ghi nằm ở mốc \texttt{2024-08-06T19:00} (\texttt{26,2$^\circ$C}, mưa \textbf{17,3\,mm/h}). Sau khi lùi 4 giờ về \texttt{15:00 EDT}, giá trị \texttt{17,3\,mm} được khớp đúng với dòng xe cùng khung giờ: \emph{Manhattan} (5.618 chuyến, 12,65\,km/h, 2 tai nạn), \emph{Queens} (459 chuyến, 27,91\,km/h, 5 tai nạn), \emph{Brooklyn} (44 chuyến, 13,67\,km/h, 6 tai nạn). Nếu quên chuẩn hóa múi giờ, trận mưa này sẽ bị ghép sai sang tận 19:00 tối.
   \end{itemize}
 \end{tcolorbox}
 

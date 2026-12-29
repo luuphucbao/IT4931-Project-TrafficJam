@@ -22,7 +22,7 @@ Dự án xây dựng một kiến trúc Lambda kết hợp trên nền tảng Do
                  ┌────────────────────────────────────────────────────────────────┴──────────────────────────────────┐
                  ▼                                                                                                   ▼
  [ TRỤ CỘT 2: NOSQL & SEARCH ]                                                                       [ TRỤ CỘT 3: BATCH ANALYTICS ]
-  ├── MongoDB BSON Store (Trips & Drivers)                                                            ├── Spark Batch Engine (12 tháng Taxi)
+  ├── MongoDB 6.0 (263 GeoJSON Zones 2dsphere & Weather)                                              ├── Spark Batch Engine (12 tháng Taxi)
   └── Elasticsearch 8.12 (Geo-point & Spatial Aggs)                                                   └── Thống kê Phân vị IQR & Tương quan Khí tượng
                  │                                                                                                   │
                  └────────────────────────────────────────────────┬──────────────────────────────────────────────────┘
@@ -62,7 +62,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 3. Thẩm định 29 Tệp Dữ Liệu Đầu Vào (4.88 GB)
+### 3. Thẩm định 29 Tệp Dữ Liệu Đầu Vào (4.86 GiB)
 Trước khi nạp dữ liệu, chạy script kiểm định toàn vẹn lược đồ và đối chiếu dữ liệu cục bộ:
 ```bash
 python src/01_ingestion_hdfs/verify_local_dataset.py --fast-csv-check
@@ -72,7 +72,7 @@ python src/01_ingestion_hdfs/verify_local_dataset.py --fast-csv-check
 ### 4. Khởi Động Cụm Dịch Vụ Big Data Theo Phân Tầng An Toàn RAM
 * **Trên Windows PowerShell:**
   ```powershell
-  # Chế độ toàn bộ 12 containers phân tầng chống sốc RAM:
+  # Chế độ toàn bộ 15 dịch vụ Docker phân tầng chống sốc RAM:
   .\scripts\run_cluster.ps1 -Profile full
 
   # Hoặc chỉ bật HDFS phục vụ nạp dữ liệu & đo kiểm I/O (~2.5 GB RAM):
@@ -101,7 +101,7 @@ python src/01_ingestion_hdfs/verify_local_dataset.py --fast-csv-check
 | **Kafka Broker Host** | `29092` | `localhost:29092` | Cổng kết nối ngoài máy host (Nội bộ Docker: `kafka:9092`) |
 | **Kafka UI Dashboard** | `8085` | `http://localhost:8085` | Theo dõi Topic `traffic-trip-events`, Consumer groups |
 | **Elasticsearch REST** | `9200` | `http://localhost:9200` | Tìm kiếm, lập chỉ mục và phân tích không gian |
-| **MongoDB Database** | `27017` | `mongodb://localhost:27017` | CSDL tài liệu bán cấu trúc hồ sơ chuyến đi |
+| **MongoDB Database** | `27017` | `mongodb://localhost:27017` | CSDL tài liệu lưu 263 đa giác GeoJSON (`2dsphere`) & dữ liệu thời tiết |
 | **PostgreSQL Database** | `5432` | `localhost:5432` | CSDL quan hệ lưu bảng tổng hợp chỉ số KPI & `zone_baseline_iqr` |
 | **Dashboard (FastAPI)** | `8000` | `http://localhost:8000` | REST `/api/*`, luồng SSE `/api/stream/alerts`, phục vụ bản build React |
 | **Dashboard (Vite dev)** | `5173` | `http://localhost:5173` | Chỉ khi phát triển giao diện; proxy `/api` sang cổng 8000 |

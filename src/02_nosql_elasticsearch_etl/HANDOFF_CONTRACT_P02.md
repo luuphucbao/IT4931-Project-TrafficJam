@@ -72,7 +72,7 @@ Trụ cột 2 chịu trách nhiệm:
 
 ### 3.1. Danh mục 263 Tọa độ tâm hình học (`Centroids`) & Khung bao (`BBox`)
 - **Đường dẫn lưu trữ:** `reports/p02_taxi_zone_centroids.json` và `reports/p02_taxi_zone_centroids.csv`
-- **Mục đích:** Cung cấp tọa độ tâm chuẩn xác để gắn `geo_point` lên bản đồ tương tác và Streamlit UI, **không sử dụng tọa độ ngẫu nhiên**.
+- **Mục đích:** Cung cấp tọa độ tâm chuẩn xác để gắn `geo_point` lên bản đồ tương tác React + `deck.gl` (qua FastAPI), **không sử dụng tọa độ ngẫu nhiên**.
 - **Cấu trúc mỗi bản ghi:**
   ```json
   {

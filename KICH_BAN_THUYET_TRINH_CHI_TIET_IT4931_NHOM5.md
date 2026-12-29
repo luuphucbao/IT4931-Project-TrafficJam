@@ -16,8 +16,8 @@
 | **2** | **Lưu Phúc Bảo** (`202416131` — Trụ cột 1) | 5–9 | Toàn bộ **Phần 2** (`2.1–2.5`: Kiến trúc Lambda, quyết định công nghệ, Docker, HDFS/Parquet) + **`3.1`** (HDFS chịu lỗi & Kafka) |
 | **3** | **Nguyễn Hùng Anh** (`202416113` — Trụ cột 2) | 10 | **`3.2`**: ETL Taxi 5 tầng, `STRtree`/`WKB` broadcast, Shoelace/GeoJSON, MongoDB & Elasticsearch 8.12 |
 | **4** | **Bùi Anh Minh** (`202400059` — Trụ cột 3) | 10–11 | **`3.3`**: Phân tích lô, lý do chọn IQR, Greenwald–Khanna, 6.312 ngưỡng, O–D, Variety Join, Cache & PostgreSQL |
-| **5** | **Đặng Trung Hiếu** (`202416201` — Trụ cột 4) | 12–16 | **`3.4`** (Streaming, Watermark, `alert_rules`, SSE) + **`4.1`** (Demo 4 tab) + **`4.2`** (Đánh giá `Table 12–14`) + kết lời **`4.3`** |
-| **Q&A** | **Cả nhóm** *(theo bảng `4.3`)* | 16–18 | `Câu 1, 6`: Bảo · `Câu 2, 3`: **Hùng Anh** · `Câu 5, 7`: **Minh** · `Câu 4`: Hiếu |
+| **5** | **Đặng Trung Hiếu** (`202416201` — Trụ cột 4) | 12–17 | **`3.4`** (Streaming, Watermark, `alert_rules`, SSE) + **`4.1`** (Demo 4 tab) + **`4.2`** (Đánh giá `Table 12–14`) + kết lời **`4.3`** |
+| **Q&A** | **Cả nhóm** *(theo bảng `4.3`)* | 17–19 | `Câu 1, 6`: Bảo · `Câu 2, 3`: **Hùng Anh** · `Câu 5, 7`: **Minh** · `Câu 4`: Hiếu |
 
 > **Nguyên tắc nói sâu để đáp ứng câu hỏi kỹ thuật của cô:**  
 > - Mỗi quyết định đều đi trọn 4 ý: **Vấn đề hệ thống gặp phải → Phương án đã cân nhắc / tại sao cách cũ sai → Cơ chế bên trong chúng em chọn → Con số đo kiểm chứng minh.**  
@@ -356,7 +356,7 @@
 
 ---
 
-## LƯỢT 5 — **Đặng Trung Hiếu** (`202416201` — Trụ cột 4) · Trang 12–16
+## LƯỢT 5 — **Đặng Trung Hiếu** (`202416201` — Trụ cột 4) · Trang 12–17
 
 ### 3.4. Xử lý luồng thời gian thực, lọc nhiễu và đẩy SSE
 
@@ -396,7 +396,7 @@
 
 ### 4.2. Đánh giá hiệu năng thực nghiệm theo 3 câu hỏi kỹ thuật
 
-> *[Quay lại PDF trang 14–16, đối chiếu `Figure 11` và `Table 12–14`]*  
+> *[Quay lại PDF trang 14–17, đối chiếu `Figure 11` và `Table 12–14`]*  
 > "Cuối cùng, nhóm tổng hợp toàn bộ kết quả đo thực nghiệm theo đúng **3 câu hỏi kỹ thuật cốt lõi** thay vì liệt kê nhật ký máy:
 >
 > **Câu hỏi 1 — Tầng lưu trữ và xử lý lô chịu tải ra sao (`Figure 11` & `Table 12`)?**  

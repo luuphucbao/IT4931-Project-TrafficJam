@@ -680,7 +680,7 @@ Elasticsearch sink ghi lũy đẳng theo khóa \texttt{alert\_\{location\_id\}\_
 \subsection{Giao diện Demo React 4 tab và kịch bản trình diễn}
 \label{subsec:demo_ui}
 
-Ứng dụng web chạy tại \texttt{http://localhost:8000} (FastAPI phục vụ cả API và bản build \texttt{frontend/dist}). Góc phải đầu trang hiển thị nguồn hiện hành: \emph{``Trực tiếp từ Kafka''} hoặc \emph{``Phát lại bản lưu''}.
+Ứng dụng web chạy tại \texttt{http://localhost:8000} (FastAPI phục vụ cả API và bản build \texttt{frontend/dist}). Góc phải đầu trang hiển thị nguồn hiện hành: \emph{``Trực tiếp từ Kafka''} hoặc \emph{``Phát lại bản lưu''}. \Cref{fig:demo_screens} là ảnh chụp cả 4 tab khi chạy trực tiếp.
 
 \begin{table}[htbp]
   \centering
@@ -701,17 +701,31 @@ Elasticsearch sink ghi lũy đẳng theo khóa \texttt{alert\_\{location\_id\}\_
 
 \begin{figure}[htbp]
   \centering
-  \begin{subfigure}[t]{0.48\textwidth}
-    \begin{tcolorbox}[breakable=false, colback=softbg, colframe=rulegray, height=3.1cm, valign=center, halign=center]
-      \footnotesize\color{muted}\textbf{[Chờ ảnh chụp Demo]}\\Tab 1: Bản đồ điểm nghẽn (deck.gl)
-    \end{tcolorbox}
+  \setlength{\fboxsep}{0pt}
+  \captionsetup[subfigure]{font=footnotesize,skip=3pt}
+  \begin{subfigure}[t]{0.49\textwidth}
+    \centering
+    \fcolorbox{rulegray}{white}{\includegraphics[width=\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax]{p04_demo_tab1_map.png}}
+    \caption{Tab 1: Bản đồ điểm nghẽn, cửa sổ 00:35 có 3/43 khu vực dưới ngưỡng IQR (viền đậm).}
   \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.48\textwidth}
-    \begin{tcolorbox}[breakable=false, colback=softbg, colframe=rulegray, height=3.1cm, valign=center, halign=center]
-      \footnotesize\color{muted}\textbf{[Chờ ảnh chụp Demo]}\\Tab 2: Luồng thời gian thực (SSE)
-    \end{tcolorbox}
+  \begin{subfigure}[t]{0.49\textwidth}
+    \centering
+    \fcolorbox{rulegray}{white}{\includegraphics[width=\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax]{p04_demo_tab2_live.png}}
+    \caption{Tab 2: Luồng thời gian thực (SSE), 44 cửa sổ đã nhận, đỉnh điểm 8 khu vực lúc 00:23.}
   \end{subfigure}
-  \caption{Vị trí chèn ảnh chụp màn hình thật khi trình diễn chế độ trực tiếp trên cụm Docker.}
+
+  \vspace{6pt}
+  \begin{subfigure}[t]{0.49\textwidth}
+    \centering
+    \fcolorbox{rulegray}{white}{\includegraphics[width=\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax]{p04_demo_tab3_history.png}}
+    \caption{Tab 3: Dải phân vị 24 giờ của Midtown Center và bản đồ nhiệt SRI theo quận.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\textwidth}
+    \centering
+    \fcolorbox{rulegray}{white}{\includegraphics[width=\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax]{p04_demo_tab4_system.png}}
+    \caption{Tab 4: Các tầng Lambda, quy mô dữ liệu và trạng thái từng container.}
+  \end{subfigure}
+  \caption{Ảnh chụp Dashboard khi chạy trực tiếp trên cụm Docker (Kafka $\to$ Spark $\to$ SSE, tua nhanh 12 lần) ngày 29/12/2026. Để tiết kiệm RAM, lần chạy này tắt \texttt{resourcemanager}, \texttt{kafka-ui} và \texttt{mongodb} nên Tab 4 báo 10/13 container phản hồi.}
   \label{fig:demo_screens}
 \end{figure}
 

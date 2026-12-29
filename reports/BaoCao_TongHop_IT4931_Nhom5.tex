@@ -25,6 +25,7 @@
 \usepackage{array}
 \usepackage{enumitem}
 \usepackage{float}
+\usepackage[section]{placeins}
 \usepackage{caption}
 \usepackage{subcaption}
 \usepackage{titlesec}
@@ -147,10 +148,10 @@
   \toprule
   \textbf{TT} & \textbf{Họ và tên} & \textbf{MSSV} & \textbf{Trụ cột chuyên môn} & \textbf{Phân công} \\
   \midrule
-  1 & Lưu Phúc Bảo & 202416131 & Trụ cột 1: Hạ tầng Docker, HDFS Lake, benchmark I/O, Kafka Producer & 1.1, 1.2, 1.3 (RAM/Lambda), 1.4 (múi giờ), 2.1 (Docker/HDFS), 2.2 (Kafka, HDFS), 2.3 (kafka-python-ng, pacing), 2.4, 3.1, 4.2.1 (I/O), 4.3 (Câu 1, 6) \\
-  2 & Nguyễn Hùng Anh & 202416113 & Trụ cột 2: MongoDB, Elasticsearch mapping, ETL Taxi \& Spatial Join NYPD & 1.4 (NYPD, GeoJSON), 2.2 (NoSQL/ES), 2.3 (PyArrow, STRtree), 3.2, 4.2.1 (Taxi, NYPD), 4.2.3 (ES), 4.3 (Câu 2, 3) \\
+  1 & Lưu Phúc Bảo & 202416131 & Trụ cột 1: Hạ tầng Docker, HDFS Lake, benchmark I/O, Kafka Producer & 1.1, 1.2, 1.3 (RAM/Lambda), 1.4 (múi giờ), 2.1 (Docker/HDFS), 2.2 (Kafka, HDFS), 2.3, 3.1, 4.2.1 (I/O), 4.3 (Câu 1, 6) \\
+  2 & Nguyễn Hùng Anh & 202416113 & Trụ cột 2: MongoDB, Elasticsearch mapping, ETL Taxi \& Spatial Join NYPD & 1.4 (NYPD, GeoJSON), 2.2 (NoSQL/ES), 3.2, 4.2.1 (Taxi, NYPD), 4.2.3 (ES), 4.3 (Câu 2, 3) \\
   3 & Bùi Anh Minh & 202400059 & Trụ cột 3: Phân tích lô, xu hướng, ma trận O--D, ngưỡng IQR 6.312 ô & 1.3 (IQR), 2.2 (Spark/DuckDB lô), 3.3, 4.2.1 (IQR, O--D, Cache), 4.2.3 (PG), 4.3 (Câu 5, 7) \\
-  4 & Đặng Trung Hiếu & 202416201 & Trụ cột 4: Spark Streaming, Kafka SSE, FastAPI/React Dashboard & 1.4 (pickup\_hour), 2.1 (SSE), 2.2 (SSE/UI), 2.3 (Spark image, CB), 2.5, 3.4, 4.1, 4.2.2, 4.2.3 (API/UI/test), 4.3 (Câu 4) \\
+  4 & Đặng Trung Hiếu & 202416201 & Trụ cột 4: Spark Streaming, Kafka SSE, FastAPI/React Dashboard & 1.4 (pickup\_hour), 2.1 (SSE), 2.2 (SSE/UI), 2.4, 3.4, 4.1, 4.2.2, 4.2.3 (API/UI/test), 4.3 (Câu 4) \\
   \bottomrule
 \end{tabularx}%
 }
@@ -207,7 +208,7 @@ Dữ liệu di chuyển từ taxi và xe công nghệ phát sinh liên tục v�
 \begin{enumerate}
   \item \textbf{Bức tranh vĩ mô \& xu hướng 3V:} Theo dõi dung lượng HDFS, tốc độ luồng Kafka, hồ sơ vận tốc theo 24 giờ, xu hướng 366 ngày và Top hành lang O--D trọng điểm.
   \item \textbf{Cảnh báo điểm nóng thời gian thực:} Khi vận tốc trung vị trong cửa sổ 5 phút của một khu vực rơi xuống dưới ngưỡng IQR lịch sử của chính khu vực đó ở cùng khung giờ, hệ thống đẩy cảnh báo ngay tới trình duyệt.
-  \item \textbf{Truy vết bối cảnh sự cố \& thời tiết:} Đối chiếu điểm nóng với lưới mật độ tai nạn giao thông (\texttt{NYPD\_Crash\_Data}) và điều kiện mưa lớn theo giờ để hỗ trợ giải thích nguyên nhân.
+  \item \textbf{Truy vết bối cảnh sự cố \& thời tiết:} Đối chiếu điểm nóng với lưới mật độ tai nạn giao thông và điều kiện mưa lớn theo giờ để hỗ trợ giải thích nguyên nhân.
 \end{enumerate}
 
 \subsection{Chứng minh định lượng đặc trưng 3V trên dữ liệu năm 2024}
@@ -263,6 +264,7 @@ Mọi lựa chọn kiến trúc và công nghệ ở Phần~2 xuất phát từ 
   \end{tabularx}
 \end{table}
 
+\FloatBarrier
 \subsection{Bốn lỗi dữ liệu đã phát hiện và cách xử lý}
 \label{subsec:data_pitfalls}
 
@@ -296,7 +298,7 @@ Kiểm chứng chéo dữ liệu thô và luồng chạy đã phát hiện bốn
 
 \noindent Các thành phần từ Kafka, HDFS, Parquet, Spark, DuckDB, PostgreSQL, Elasticsearch, MongoDB cho tới FastAPI/SSE/React/deck.gl đều được chọn theo các ràng buộc nêu ở Phần~1 và đối chiếu với phương án thay thế cùng tầng.
 
-\subsection{Kiến trúc tổng thể Lambda 4 tầng và luồng đẩy SSE}
+\subsection{Kiến trúc tổng thể Lambda 4 tầng}
 \label{subsec:lambda_arch}
 
 \Cref{fig:lambda_arch} trình bày kiến trúc hiện hành khớp với mô hình môn học: tầng thu thập dùng Kafka; tầng lô dùng HDFS + Spark; tầng tốc độ dùng Spark Structured Streaming; tầng phục vụ kết hợp PostgreSQL (batch view), Elasticsearch (real-time view) và Kafka topic cảnh báo riêng đẩy xuống trình duyệt bằng Server-Sent Events (SSE).
@@ -313,13 +315,13 @@ Kiểm chứng chéo dữ liệu thô và luồng chạy đã phát hiện bốn
   ]
     % Cột 1: Thu thập (x=0)
     \node[box] (raw) at (0, 0) {\textbf{Nguồn lịch sử}\\Taxi 41,17M, NYPD 2,16M\\GeoJSON, thời tiết};
-    \node[box] (prod) at (0, -2.1) {\textbf{Kafka Producer}\\10k NDJSON (NY TZ)\\8\% trễ 2--12 phút};
-    \node[warnbox] (replay) at (0, -4.55) {\textbf{Dự phòng Replay}\\DuckDB + \texttt{reports/}\\Tự dò Kafka mỗi 30\,s};
+    \node[box] (prod) at (0, -2.1) {\textbf{Kafka Producer}\\10k NDJSON\\8\% trễ 2--12 phút};
+    \node[warnbox] (replay) at (0, -4.55) {\textbf{Dự phòng Replay}\\\texttt{DuckDB và reports/}\\Tự dò Kafka mỗi 30\,s};
 
     % Cột 2: Lưu trữ & Đệm (x=4.1)
     \node[box, minimum width=3.35cm, text width=3.15cm] (hdfs) at (4.1, 0) {\textbf{HDFS + MongoDB}\\Parquet 128\,MB (Rep 2)\\Chỉ mục \texttt{2dsphere}};
     \node[box, minimum width=3.35cm, text width=3.15cm] (ktrip) at (4.1, -2.1) {\textbf{Kafka Topic}\\ \texttt{traffic-trip-events}\\3 partition, \texttt{key=zone}};
-    \node[darkbox, minimum width=3.35cm, text width=3.15cm] (kalert) at (4.1, -4.55) {\textbf{Kafka Alert Topic}\\{\fontsize{6.1}{7.2}\selectfont\texttt{traffic-congestion-alerts}}\\3 partition, \texttt{acks=all}};
+    \node[darkbox, minimum width=3.35cm, text width=3.15cm] (kalert) at (4.1, -4.55) {\textbf{Kafka Alert Topic}\\{\fontsize{6.1}{7.2}\selectfont\texttt{traffic-congestion-alerts}}\\3 partition};
 
     % Cột 3: Xử lý & Backend API (x=8.45)
     \node[box, minimum width=3.25cm, text width=3.05cm] (batch) at (8.45, 0) {\textbf{Spark Batch / ETL}\\Làm sạch 39,04M dòng\\6.312 ngưỡng IQR, O--D};
@@ -328,7 +330,7 @@ Kiểm chứng chéo dữ liệu thô và luồng chạy đã phát hiện bốn
 
     % Cột 4: Serving & Hiển thị (x=12.65)
     \node[darkbox, minimum width=3.15cm, text width=2.95cm] (pg) at (12.65, 0) {\textbf{PostgreSQL 15}\\Batch view\\(\texttt{iqr\_matrix}, O--D)};
-    \node[darkbox, minimum width=3.15cm, text width=2.95cm] (es) at (12.65, -2.1) {\textbf{Elasticsearch 8.12}\\Real-time view\\(\texttt{geo\_point}, ngắt 60\,s)};
+    \node[darkbox, minimum width=3.15cm, text width=2.95cm] (es) at (12.65, -2.1) {\textbf{Elasticsearch 8.12}\\Real-time + NYPD\\(\texttt{geo\_point}, ngắt 60\,s)};
     \node[box, minimum width=3.15cm, text width=2.95cm] (ui) at (12.65, -4.55) {\textbf{React 19 Dashboard}\\deck.gl, \mbox{MapLibre}\\Recharts -- 4 tab, SSE};
 
     % Nhãn cột tầng
@@ -348,7 +350,9 @@ Kiểm chứng chéo dữ liệu thô và luồng chạy đã phát hiện bốn
     \draw[arr] (api.east) -- node[above, lbl, yshift=1pt]{SSE} (ui.west);
 
     % Broadcast 6.312 ngưỡng từ Batch xuống Streaming (thẳng đứng)
-    \draw[arr] (batch.south) -- node[right, lbl, xshift=2pt]{Broadcast 6.312 ô} (stream.north);
+    \draw[arr] (batch.south) -- node[left, lbl, xshift=-2pt]{Broadcast 6.312 ô} (stream.north);
+    % Batch ETL (P02) nạp dữ liệu tai nạn NYPD và 263 vùng vào Elasticsearch (sync_to_elasticsearch.py)
+    \draw[arr, rounded corners=3pt] ([xshift=0.95cm]batch.south) -- (9.40, -1.05) -- node[above, lbl, yshift=1pt]{NYPD 1,92M + 263 vùng} (12.65, -1.05) -- (es.north);
 
     % Hành lang giữa hàng 2 và hàng 3 (y=-3.08 và y=-3.46, tách biệt hoàn toàn)
     \draw[arr, rounded corners=3pt] (stream.south) -- (8.45, -3.08) -- node[above, lbl, yshift=1pt]{cảnh báo micro-batch} (4.1, -3.08) -- (kalert.north);
@@ -362,8 +366,8 @@ Kiểm chứng chéo dữ liệu thô và luồng chạy đã phát hiện bốn
   \label{fig:lambda_arch}
 \end{figure}
 
-Toàn bộ hạ tầng được đóng gói trong \texttt{docker/docker-compose.yml} gồm \textbf{15 dịch vụ} (14 container chạy nền và 1 init container \texttt{kafka-init}), chia profile RAM an toàn (\texttt{storage}, \texttt{streaming}, \texttt{full}) như ở \Cref{tab:docker_services}.
-Riêng dashboard chạy trên host Python/Node để tiết kiệm RAM cụm.
+Toàn bộ hạ tầng được đóng gói gồm \textbf{15 dịch vụ}, chia profile RAM an toàn (\texttt{storage}, \texttt{batch}, \texttt{streaming}, \texttt{full}) như ở \Cref{tab:docker_services}.
+Riêng dashboard chạy trên host Python/Node.js để tiết kiệm RAM cụm.
 
 \begin{table}[htbp]
   \centering
@@ -375,15 +379,12 @@ Riêng dashboard chạy trên host Python/Node để tiết kiệm RAM cụm.
     \textbf{Nhóm dịch vụ} & \textbf{Container} & \textbf{Cổng host} & \textbf{RAM limit} & \textbf{Vai trò / Ghi chú cấu hình} \\
     \midrule
     HDFS \& YARN (5) & \texttt{namenode}, \texttt{datanode1/2}, \texttt{resourcemanager}, \texttt{nodemanager} & 9870/9000, 9864/65, 8088 & 1,5G + 4$\times$1G & Block 128\,MB, Rep=2; mount \texttt{../data:/opt/data:ro} \\
-    Kafka (4) & \texttt{zookeeper}, \texttt{kafka}, \texttt{kafka-ui}, \texttt{kafka-init} (init) & 2181, 29092, 8085 & 0,5G + 1G + 0,5G & Confluent 7.5; tạo sẵn 2 topic (3 partition mỗi topic) \\
+    Kafka (4) & \texttt{zookeeper}, \texttt{kafka}, \texttt{kafka-ui}, \texttt{kafka-init} & 2181, 29092, 8085 & 0,5G + 1G + 0,5G & Confluent 7.5; tạo sẵn 2 topic (3 partition mỗi topic) \\
     Spark 3.5 (3) & \texttt{spark-master}, \texttt{spark-worker-1/2} & 8080/7077, 8081/82 & 1G + 2$\times$2G & Image \texttt{it4931/spark:3.5.0}; mount \texttt{src}, \texttt{data}, \texttt{reports} \\
     Databases (3) & \texttt{mongodb} 6.0, \texttt{elasticsearch} 8.12, \texttt{postgres} 15 & 27017, 9200, 5432 & 1G, 2G, 0,5G & ES Heap cố định \texttt{-Xms1g -Xmx1g}, tắt xpack security \\
     \bottomrule
   \end{tabularx}
 \end{table}
-
-\noindent\textbf{Cách chia RAM cho Spark Worker:} Mỗi container worker có trần 2\,GB RAM, nhưng trong \texttt{docker/spark.env} nhóm chỉ cấp 1,5\,GB và 2 core cho JVM của Spark; phần $\approx$512\,MB còn lại chừa cho tiến trình Python và Apache Arrow khi chạy PySpark để tránh bị Docker ngắt vì tràn RAM. Khi chạy thực nghiệm, script submit giữ cấu hình mặc định (1 core / 1\,GB JVM mỗi worker) để an toàn cho laptop; mức này dư cho xử lý luồng, còn với xử lý lô trên máy chủ lớn hơn chỉ cần nâng \texttt{--executor-cores} và \texttt{--executor-memory} để chạy nhanh hơn và cache vừa RAM.
-
 \subsection{Ma trận quyết định công nghệ từng tầng}
 \label{subsec:tech_decisions}
 
@@ -391,56 +392,38 @@ Riêng dashboard chạy trên host Python/Node để tiết kiệm RAM cụm.
 
 \begin{table}[htbp]
   \centering
-  \caption{Ma trận lập luận lựa chọn công nghệ (kiến trúc tổng thể và 6 tầng kỹ thuật).}
+  \caption{Ma trận lập luận lựa chọn công nghệ}
   \label{tab:tech_matrix}
   \footnotesize
   \setlength{\tabcolsep}{4.5pt}
   \begin{tabularx}{\textwidth}{@{}L{2.05cm}L{2.75cm}L{2.95cm}Y@{}}
     \toprule
-    \textbf{Tầng} & \textbf{Công nghệ chọn} & \textbf{Phương án đã cân nhắc} & \textbf{Lý do chọn} \\
+    \textbf{Tầng} & \textbf{Công nghệ chọn} & \textbf{Phương án đã cân nhắc} & \textbf{Lý do cốt lõi} \\
     \midrule
-    Kiến trúc tổng thể & \textbf{Lambda} (Batch + Speed + Serving) & Thuần Batch; thuần Kappa & Ngưỡng IQR cần quét toàn bộ 41,17M chuyến lịch sử, trong khi cảnh báo cần cửa sổ 5 phút; Lambda khớp đúng cả hai yêu cầu và khớp Slide~2 môn học \\
+    Kiến trúc tổng thể & \textbf{Lambda} (Batch + Speed + Serving) & Thuần Batch; thuần Kappa & \textbf{Chọn Lambda:} tách bạch đúng nhu cầu quét lịch sử 41,17M chuyến (IQR) và cảnh báo luồng 5 phút.\newline
+    \emph{Không chọn:} \textbf{Thuần Batch} quá chậm để cảnh báo tức thì; \textbf{thuần Kappa} khó tính lại phân vị toàn cục cả năm 2024. \\
     \midrule
-    Thu thập luồng & \textbf{Apache Kafka 7.5} (3 partition, \texttt{key=zone}) & RabbitMQ; MQTT; NATS JetStream & Kafka là log bền đọc lại được: cùng 1 luồng cấp cho Speed Layer và có thể lưu về HDFS cho Batch Layer; partition theo \texttt{PULocationID} giữ thứ tự theo khu vực; tích hợp gốc với Spark \\
+    Thu thập luồng & \textbf{Apache Kafka 7.5} (3 partition, \texttt{key=zone}) & RabbitMQ; MQTT; NATS JetStream & \textbf{Chọn Kafka:} log bền đọc lại được, giữ thứ tự theo \texttt{PULocationID} và tích hợp gốc với Spark.\newline
+    \emph{Không chọn:} \textbf{RabbitMQ} xóa tin sau khi đọc (khó phát lại); \textbf{MQTT} chỉ tối ưu IoT nhẹ; \textbf{NATS JetStream} ít hệ sinh thái Spark hơn. \\
     \midrule
-    Lưu trữ lô & \textbf{HDFS} (128\,MB, Rep=2) + \textbf{Parquet} (Snappy/ZSTD) & CSV; ORC; Avro; Delta Lake / Iceberg & Chịu lỗi bằng nhân bản (đã thử tắt DataNode 2 vẫn đọc đủ). Parquet nén cột giảm 84,4\% dung lượng (4.237 xuống 661\,MB), full scan nhanh 15,97$\times$, pushdown nhanh 18,49$\times$. Dữ liệu 2024 chỉ ghi 1 lần nên chưa cần ACID của Delta/Iceberg \\
+    Lưu trữ lô & \textbf{HDFS} (128\,MB, Rep=2) + \textbf{Parquet} (Snappy/ZSTD) & CSV; ORC; Avro; Delta Lake / Iceberg & \textbf{Chọn HDFS+Parquet:} chịu lỗi nhân bản, nén cột giảm 84,4\% dung lượng và đọc nhanh 16--18$\times$.\newline
+    \emph{Không chọn:} \textbf{CSV} nặng và chậm; \textbf{ORC} kém phổ biến ngoài Hive; \textbf{Avro} lưu theo dòng chậm phân tích; \textbf{Delta/Iceberg} thừa ACID cho dữ liệu chỉ ghi 1 lần. \\
     \midrule
-    Xử lý dữ liệu & \textbf{Apache Spark 3.5} + \textbf{DuckDB} (local replay) & Hadoop MapReduce; Apache Flink; Pandas thuần & Một API thống nhất cho cả lô lẫn luồng; Structured Streaming hỗ trợ sẵn event-time watermark và cửa sổ trượt. DuckDB (C++ vector hóa, không cần JVM) chạy nhanh chế độ phát lại trên máy cá nhân (Docker $\approx$7,4--7,9\,GB RAM) với chung \texttt{alert\_rules.py}. Pandas không nạp nổi 39M dòng \\
+    Xử lý dữ liệu & \textbf{Apache Spark 3.5} + \textbf{DuckDB} (local replay) & Hadoop MapReduce; Apache Flink; Pandas thuần & \textbf{Chọn Spark+DuckDB:} Spark thống nhất API lô/luồng (có Watermark); DuckDB chạy local nhanh không cần JVM.\newline
+    \emph{Không chọn:} \textbf{MapReduce} chậm do ghi đĩa trung gian; \textbf{Flink} thiếu hệ sinh thái lô/ETL gọn như Spark; \textbf{Pandas} tràn RAM với 39M dòng. \\
     \midrule
-    CSDL NoSQL \& Serving & \textbf{PostgreSQL 15} (batch) + \textbf{ES 8.12} (real-time) + \textbf{MongoDB 6.0} (GIS) & Gộp hết vào ES; gộp hết vào PG; PostGIS & PG giữ ràng buộc khóa chính \texttt{(location\_id, hour\_of\_day)} cho 6.312 ngưỡng. ES đánh chỉ mục gần thời gian thực (\texttt{geo\_point}/\texttt{geo\_shape}, \texttt{geohash\_grid}) không lưu 41,17M dòng thô để bảo vệ Heap 1\,GB. MongoDB lưu nguyên GeoJSON, chỉ mục \texttt{2dsphere} \\
+    CSDL NoSQL \& Serving & \textbf{PostgreSQL 15} + \textbf{ES 8.12} + \textbf{MongoDB 6.0} & Gộp hết vào ES; gộp hết vào PG; PostGIS & \textbf{Chọn tách 3 DB theo đúng việc:} \textbf{PostgreSQL 15} giỏi lưu bảng tổng hợp có cấu trúc chặt (khóa chính rõ ràng, không trùng dòng) nên hợp 5 bảng thống kê lịch sử; \textbf{Elasticsearch 8.12} giỏi tìm kiếm, lọc và gom nhóm không gian siêu nhanh trên lượng điểm lớn (gần 2M vụ tai nạn thành ô lưới Geohash, lọc cảnh báo nóng); \textbf{MongoDB 6.0} giỏi lưu nguyên bản JSON/GeoJSON lồng nhau mà không cần tách nhiều bảng, kèm chỉ mục \texttt{2dsphere} hỏi điểm nằm trong vùng nào.\\
     \midrule
-    API \& Đẩy thời gian thực & \textbf{FastAPI + Uvicorn + SSE} & Streamlit; WebSocket; Grafana & Streamlit chạy lại cả script mỗi lần tương tác và chỉ polling. Dashboard chỉ cần đẩy 1 chiều server sang client nên SSE chạy trên HTTP thường, tự nối lại kèm \texttt{Last-Event-ID} gọn hơn WebSocket. Grafana mạnh time-series nhưng yếu bản đồ đa giác tùy biến \\
+    API \& Đẩy thời gian thực & \textbf{FastAPI + Uvicorn + SSE} & Streamlit; WebSocket; Grafana & \textbf{Chọn FastAPI+SSE:} đẩy 1 chiều gọn trên HTTP thường, tự nối lại kèm \texttt{Last-Event-ID}.\newline
+    \emph{Không chọn:} \textbf{Streamlit} chạy lại cả script mỗi thao tác; \textbf{WebSocket} thừa 2 chiều, quản lý state phức tạp hơn; \textbf{Grafana} yếu bản đồ đa giác tùy biến. \\
     \midrule
-    Giao diện bản đồ \& biểu đồ & \textbf{React 19 + TS + Vite}, \textbf{deck.gl + MapLibre}, \textbf{Recharts} & Folium; Leaflet; Pydeck; D3 thuần; Plotly & WebGL (deck.gl) vẽ mượt 263 đa giác cùng các ô lưới tai nạn (974 ô cục bộ / 1.420 ô ES live), chỉ cập nhật dữ liệu đổi; Carto Positron miễn phí không cần API key; React lazy-load tách chunk bản đồ. Recharts khai báo nhanh, nhẹ hơn Plotly cho biểu đồ cột/đường \\
+    Giao diện bản đồ \& biểu đồ & \textbf{React 19 + TS + Vite}, \textbf{deck.gl + MapLibre}, \textbf{Recharts} & Folium; Leaflet; Pydeck; D3 thuần; Plotly & \textbf{Chọn React+deck.gl+Recharts:} render WebGL mượt 263 đa giác + lưới tai nạn, biểu đồ nhẹ.\newline
+    \emph{Không chọn:} \textbf{Folium} tĩnh/chậm cập nhật luồng; \textbf{Leaflet} (SVG/Canvas) yếu lớp lớn; \textbf{Pydeck} dính backend Python; \textbf{D3 thuần} tốn công code; \textbf{Plotly} nặng bundle hơn Recharts. \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\subsection{Quyết định ở mức thư viện và kỹ thuật triển khai chi tiết}
-\label{subsec:lib_decisions}
-
-Ngoài kiến trúc lớn, các thư viện và kỹ thuật triển khai dưới đây ảnh hưởng lớn tới tốc độ và độ ổn định khi chạy trên máy cá nhân (\Cref{tab:lib_matrix}).
-
-\begin{table}[htbp]
-  \centering
-  \caption{Lý do lựa chọn các thư viện và cơ chế kỹ thuật quan trọng.}
-  \label{tab:lib_matrix}
-  \footnotesize
-  \begin{tabularx}{\textwidth}{@{}L{3.55cm}L{2.8cm}Y@{}}
-    \toprule
-    \textbf{Thư viện / Kỹ thuật} & \textbf{Thay thế cho} & \textbf{Lý do kỹ thuật \& tác động} \\
-    \midrule
-    \texttt{PyArrow} & Đọc/ghi Pandas thuần & Đọc/ghi Parquet theo lô không copy bộ nhớ, chuyển đổi CSV đối chứng 4,14~GiB ổn định (đã vá lỗi thiếu \texttt{import pyarrow as pa} ở \texttt{export\_raw\_csv.py}) \\
-    \texttt{Shapely 2.0 STRtree} & Vòng lặp điểm--đa giác $O(N \times M)$ & Cây R-tree trên 263 đa giác TLC đối chiếu 1,92M tọa độ NYPD: 32.025 vụ/s (host) và \textbf{69.374 vụ/s} (Spark \texttt{@pandas\_udf}) \\
-    \texttt{kafka-python-ng} & \texttt{kafka-python} cũ & Bản gốc lỗi tương thích trên Python 3.12--3.14; nhánh \texttt{-ng} giữ nguyên API và chạy ổn trên Python 3.14.5 \\
-    Image \texttt{it4931/spark:3.5.0} & \texttt{bitnami/spark:3.5.0} & Image gốc bị gỡ khỏi Docker Hub năm 2025; kế thừa \texttt{bitnamilegacy/spark:3.5.0} và đóng gói sẵn \texttt{numpy}, \texttt{pandas}, \texttt{pyarrow}, \texttt{requests}, \texttt{duckdb} \\
-    \texttt{Douglas-Peucker} + \texttt{gzip} + \texttt{ETag/304} & Trả GeoJSON thô 14,2\,MB mỗi request & Giản lược ranh giới $\approx$ 20\,m (\texttt{0.0002$^\circ$}), nén sẵn 1 lần theo phiên bản tệp: giảm \textbf{14,2\,MB $\to$ 60\,KB} nén, độ trễ \textbf{122\,ms $\to$ 3,7\,ms} \\
-    Circuit breaker 60\,s cho ES sink & Chờ timeout ES ở mỗi micro-batch & Khi container ES tắt, mỗi lần gọi bulk mất thêm \textbf{3,9\,s}; ngắt mạch 60\,s (cùng cờ \texttt{--es-host none}) giữ cho luồng Kafka không bị nghẽn \\
-    Điều tốc theo lịch \texttt{start + n/rate} & \texttt{sleep(1/rate)} cố định & Ngủ cố định cộng dồn độ trễ gửi và sai số sleep khiến tốc độ thực tụt thấp hơn đặt; gửi theo lịch giữ đúng 99,3--1.989,3 msg/s \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
-
+\FloatBarrier
 \subsection{Minh chứng trực quan cho quyết định lưu trữ HDFS + Parquet}
 \label{subsec:storage_proof}
 
@@ -486,18 +469,18 @@ Ngoài kiến trúc lớn, các thư viện và kỹ thuật triển khai dướ
 \section{Các xử lý dữ liệu và phát hiện ùn tắc}
 \label{sec:proc}
 
-\noindent Dữ liệu đi qua 4 bước nối tiếp (Ingestion/HDFS, ETL/Spatial Join, Batch IQR, Streaming và SSE). Các ngưỡng lọc, tham số cửa sổ và quy tắc cảnh báo đều được tinh chỉnh từ kết quả đo.
+\noindent Dữ liệu trong hệ thống đi qua 4 bước nối tiếp: (1) thu thập và lưu vào HDFS, (2) làm sạch và ghép bản đồ tai nạn, (3) tính ngưỡng kẹt xe lịch sử (IQR), và (4) xử lý luồng thời gian thực để đẩy cảnh báo lên Web.
 
 \subsection{Thu thập, phân vùng HDFS, chịu lỗi và phát luồng Kafka (Trụ cột 1)}
 \label{subsec:proc_p1}
 
 Dữ liệu lô được phân vùng theo tháng tại \texttt{/bigdata/traffic/raw/taxi/year=2024/month=MM/} (tệp 47,65--61,37\,MB $\le$ 128\,MB); toàn hồ 28 tệp tĩnh gồm \textbf{53 block logic / 106 block vật lý} (12 Parquet, 37 CSV đối chứng và 4 tệp phụ trợ). Với \texttt{replication=2}, NameNode phát hiện DataNode mất kết nối qua nhịp tim heartbeat và chuyển hướng luồng đọc sang bản sao còn sống (\Cref{tab:hdfs_fault}).
 
-Ở nhánh luồng, \texttt{kafka\_trip\_producer.py} phát 22 trường JSON vào topic \texttt{traffic-trip-events} (3 partition, \texttt{key = PULocationID}). Producer giữ nguyên cặp \texttt{pickup}/\texttt{dropoff} gốc (\texttt{orig\_trip\_duration\_sec}) để tính đúng vận tốc, gắn \texttt{event\_time} theo múi giờ \texttt{America/New\_York}, chèn \textbf{8\%} gói tin trễ 2--12 phút để kiểm thử Watermark và điều tốc theo lịch \texttt{start + n/rate}.
+Ở nhánh luồng, \texttt{kafka\_trip\_producer.py} phát 22 trường JSON vào topic \texttt{traffic-trip-events} (3 partition, \texttt{key = PULocationID}). Producer giữ nguyên cặp \texttt{pickup}/\texttt{dropoff} gốc để tính đúng vận tốc, gắn \texttt{event\_time} theo múi giờ \texttt{America/New\_York}, chèn \textbf{8\%} gói tin trễ 2--12 phút để kiểm thử Watermark và điều tốc theo lịch \texttt{start + n/rate}.
 
 \begin{table}[htbp]
   \centering
-  \caption{Kịch bản kiểm thử chịu lỗi HDFS khi dừng \texttt{datanode2} (\texttt{cluster\_health\_and\_fault\_test.py}).}
+  \caption{Kịch bản kiểm thử chịu lỗi HDFS khi dừng \texttt{datanode2}}
   \label{tab:hdfs_fault}
   \footnotesize
   \begin{tabularx}{\textwidth}{@{}L{2.8cm}C{2.4cm}C{2.6cm}Y@{}}
@@ -532,6 +515,7 @@ Với dữ liệu tai nạn NYPD, quy trình ép kiểu 29 cột chuỗi, lọc 
   \label{fig:p02_nypd}
 \end{figure}
 
+\FloatBarrier
 \subsection{Phân tích lô, lý do chọn IQR và ma trận 6.312 ngưỡng (Trụ cột 3)}
 \label{subsec:proc_p3}
 
@@ -593,6 +577,7 @@ Trên Spark, phân vị được tính bằng \texttt{percentile\_approx(v, [0.1
   \label{fig:p03_ma}
 \end{figure}
 
+\FloatBarrier
 \subsection{Xử lý luồng thời gian thực, lọc nhiễu và đẩy SSE (Trụ cột 4)}
 \label{subsec:proc_p4}
 
@@ -735,6 +720,7 @@ Elasticsearch sink ghi lũy đẳng theo khóa \texttt{alert\_\{location\_id\}\_
   \item \emph{Trực tiếp trên cụm (giờ đón gốc):} Bật HDFS, Kafka, Spark; nộp job bằng \texttt{submit\_spark\_batch.sh} (kèm \texttt{MSYS\_NO\_PATHCONV=1}, \texttt{--mode cluster}, \texttt{--trigger-seconds 5}, \texttt{--starting-offsets latest}, checkpoint mới); mở dashboard (\emph{``Trực tiếp từ Kafka''}) rồi phát \texttt{kafka\_trip\_producer.py} với cờ \texttt{--original-time --speedup 12 --loop} (5\,s/cửa sổ).
 \end{enumerate}
 
+\FloatBarrier
 \subsection{Đánh giá hiệu năng thực nghiệm}
 \label{subsec:eval_perf}
 

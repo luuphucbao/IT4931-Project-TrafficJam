@@ -1,7 +1,7 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { DevCell } from '../components/bits'
-import { AXIS, COLORS, fmtDec, fmtInt, hhmm, useApi, type AlertRow, type Meta } from '../lib'
+import { AXIS, COLORS, api, fmtDec, fmtInt, hhmm, useApi, type AlertRow, type Meta } from '../lib'
 import { displayIndex, type useAlertStream } from '../useAlertStream'
 
 type Watermark = {
@@ -32,6 +32,121 @@ export default function LiveTab({ meta, stream }: { meta: Meta; stream: ReturnTy
         <StreamBlock meta={meta} stream={stream} />
       </section>
       {wm.data && <section className="section"><WatermarkBar wm={wm.data} /></section>}
+      <section className="section"><EsAlertSearch meta={meta} /></section>
+    </>
+  )
+}
+
+type EsSearchResult = {
+  total: number
+  took_ms?: number | null
+  alerts: AlertRow[]
+}
+
+// Tra cứu trực tiếp index traffic_realtime_alerts trên Elasticsearch (không fallback)
+function EsAlertSearch({ meta }: { meta: Meta }) {
+  const [severity, setSeverity] = useState<'ALL' | 'WARNING' | 'CRITICAL'>('ALL')
+  const [nearTimesSq, setNearTimesSq] = useState(false)
+  const [radiusKm, setRadiusKm] = useState('2')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [result, setResult] = useState<EsSearchResult | null>(null)
+
+  async function runSearch() {
+    setLoading(true)
+    setError(null)
+    const params = new URLSearchParams()
+    if (severity !== 'ALL') params.set('severity', severity)
+    if (nearTimesSq) {
+      params.set('lat', '40.758')
+      params.set('lon', '-73.9855')
+      params.set('radius_km', radiusKm || '2')
+    }
+    try {
+      const data = await api<EsSearchResult>(`/alerts/search?${params.toString()}`)
+      setResult(data)
+    } catch (e) {
+      setResult(null)
+      setError(e instanceof Error ? e.message : 'Không truy vấn được Elasticsearch')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <>
+      <h3>Tra cứu cảnh báo nóng trực tiếp trên Elasticsearch</h3>
+      <p className="caption">
+        Gọi trực tiếp API <code>GET /api/alerts/search</code> vào index <code>traffic_realtime_alerts</code> (không dùng fallback khi ES tắt).
+      </p>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginBottom: 12 }}>
+        <label>
+          Mức cảnh báo:{' '}
+          <select value={severity} onChange={(e) => setSeverity(e.target.value as 'ALL' | 'WARNING' | 'CRITICAL')}>
+            <option value="ALL">Tất cả</option>
+            <option value="WARNING">WARNING</option>
+            <option value="CRITICAL">CRITICAL</option>
+          </select>
+        </label>
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <input type="checkbox" checked={nearTimesSq} onChange={(e) => setNearTimesSq(e.target.checked)} />
+          Quanh Times Square
+        </label>
+        {nearTimesSq && (
+          <label>
+            Bán kính (km):{' '}
+            <input
+              type="number"
+              min="0.5"
+              max="50"
+              step="0.5"
+              value={radiusKm}
+              onChange={(e) => setRadiusKm(e.target.value)}
+              style={{ width: 64 }}
+            />
+          </label>
+        )}
+        <button type="button" onClick={runSearch} disabled={loading}>
+          {loading ? 'Đang tìm...' : 'Tìm trên Elasticsearch'}
+        </button>
+      </div>
+      {error && <p className="note">Lỗi truy vấn Elasticsearch: {error}</p>}
+      {result && (
+        <>
+          <p className="note">
+            Tìm thấy <strong>{fmtInt(result.total)}</strong> cảnh báo đang kích hoạt
+            {result.took_ms != null ? ` (ES xử lý ${fmtInt(result.took_ms)} ms)` : ''}.
+          </p>
+          {result.alerts.length > 0 && (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Khu vực</th>
+                    <th>Quận</th>
+                    <th className="num">Vận tốc</th>
+                    <th className="num">Ngưỡng</th>
+                    <th className="num">Lệch</th>
+                    <th>Mức</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {result.alerts.map((a, i) => (
+                    <tr key={`${a.location_id}-${a.window_start ?? i}`}>
+                      <td>{a.zone_name}</td>
+                      <td>{a.borough}</td>
+                      <td className="num">{fmtDec(a.current_speed_kmh)} km/h</td>
+                      <td className="num">{fmtDec(a.congestion_threshold_kmh)} km/h</td>
+                      <DevCell v={a.speed_deficit_pct} classes={meta.deviation_classes} />
+                      <td><span className={`pill ${a.severity}`}>{meta.severity_label[a.severity] ?? a.severity}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
     </>
   )
 }

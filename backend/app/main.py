@@ -179,6 +179,23 @@ def stream_watermark():
     return data.watermark()
 
 
+@app.get("/api/alerts/search")
+def alerts_search(
+    severity: Optional[str] = Query(None, pattern="^(WARNING|CRITICAL|warning|critical)$"),
+    lat: Optional[float] = Query(None, ge=-90.0, le=90.0),
+    lon: Optional[float] = Query(None, ge=-180.0, le=180.0),
+    radius_km: float = Query(2.0, gt=0.0, le=50.0),
+    limit: int = Query(20, ge=1, le=100),
+):
+    """Truy vấn cảnh báo nóng trực tiếp từ Elasticsearch index traffic_realtime_alerts (không fallback)."""
+    if (lat is None) != (lon is None):
+        raise HTTPException(400, "Cần truyền đủ cả lat và lon khi lọc theo bán kính")
+    try:
+        return data.search_realtime_alerts(severity=severity, lat=lat, lon=lon, radius_km=radius_km, limit=limit)
+    except Exception as exc:
+        raise HTTPException(503, f"Không truy vấn được Elasticsearch traffic_realtime_alerts: {exc}")
+
+
 @app.get("/api/stream/alerts")
 async def stream_alerts(request: Request, last_event_id: Optional[str] = Header(None),
                         lastEventId: Optional[str] = Query(None)):

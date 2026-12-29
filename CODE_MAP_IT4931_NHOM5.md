@@ -1,7 +1,7 @@
 # Bản Đồ Tra Cứu Mã Nguồn Nhanh — Đồ Án IT4931 (Nhóm 5)
 
 **Mục đích:** Cô hỏi bất kỳ khái niệm, con số hay lỗi nào $\to$ **bấm thẳng vào link để mở đúng dòng code trong 2 giây**.  
-**Độ chính xác:** Toàn bộ số dòng được quét tự động **sau khi hoàn tất Việt hóa comment** (AST Python khớp **43/43**, `npm.cmd run build` OK, `19/19` backend tests PASS, `24/24` pillar tests PASS).
+**Độ chính xác:** Toàn bộ số dòng được quét lại **sau khi merge & cập nhật ngày 29/12/2026** (AST Python OK, `npm.cmd run build` OK, **`20/20`** backend tests PASS, `24/24` pillar tests PASS).
 
 > **Mẹo dùng nhanh trên VS Code:** Mở file này $\to$ nhấn **`Ctrl + Shift + V`** (Markdown Preview) và kéo sang nửa màn hình / cửa sổ phụ. Khi cô hỏi: bấm link (hoặc dùng **`Ctrl + P`** gõ mảnh tên file, **`Ctrl + G`** gõ số dòng, **`Ctrl + Shift + O`** nhảy tới tên hàm).
 
@@ -13,7 +13,7 @@
 | Câu / Từ khóa | Ai trả lời | Bấm mở đúng dòng code | Ý trả lời cốt lõi (1 dòng) |
 | :--- | :---: | :--- | :--- |
 | **Câu 1:** `replication factor = 2` | **Bảo** | [hdfs_batch_ingestor.py:30](src/01_ingestion_hdfs/hdfs_batch_ingestor.py#L30) · [cluster_health_and_fault_test.py:136](src/01_ingestion_hdfs/cluster_health_and_fault_test.py#L136) | 1 laptop không tạo nhiều rack vật lý độc lập; cụm 2 DataNode đặt `R=3` sẽ `under-replicated` mãi. |
-| **Câu 2:** 263 đa giác GeoJSON lưu ở đâu | **Hùng Anh** | [mongodb_ingestor.py:56](src/02_nosql_elasticsearch_etl/mongodb_ingestor.py#L56) · [elasticsearch_index_manager.py:40](src/02_nosql_elasticsearch_etl/elasticsearch_index_manager.py#L40) · [data.py:316](backend/app/data.py#L316) | HDFS raw + MongoDB `2dsphere` + ES `geo_shape`/`geo_point` + FastAPI giản lược Douglas–Peucker (`60 KB`). |
+| **Câu 2:** 263 đa giác GeoJSON lưu ở đâu | **Hùng Anh** | [mongodb_ingestor.py:56](src/02_nosql_elasticsearch_etl/mongodb_ingestor.py#L56) · [elasticsearch_index_manager.py:40](src/02_nosql_elasticsearch_etl/elasticsearch_index_manager.py#L40) · [data.py:355](backend/app/data.py#L355) | HDFS raw + MongoDB `2dsphere` + ES `geo_shape`/`geo_point` + FastAPI giản lược Douglas–Peucker (`60 KB`). |
 | **Câu 3:** `STRtree` & `WKB broadcast` | **Hùng Anh** | [spark_nypd_spatial_etl.py:25](src/02_nosql_elasticsearch_etl/spark_nypd_spatial_etl.py#L25) · [spark_nypd_spatial_etl.py:267](src/02_nosql_elasticsearch_etl/spark_nypd_spatial_etl.py#L267) | Cây R-tree tĩnh trong RAM (`MBR` lọc thô $\to$ `intersects`); Spark broadcast `WKB` (~1,4 MB) vì GEOS không pickle được. |
 | **Câu 4:** "Delta trượt" ($\delta = 1$ phút) | **Hiếu** | [spark_streaming_pipeline.py:129](src/04_streaming_dashboard/spark_streaming_pipeline.py#L129) · [spark_streaming_pipeline.py:340](src/04_streaming_dashboard/spark_streaming_pipeline.py#L340) | Cửa sổ 5 phút trượt mỗi 1 phút (chồng lấp 4 phút): cập nhật nhanh hơn & chống nhấp nháy cảnh báo. |
 | **Câu 5:** Vận tốc theo đa giác `PULocationID` | **Minh** | [spark_taxi_etl.py:446](src/02_nosql_elasticsearch_etl/spark_taxi_etl.py#L446) · [spark_iqr_congestion_detector.py:38](src/03_spark_batch_analytics/spark_iqr_congestion_detector.py#L38) | Yellow Taxi 2024 không có GPS; vận tốc `distance * 1.60934 / (dur / 3600)` gom theo mã vùng đón `1..263`. |
@@ -38,13 +38,16 @@
 | **Geohash cấp 6 & Haversine vector hóa** | **Hùng Anh** | [sync_to_elasticsearch.py:33](src/02_nosql_elasticsearch_etl/sync_to_elasticsearch.py#L33) · [sync_to_elasticsearch.py:67](src/02_nosql_elasticsearch_etl/sync_to_elasticsearch.py#L67) | Geohash cấp 6 ≈ 1,2 × 0,6 km; bulk theo lô 10.000 với `_id = collision_id` chống trùng. |
 | **Quy tắc cảnh báo chung (`LOW_SAMPLE`, 50%)** | **Hiếu** | [alert_rules.py:20](src/04_streaming_dashboard/alert_rules.py#L20) · [alert_rules.py:24](src/04_streaming_dashboard/alert_rules.py#L24) | Dùng chung cho replay & Spark: tối thiểu 3 chuyến/cửa sổ, trung vị, CRITICAL khi dưới Tukey hoặc hụt ≥50%. |
 | **ES idempotent delete & Kafka alert sink** | **Hiếu** | [spark_streaming_pipeline.py:403](src/04_streaming_dashboard/spark_streaming_pipeline.py#L403) · [spark_streaming_pipeline.py:442](src/04_streaming_dashboard/spark_streaming_pipeline.py#L442) | Hết kẹt thì `delete` đúng `_id` trên ES; ngắt mạch ES 60 s ở dòng `571` khi ES tắt. |
-| **Ngắt mạch PG/ES + `requests` tránh SDK v9/v8** | **Hiếu** | [data.py:127](backend/app/data.py#L127) · [data.py:214](backend/app/data.py#L214) | TTL cache 60 s cho lưới tai nạn ES, ngắt mạch 30 s khi PG/ES sập $\to$ tự fallback `reports/`. |
-| **Douglas–Peucker GeoJSON & ETag/304** | **Hiếu** | [data.py:316](backend/app/data.py#L316) · [main.py:56](backend/app/main.py#L56) | Giản lược ~20 m + nén `gzip` 1 lần (`14,2 MB` $\to$ `60 KB / 3,7 ms`). |
-| **Bất thường chuỗi 366 ngày (`MAD`)** | **Hiếu** | [data.py:565](backend/app/data.py#L565) | Tách xu hướng 15 ngày + mùa vụ thứ; `σ = 1,4826 · MAD`, đánh dấu `|z| > 3`. |
+| **Ngắt mạch PG/ES + `requests` tránh SDK v9/v8** | **Hiếu** | [data.py:127](backend/app/data.py#L127) · [data.py:253](backend/app/data.py#L253) | TTL cache 60 s cho lưới tai nạn ES, ngắt mạch 30 s khi PG/ES sập $\to$ tự fallback `reports/`. |
+| **Douglas–Peucker GeoJSON & ETag/304** | **Hiếu** | [data.py:355](backend/app/data.py#L355) · [main.py:56](backend/app/main.py#L56) | Giản lược ~20 m + nén `gzip` 1 lần (`14,2 MB` $\to$ `60 KB / 3,7 ms`). |
+| **Bất thường chuỗi 366 ngày (`MAD`)** | **Hiếu** | [data.py:604](backend/app/data.py#L604) | Tách xu hướng 15 ngày + mùa vụ thứ; `σ = 1,4826 · MAD`, đánh dấu `|z| > 3`. |
 | **SSE `Last-Event-ID`, `reset`, watchdog** | **Hiếu** | [alert_stream.py:52](backend/app/alert_stream.py#L52) · [alert_stream.py:181](backend/app/alert_stream.py#L181) · [alert_stream.py:261](backend/app/alert_stream.py#L261) | Bộ đệm 500 sự kiện phát bù khi reconnect; `EPISODE_GAP = 6h` tránh trộn 2 đợt phát; watchdog ngoài thread poll. |
 | **Gộp Lambda View & SLA `< 100 ms`** | **Hiếu** | [lambda_serving_layer.py:82](src/04_streaming_dashboard/lambda_serving_layer.py#L82) · [lambda_serving_layer.py:271](src/04_streaming_dashboard/lambda_serving_layer.py#L271) | Trộn Batch + Speed View cho 263 vùng; cache bộ nhớ đạt `12,06 ms`. |
 | **Lazy-load `MapTab`, `pickup_hour` trên UI** | **Hiếu** | [App.tsx:10](frontend/src/App.tsx#L10) · [LiveTab.tsx:27](frontend/src/tabs/LiveTab.tsx#L27) · [useAlertStream.ts:27](frontend/src/useAlertStream.ts#L27) | Tách chunk bản đồ (`2,7 MB` $\to$ `714 KB`); `displayIndex` chỉ tô cửa sổ đã trọn 5 phút. |
 | **Tab Hệ thống đếm `13` vs `15` dịch vụ** | **Hiếu** | [cluster.py:11](backend/app/cluster.py#L11) · [SystemTab.tsx:30](frontend/src/tabs/SystemTab.tsx#L30) | Chỉ thăm dò 13 dịch vụ runtime có cổng mạng (bỏ `nodemanager` & `kafka-init` chạy 1 lần). |
+| **Tra cứu ES cảnh báo nóng `/api/alerts/search`** | **Hiếu** | [data.py:201](backend/app/data.py#L201) · [main.py:181](backend/app/main.py#L181) · [LiveTab.tsx:47](frontend/src/tabs/LiveTab.tsx#L47) | Truy vấn trực tiếp `traffic_realtime_alerts` (lọc `WARNING`/`CRITICAL` + bán kính `geo_distance`, **không fallback**). |
+| **Kiểm chứng độ nhạy thời tiết 8 điểm (A/B)** | **Minh** | [check_weather_8pts_sensitivity.py](scripts/check_weather_8pts_sensitivity.py) | Chạy chỉ đọc đối chiếu 1 điểm vs 8 điểm ERA5 (`Manhattan: −5,90% → −1,07%`, `ρ: −0,0272 → −0,0370`). |
+| **Mã nguồn mở rộng POC (chưa tích hợp)** | **Cả nhóm** | [extensions_poc/](extensions_poc) | 3 bản mẫu minh họa hướng mở rộng: `lambda_kafka_to_hdfs/`, `es_alerts_query_api/`, `kafka_ha_backbone/`. |
 
 ---
 

@@ -198,6 +198,45 @@ def _query_es_crash_grid() -> Optional[List[Dict[str, Any]]]:
         return None
 
 
+def search_realtime_alerts(
+    severity: Optional[str] = None,
+    lat: Optional[float] = None,
+    lon: Optional[float] = None,
+    radius_km: float = 2.0,
+    limit: int = 20,
+) -> Dict[str, Any]:
+    """Truy vấn trực tiếp index traffic_realtime_alerts trên Elasticsearch (không fallback)."""
+    filters: List[Dict[str, Any]] = [{"term": {"is_congested": True}}]
+    if severity:
+        filters.append({"term": {"severity": severity.upper()}})
+    if lat is not None and lon is not None:
+        filters.append({
+            "geo_distance": {
+                "distance": f"{radius_km}km",
+                "centroid": {"lat": lat, "lon": lon},
+            }
+        })
+
+    payload: Dict[str, Any] = {
+        "size": limit,
+        "query": {"bool": {"filter": filters}},
+        "sort": [{"speed_deficit_pct": {"order": "desc"}}],
+    }
+    res = requests.post(
+        f"{config.ES_HOST}/traffic_realtime_alerts/_search",
+        json=payload,
+        timeout=3.0,
+    )
+    res.raise_for_status()
+    body = res.json()
+    hits = body.get("hits", {}).get("hits", [])
+    return {
+        "total": int(body.get("hits", {}).get("total", {}).get("value", len(hits))),
+        "took_ms": body.get("took"),
+        "alerts": [h.get("_source", {}) for h in hits],
+    }
+
+
 def _reset_pg_state() -> None:
     """Đặt lại trạng thái ngắt mạch PostgreSQL (chủ yếu dùng trong unit test)."""
     global _pg_retry_after

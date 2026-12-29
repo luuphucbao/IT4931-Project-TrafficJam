@@ -1,0 +1,157 @@
+﻿# ==============================================================================
+# OVERLAY: CỤM APACHE KAFKA 3 BROKER CHỊU LỖI, THÔNG LƯỢNG CAO (IT4931)
+# ==============================================================================
+# Dùng CHỒNG lên docker-compose.yml gốc (không sửa tệp gốc):
+#   docker compose -f docker/docker-compose.yml -f docker/docker-compose.kafka-ha.yml up -d \
+#       zookeeper kafka kafka-2 kafka-3 kafka-init kafka-ui
+# Hoặc dùng: scripts/run_kafka_cluster.ps1 | scripts/run_kafka_cluster.sh
+#
+# Thay đổi so với cụm gốc (1 broker, RF=1):
+#   - 3 broker (kafka, kafka-2, kafka-3) -> mất 1 broker hệ thống vẫn đọc/ghi bình thường.
+#   - Replication factor 3, min.insync.replicas 2, acks=all => không mất dữ liệu đã xác nhận.
+#   - Tắt auto-create topic: mọi topic được tạo tường minh bởi kafka-init với cấu hình chuẩn.
+#   - Tinh chỉnh luồng mạng / I/O / socket buffer cho thông lượng cao.
+#   - Gắn ../reports vào Spark để job streaming đọc ma trận IQR và ghi tiến độ.
+#
+# LƯU Ý khi chuyển từ cụm 1 broker cũ: topic nội bộ __consumer_offsets đã được tạo với
+# RF=1 sẽ KHÔNG tự tăng. Để có cụm HA sạch hãy xóa volume Kafka/ZooKeeper cũ trước:
+#   docker compose -f docker/docker-compose.yml -f docker/docker-compose.kafka-ha.yml down
+#   docker volume rm it4931_kafka_data it4931_zookeeper_data
+# RAM bổ sung so với cụm gốc: mem_limit 2 x 1 GB cho kafka-2, kafka-3 (heap mỗi broker 512 MB).
+# ==============================================================================
+
+x-kafka-ha-env: &kafka-ha-env
+  KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+  KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+  KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+  # --- Độ bền & chịu lỗi ---
+  KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+  KAFKA_MIN_INSYNC_REPLICAS: 2
+  KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+  KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+  KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+  KAFKA_UNCLEAN_LEADER_ELECTION_ENABLE: "false"   # không bầu replica lạc hậu làm leader (tránh mất dữ liệu)
+  KAFKA_AUTO_LEADER_REBALANCE_ENABLE: "true"      # trả leader về broker ưu tiên sau khi hồi phục
+  KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+  KAFKA_NUM_PARTITIONS: 6
+  # --- Thông lượng cao ---
+  KAFKA_NUM_NETWORK_THREADS: 3
+  KAFKA_NUM_IO_THREADS: 8
+  KAFKA_NUM_REPLICA_FETCHERS: 2
+  KAFKA_SOCKET_SEND_BUFFER_BYTES: 1048576
+  KAFKA_SOCKET_RECEIVE_BUFFER_BYTES: 1048576
+  KAFKA_SOCKET_REQUEST_MAX_BYTES: 104857600
+  KAFKA_MESSAGE_MAX_BYTES: 2097152
+  KAFKA_REPLICA_FETCH_MAX_BYTES: 2097152
+  KAFKA_COMPRESSION_TYPE: producer
+  # --- Lưu trữ log ---
+  KAFKA_LOG_RETENTION_HOURS: 48
+  KAFKA_LOG_SEGMENT_BYTES: 268435456
+  KAFKA_LOG_RETENTION_CHECK_INTERVAL_MS: 300000
+  KAFKA_LOG_CLEANER_ENABLE: "true"                # cần cho topic compacted traffic-zone-metrics
+  KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+  KAFKA_HEAP_OPTS: "-Xms512m -Xmx512m"
+
+x-kafka-healthcheck: &kafka-healthcheck
+  test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
+  interval: 15s
+  timeout: 10s
+  retries: 8
+
+volumes:
+  kafka2_data:
+    name: it4931_kafka2_data
+  kafka3_data:
+    name: it4931_kafka3_data
+
+services:
+  # Broker 1: giữ nguyên định nghĩa gốc, chỉ ghi đè cấu hình HA (environment được hợp nhất theo khóa)
+  kafka:
+    environment:
+      <<: *kafka-ha-env
+      KAFKA_BROKER_ID: 1
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+    healthcheck: *kafka-healthcheck
+
+  kafka-2:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: kafka-2
+    hostname: kafka-2
+    restart: always
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    ports:
+      - "29093:29093"
+    environment:
+      <<: *kafka-ha-env
+      KAFKA_BROKER_ID: 2
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-2:9092,PLAINTEXT_HOST://localhost:29093
+    volumes:
+      - kafka2_data:/var/lib/kafka/data
+    networks:
+      - bigdata-traffic-net
+    mem_limit: 1024m
+    healthcheck: *kafka-healthcheck
+
+  kafka-3:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: kafka-3
+    hostname: kafka-3
+    restart: always
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    ports:
+      - "29094:29094"
+    environment:
+      <<: *kafka-ha-env
+      KAFKA_BROKER_ID: 3
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-3:9092,PLAINTEXT_HOST://localhost:29094
+    volumes:
+      - kafka3_data:/var/lib/kafka/data
+    networks:
+      - bigdata-traffic-net
+    mem_limit: 1024m
+    healthcheck: *kafka-healthcheck
+
+  # Khởi tạo 4 topic (đồng bộ với src/05_kafka_streaming_backbone/kafka_config.py — có test kiểm tra)
+  kafka-init:
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-2:
+        condition: service_healthy
+      kafka-3:
+        condition: service_healthy
+    command: >
+      "
+      B=kafka:9092,kafka-2:9092,kafka-3:9092;
+      echo 'Khởi tạo 4 topic cho cụm Kafka 3 broker...';
+      kafka-topics --bootstrap-server $$B --create --if-not-exists --topic traffic-trip-events --partitions 6 --replication-factor 3 --config min.insync.replicas=2 --config retention.ms=172800000 --config segment.bytes=268435456 --config compression.type=producer --config message.timestamp.type=CreateTime;
+      kafka-topics --bootstrap-server $$B --alter --topic traffic-trip-events --partitions 6 2>/dev/null || true;
+      kafka-topics --bootstrap-server $$B --create --if-not-exists --topic traffic-zone-metrics --partitions 3 --replication-factor 3 --config cleanup.policy=compact,delete --config retention.ms=86400000 --config min.compaction.lag.ms=60000 --config segment.ms=3600000 --config min.insync.replicas=2 --config compression.type=producer;
+      kafka-topics --bootstrap-server $$B --create --if-not-exists --topic traffic-congestion-alerts --partitions 3 --replication-factor 3 --config retention.ms=604800000 --config min.insync.replicas=2 --config compression.type=producer;
+      kafka-topics --bootstrap-server $$B --create --if-not-exists --topic traffic-trip-events-dlq --partitions 1 --replication-factor 3 --config retention.ms=604800000 --config min.insync.replicas=2;
+      echo 'Trạng thái topic:';
+      kafka-topics --bootstrap-server $$B --describe
+      "
+
+  kafka-ui:
+    depends_on:
+      - kafka
+      - kafka-2
+      - kafka-3
+    environment:
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092,kafka-2:9092,kafka-3:9092
+
+  # Spark cần đọc ma trận IQR (reports/) và có thư mục checkpoint cục bộ khi chạy local
+  spark-master:
+    volumes:
+      - ../reports:/opt/reports
+  spark-worker-1:
+    volumes:
+      - ../reports:/opt/reports
+  spark-worker-2:
+    volumes:
+      - ../reports:/opt/reports

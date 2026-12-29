@@ -240,6 +240,26 @@ class ElasticsearchServingTest(unittest.TestCase):
             self.assertEqual(len(rows2), 974)
             self.assertEqual(data.map_source()["source"], "file")
 
+    def test_search_realtime_alerts_queries_es_directly(self):
+        from unittest import mock
+        fake_res = mock.MagicMock(status_code=200)
+        fake_res.json.return_value = {
+            "took": 5,
+            "hits": {
+                "total": {"value": 1},
+                "hits": [{"_source": {"location_id": 161, "zone_name": "Midtown Center", "severity": "CRITICAL"}}],
+            },
+        }
+        with mock.patch.object(data.requests, "post", return_value=fake_res) as m_post:
+            out = data.search_realtime_alerts(severity="critical", lat=40.758, lon=-73.9855, radius_km=2.0, limit=10)
+            m_post.assert_called_once()
+            sent_url = m_post.call_args[0][0]
+            sent_body = m_post.call_args[1]["json"]
+            self.assertTrue(sent_url.endswith("/traffic_realtime_alerts/_search"))
+            self.assertIn({"term": {"severity": "CRITICAL"}}, sent_body["query"]["bool"]["filter"])
+            self.assertEqual(out["total"], 1)
+            self.assertEqual(out["alerts"][0]["location_id"], 161)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -13,10 +13,10 @@
 | Lượt | Người nói | Trang PDF | Nội dung trình bày |
 | :---: | :--- | :---: | :--- |
 | **1** | **Bùi Anh Minh** (`202400059` — Trụ cột 3) | 1–4 | Mở đầu + toàn bộ **Phần 1** (`1.1–1.4`: Bài toán, 3V, 4 ràng buộc, 4 lỗi dữ liệu) |
-| **2** | **Lưu Phúc Bảo** (`202416131` — Trụ cột 1) | 5–9 | Toàn bộ **Phần 2** (`2.1–2.5`: Kiến trúc Lambda, quyết định công nghệ, Docker, HDFS/Parquet) + **`3.1`** (HDFS chịu lỗi & Kafka) |
-| **3** | **Nguyễn Hùng Anh** (`202416113` — Trụ cột 2) | 10 | **`3.2`**: ETL Taxi 5 tầng, `STRtree`/`WKB` broadcast, Shoelace/GeoJSON, MongoDB & Elasticsearch 8.12 |
+| **2** | **Lưu Phúc Bảo** (`202416131` — Trụ cột 1) | 5–8 | Toàn bộ **Phần 2** (`2.1–2.4`: Kiến trúc Lambda, quyết định công nghệ, Docker, HDFS/Parquet) + **`3.1`** (HDFS chịu lỗi & Kafka) |
+| **3** | **Nguyễn Hùng Anh** (`202416113` — Trụ cột 2) | 8–9 | **`3.2`**: ETL Taxi 5 tầng, `STRtree`/`WKB` broadcast, Shoelace/GeoJSON, MongoDB & Elasticsearch 8.12 |
 | **4** | **Bùi Anh Minh** (`202400059` — Trụ cột 3) | 10–11 | **`3.3`**: Phân tích lô, lý do chọn IQR, Greenwald–Khanna, 6.312 ngưỡng, O–D, Variety Join, Cache & PostgreSQL |
-| **5** | **Đặng Trung Hiếu** (`202416201` — Trụ cột 4) | 12–17 | **`3.4`** (Streaming, Watermark, `alert_rules`, SSE) + **`4.1`** (Demo 4 tab) + **`4.2`** (Đánh giá `Table 12–14`) + kết lời **`4.3`** |
+| **5** | **Đặng Trung Hiếu** (`202416201` — Trụ cột 4) | 12–17 | **`3.4`** (Streaming, Watermark, `alert_rules`, SSE) + **`4.1`** (Demo 4 tab) + **`4.2`** (Đánh giá `Table 11–13`) + kết lời **`4.3`** |
 | **Q&A** | **Cả nhóm** *(theo bảng `4.3`)* | 17–19 | `Câu 1, 6`: Bảo · `Câu 2, 3`: **Hùng Anh** · `Câu 5, 7`: **Minh** · `Câu 4`: Hiếu |
 
 > **Nguyên tắc nói sâu để đáp ứng câu hỏi kỹ thuật của cô:**  
@@ -124,12 +124,12 @@
 
 ---
 
-## LƯỢT 2 — **Lưu Phúc Bảo** (`202416131` — Trụ cột 1) · Trang 5–9
+## LƯỢT 2 — **Lưu Phúc Bảo** (`202416131` — Trụ cột 1) · Trang 5–8
 
 ### 2.1. Kiến trúc tổng thể Lambda 4 tầng, Docker và luồng đẩy SSE
 
-> *[Cuộn tới `Figure 1` (trang 5) và `Table 4` (trang 6)]*  
-> "Cảm ơn bạn Minh. Em là Lưu Phúc Bảo, phụ trách **Trụ cột 1: Hạ tầng Docker, Hồ dữ liệu HDFS, benchmark I/O và Kafka Producer**. Em xin đi từng cột của sơ đồ **kiến trúc Lambda 4 tầng** ở `Figure 1` để cô thấy rõ đường đi của từng gói dữ liệu:
+> *[Cuộn tới `Figure 1` (trang 5) và `Table 4` (trang 5)]*  
+> "Cảm ơn bạn Minh. Em là Lưu Phúc Bảo, phụ trách **Trụ cột 1: Hạ tầng Docker, Hồ dữ liệu HDFS, và Kafka Producer**. Em xin đi từng cột của sơ đồ **kiến trúc Lambda 4 tầng** ở `Figure 1` để cô thấy rõ đường đi của từng gói dữ liệu:
 >
 > - **Cột 1 — Thu thập & Dự phòng:**
 >   - Nhánh lô nạp dữ liệu lịch sử 2024 (Taxi 41,17M, NYPD 2,16M, GeoJSON, thời tiết) trực tiếp vào HDFS.
@@ -152,7 +152,7 @@
 
 ### 2.2. Ma trận quyết định công nghệ từng tầng
 
-> *[Chỉ vào `Table 5`, trang 6–7]*  
+> *[Chỉ vào `Table 5`, trang 6]*  
 > "Ở `Table 5`, nhóm không chỉ nêu công nghệ đã dùng mà luôn đặt cạnh **những phương án đã cân nhắc và lý do loại bỏ**:
 > - **Kiến trúc tổng thể — Lambda vs Thuần Batch / Thuần Kappa:** Thuần Batch không đáp ứng cảnh báo cửa sổ 5 phút; thuần Kappa đòi hỏi giữ toàn bộ trạng thái phân vị của 41,17 triệu chuyến trong luồng xử lý, rất tốn RAM và khó kiểm chứng lại khi sửa công thức. Lambda tách rõ hai nhánh và khớp đúng lý thuyết môn học.
 > - **Thu thập luồng — Kafka 7.5 vs RabbitMQ / MQTT / NATS JetStream:** RabbitMQ là hàng đợi xóa thông điệp sau khi consumer xác nhận đọc xong (không phát lại được cho Batch hay test lại). Nhóm chọn **Kafka** vì nó là **commit log bền đọc lại được** theo offset — cùng một luồng có thể phục vụ Speed Layer, Replay kiểm thử, hoặc hút về HDFS cho Batch Layer; đồng thời phân vùng theo `PULocationID` và tích hợp gốc với Spark Structured Streaming.
@@ -162,34 +162,24 @@
 > - **API & đẩy thời gian thực — FastAPI + SSE vs Streamlit / WebSocket / Grafana:** Streamlit chạy lại cả script Python mỗi lần người dùng bấm nút và chỉ hỗ trợ polling, rất dễ giật bản đồ. Grafana mạnh time-series nhưng yếu bản đồ đa giác tùy biến. Còn giữa SSE và WebSocket: dashboard chỉ cần **đẩy 1 chiều từ server xuống trình duyệt**, nên **SSE** chạy thẳng trên HTTP thường, tự nối lại kèm header `Last-Event-ID`, nhẹ và dễ kiểm thử hơn WebSocket nhiều.
 > - **Giao diện — React 19 + deck.gl + MapLibre + Recharts vs Folium / Leaflet / Plotly:** Folium/Leaflet vẽ SVG/DOM chậm khi chồng 263 đa giác với hàng nghìn ô tai nạn. **deck.gl chạy trên WebGL** chỉ cập nhật lớp dữ liệu thay đổi nên kéo zoom mượt; MapLibre dùng nền Carto Positron miễn phí không cần API key; React lazy-load tách chunk bản đồ; Recharts gọn nhẹ hơn Plotly cho biểu đồ cột/đường."
 
-### 2.3. Quyết định ở mức thư viện & kỹ thuật triển khai
+### 2.3. Minh chứng trực quan lưu trữ HDFS + Parquet
 
-> *[Chỉ vào `Table 6`, trang 7]*  
-> "Xuống tới mức thư viện, có 5 kỹ thuật giúp hệ thống chạy ổn định trên laptop:
-> 1. **`kafka-python-ng` thay `kafka-python` cũ:** bản gốc bị lỗi tương thích trên Python 3.12–3.14; nhánh `-ng` giữ nguyên API và chạy ổn trên Python 3.14.5.
-> 2. **Điều tốc producer theo lịch `start + n/rate` thay `sleep(1/rate)` cố định:** nếu dùng `sleep(1/rate)`, độ trễ gửi qua mạng và sai số hàm sleep sẽ cộng dồn làm tốc độ thực tụt thấp hơn đặt. Lập lịch theo mốc tuyệt đối `start + n/rate` giữ tốc độ thực cực sát từ **99,3 đến 1.989,3 msg/s**.
-> 3. **Dựng image Docker riêng `it4931/spark:3.5.0`:** image gốc `bitnami/spark:3.5.0` đã bị gỡ khỏi Docker Hub năm 2025, nên nhóm kế thừa `bitnamilegacy/spark:3.5.0` và đóng gói sẵn `numpy`, `pandas`, `pyarrow`, `requests`, `duckdb` và `shapely==2.1.2` để không phải `pip install` lại mỗi lần bật worker.
-> 4. **Giản lược GeoJSON bằng Douglas–Peucker (`0.0002° ≈ 20 m`) + nén `gzip` sẵn + `ETag/304`:** giảm dung lượng tải bản đồ từ **14,2 MB xuống 60 KB**, độ trễ từ **122 ms xuống 3,7 ms**.
-> 5. **Circuit breaker 60 giây cho Elasticsearch sink:** khi container ES tắt, mỗi lần gọi bulk bị chờ timeout mất thêm **3,9 s**. Ngắt mạch 60 s (kèm cờ `--es-host none`) giữ luồng Kafka chạy mượt không bị nghẽn. *(Hai kỹ thuật `PyArrow` và `Shapely 2.0 STRtree` bạn Hùng Anh sẽ nói sâu ngay ở Mục 3.2 ạ.)*"
-
-### 2.4. Minh chứng trực quan lưu trữ HDFS + Parquet
-
-> *[Chỉ vào `Figure 2`, trang 8]*  
+> *[Chỉ vào `Figure 2`, trang 7]*  
 > "Biểu đồ `Figure 2` chứng minh trực quan sự kết hợp giữa định dạng cột Parquet và chiến lược **phân vùng theo tháng** ở `block size = 128 MB`. Toàn bộ 12 tháng Taxi 2024 dạng Parquet nén gọn (47,65–61,37 MB/tháng) nằm trọn trong **12 block logic (24 block vật lý khi nhân bản 2)**. Trong khi đó, 12 tệp Raw CSV đối chứng cần **37 block logic (74 vật lý)**. Đặc biệt, nếu chia nhỏ theo từng ngày sẽ sinh tới **732 block vật lý**, gây bài toán kinh điển ***HDFS Small Files Problem*** làm tốn bộ nhớ metadata của NameNode (mỗi block/inode chiếm ~150 byte RAM). Phân vùng theo tháng đã giảm được **96,7% số block**."
 
-### 2.5. Bản đồ thực thi: Cụm phân tán và chế độ cục bộ
+### 2.4. Bản đồ thực thi: Cụm phân tán và chế độ cục bộ
 
-> *[Chỉ vào `Table 7`, trang 8]*  
-> "Để cô đối chiếu minh bạch với mã nguồn, `Table 7` đánh dấu rõ nhãn bằng chứng của từng phân hệ:
+> *[Chỉ vào `Table 6`, trang 7]*  
+> "Để cô đối chiếu minh bạch với mã nguồn, `Table 6` đánh dấu rõ nhãn bằng chứng của từng phân hệ:
 > - **Đã chạy `[Cụm thật]`:** P01 (HDFS 2 DataNode + Kafka 3 partition; riêng benchmark I/O CSV/Parquet chạy PyArrow cục bộ); P02 (Spark ETL Taxi `39.038.895` dòng / `588,46 s`, NYPD Spatial `31,15 s`, ES live `1.915.979` NYPD); P03 (Spark HDFS `IQR`, `Multidim`, `O–D` + PostgreSQL live 5 bảng); và P04 (Spark Streaming burst `6.000/s` 1 worker, `--trigger-once` khớp `99,13%`, ES live `19/19 http_200`, Kafka SSE, ES lưới tai nạn TTL 60 s).
 > - **Còn giữ cục bộ / bản lưu:** bước **Variety Join** (35.745 ô giờ đã tổng hợp sẵn, quá nhỏ nên DuckDB hợp lý hơn) và **API bản đồ vùng tĩnh** đọc `reports/` (dữ liệu biến động trực tiếp luôn đẩy qua Kafka SSE)."
 
 ### 3.1. Thu thập, phân vùng HDFS, chịu lỗi và phát luồng Kafka
 
-> *[Cuộn tới Mục 3.1 và `Table 8`, trang 9]*  
+> *[Cuộn tới Mục 3.1 và `Table 7`, trang 8]*  
 > "Ở nhánh lô, dữ liệu Taxi đặt tại `/bigdata/traffic/raw/taxi/year=2024/month=MM/` để Spark tự nhận diện phân vùng (*Partition Discovery*). Toàn hồ 28 tệp tĩnh gồm **53 block logic / 106 block vật lý** (12 block Parquet + 37 block CSV đối chứng + 4 block phụ trợ cho NYPD, GeoJSON, lookup và thời tiết).
 >
-> Về **kiểm thử chịu lỗi HDFS (`Table 8`)** bằng `cluster_health_and_fault_test.py` ở `replication = 2`:
+> Về **kiểm thử chịu lỗi HDFS (`Table 7`)** bằng `cluster_health_and_fault_test.py` ở `replication = 2`:
 > - **Trạng thái khỏe mạnh:** 2 DataNode sống, 0 block thiếu bản sao; 12 block logic Taxi phân bổ đủ 24 block vật lý trên cả `datanode1` và `datanode2`.
 > - **Khi chủ động dừng `datanode2`:** NameNode phát hiện mất tín hiệu heartbeat, đánh dấu 1 node chết và 24 block rơi vào trạng thái `under-replicated`. Tuy nhiên **việc đọc dữ liệu vẫn thành công 100%** vì NameNode tự chuyển hướng luồng đọc của client sang bản sao còn sống ở `datanode1`.
 > - **Khi bật lại `datanode2`:** node gửi lại *Block Report*, NameNode xác nhận đủ bản sao và cụm tự hồi phục về 0 block `under-replicated`.
@@ -200,11 +190,11 @@
 
 ---
 
-## LƯỢT 3 — **Nguyễn Hùng Anh** (`202416113` — Trụ cột 2) · Trang 10
+## LƯỢT 3 — **Nguyễn Hùng Anh** (`202416113` — Trụ cột 2) · Trang 8–9
 
 ### 3.2. Làm sạch ETL 5 tầng, Spatial Join `STRtree` và lưu trữ NoSQL/Elasticsearch
 
-> *[Cuộn tới `Figure 3` và `Figure 4`, trang 10]*  
+> *[Cuộn tới `Figure 3` và `Figure 4`, trang 9]*  
 > "Cảm ơn bạn Bảo. Em chào cô ạ, em là Nguyễn Hùng Anh, phụ trách **Trụ cột 2: CSDL NoSQL MongoDB, Elasticsearch mapping, ETL Taxi 5 tầng và Spatial Join NYPD**. Phần em biến dữ liệu thô đa định dạng thành kho dữ liệu sạch để bàn giao cho Trụ cột 3 phân tích lô và Trụ cột 4 dựng bản đồ thời gian thực, đi qua **3 khâu chính**:
 >
 > **Khâu 1 — Phễu làm sạch 5 tầng cho 41.169.720 chuyến Taxi (`Figure 3`):**  
@@ -238,7 +228,7 @@
 
 ### 3.3. Phân tích lô, lý do chọn IQR, Greenwald–Khanna, cache Spark và PostgreSQL
 
-> *[Cuộn tới Mục 3.3, `Table 9`, `Figure 5` và `Figure 6`, trang 10–11]*  
+> *[Cuộn tới Mục 3.3, `Table 8`, `Figure 5` và `Figure 6`, trang 10–11]*  
 > "Cảm ơn bạn Hùng Anh. Em quay lại với **Trụ cột 3: phân tích lô**. Trụ cột này đứng giữa hệ thống nên em xin nói trước em nhận gì và giao gì.
 >
 > Từ bạn Hùng Anh, em nhận hơn 39 triệu chuyến taxi sạch đã có sẵn cột vận tốc và giờ đón, bảng tên và quận của 263 vùng, dữ liệu thời tiết đã đổi sang giờ New York, và dữ liệu tai nạn đã khôi phục quận. Từ bạn Bảo, em dùng HDFS để đọc và cụm Spark để tính.
@@ -360,7 +350,7 @@
 
 ### 3.4. Xử lý luồng thời gian thực, lọc nhiễu và đẩy SSE
 
-> *[Cuộn tới `Table 10`, `Figure 7`, `Figure 8` và `Figure 9`, trang 12–13]*  
+> *[Cuộn tới `Table 9`, `Figure 7`, `Figure 8` và `Figure 9`, trang 12–13]*  
 > "Cảm ơn bạn Minh. Em chào cô ạ, em là Đặng Trung Hiếu, phụ trách **Trụ cột 4: Spark Structured Streaming, Kafka SSE, FastAPI và React Dashboard**. Đây là mắt xích hội tụ nhận dữ liệu từ cả 3 trụ cột trước để đẩy cảnh báo theo thời gian thực xuống trình duyệt. Em xin đi sâu **3 cơ chế cốt lõi**:
 >
 > **Cơ chế 1 — Cửa sổ trượt 5 phút / bước trượt 1 phút và Watermark 10 phút (`Figure 7`):**  
@@ -383,7 +373,7 @@
 
 ### 4.1. Minh họa trực tiếp (Demo) React 4 tab
 
-> *[Mở trình duyệt tại `http://localhost:8000`, đối chiếu `Table 11` trang 14. Chỉ góc phải đầu trang báo rõ `"Trực tiếp từ Kafka"` hay `"Phát lại bản lưu"`]*  
+> *[Mở trình duyệt tại `http://localhost:8000`, đối chiếu `Table 10` trang 14 và `Figure 10` trang 15. Chỉ góc phải đầu trang báo rõ `"Trực tiếp từ Kafka"` hay `"Phát lại bản lưu"`]*  
 > "Cả bản build React (`frontend/dist`) lẫn API REST/SSE đều phục vụ từ cùng một tiến trình FastAPI tại `http://localhost:8000`. Hệ thống hỗ trợ 2 chế độ demo liền mạch:
 > - **Dự phòng không cần Docker:** chỉ chạy `uvicorn backend.app.main:app --port 8000`, đèn trạng thái ghi **`"Phát lại bản lưu"`**, đủ 4 tab hoạt động.
 > - **Trực tiếp trên cụm Docker:** bật HDFS, Kafka, Spark; nộp job streaming bằng `submit_spark_batch.sh` (kèm `--mode cluster --trigger-seconds 5 --starting-offsets latest`); mở dashboard hiện **`"Trực tiếp từ Kafka"`** rồi chạy `kafka_trip_producer.py --original-time --speedup 12 --loop` (cứ 5 giây thực là 1 phút dữ liệu đêm giao thừa chảy qua Kafka → Spark → SSE).
@@ -396,27 +386,27 @@
 
 ### 4.2. Đánh giá hiệu năng thực nghiệm theo 3 câu hỏi kỹ thuật
 
-> *[Quay lại PDF trang 14–17, đối chiếu `Figure 11` và `Table 12–14`]*  
+> *[Quay lại PDF trang 16–17, đối chiếu `Figure 11` và `Table 11–13`]*  
 > "Cuối cùng, nhóm tổng hợp toàn bộ kết quả đo thực nghiệm theo đúng **3 câu hỏi kỹ thuật cốt lõi** thay vì liệt kê nhật ký máy:
 >
-> **Câu hỏi 1 — Tầng lưu trữ và xử lý lô chịu tải ra sao (`Figure 11` & `Table 12`)?**  
+> **Câu hỏi 1 — Tầng lưu trữ và xử lý lô chịu tải ra sao (`Figure 11` & `Table 11`)?**  
 > - Ở bài đo I/O cục bộ (tháng 01, 2,96 triệu dòng), **Parquet Snappy** tiết kiệm **84,4%** dung lượng so với CSV (hệ số 6,41×), quét toàn bảng nhanh **15,97×** (`0,0181 s` vs `0,2885 s`), lọc kèm cắt cột nhanh **18,49×** (`0,0216 s` vs `0,3997 s`) và ghi 1,05 triệu dòng nhanh **2,13×**.
 > - Trên cụm HDFS + Spark 3.5 (1 worker, 1 core / 1 GB JVM): **P02 Taxi ETL** xong trong **588,46 s** (`39.038.895` sạch, khớp **99,9999%** DuckDB); **P02 NYPD Spatial** (`@pandas_udf`, `shapely==2.1.2`) xong trong **31,15 s (69.374 vụ/s, nhanh gấp 2× host)**; ba job **P03** (`IQR`, `Multidim`, `O–D`) xong trong **9 phút 59 s** (6.312 ô IQR lệch TB `0,0558 km/h` trung vị / `0,1450 km/h` ngưỡng). Và phép đo **`MEMORY_AND_DISK`** xác nhận: trên heap hẹp 1 GB, không cache đọc thẳng Parquet cột nhờ Catalyst pruning (**11,56 s**) nhanh hơn **7,5×** so với ép cache tràn đĩa (**87,04 s**, `0,13×`).
 >
-> **Câu hỏi 2 — Xử lý luồng đạt thông lượng, độ khớp và chịu lỗi nào (`Table 13`)?**  
+> **Câu hỏi 2 — Xử lý luồng đạt thông lượng, độ khớp và chịu lỗi nào (`Table 12`)?**  
 > - Ở bài đo tải ổn định **2 worker** (tắt ES giữ an toàn RAM 7,4 GB), tăng tải gấp 20× từ **100 lên 2.000 sự kiện/s**, mỗi micro-batch vẫn xong trong **dưới 1/3 chu kỳ 10 s** (`trigger p50` từ `2,01 s` đến `2,67 s`) và State Store giữ ổn định **2.077–3.150 dòng** — chứng minh Watermark 10 phút kiểm soát bộ nhớ tốt *(ở bậc 2.000/s, lag p50 cả bậc là `44,3 s` do dồn tải ngay lúc vừa tăng bậc, cuối bậc ổn định về `16,6 s`)*.
 > - **Dư địa vượt 2.000/s:** khi bơm burst 150.000 sự kiện vào Kafka (trong `2,95 s`) với trần `maxOffsetsPerTrigger = 60.000/10 s` (1 worker, tắt ES), batch ấm xử lý 60.000 dòng trong **3,635 s (16.506 dòng/s)**. *(Nhóm ghi rõ đây là dạng pre-buffer 1 worker, không so trực tiếp với bảng 2 worker.)*
 > - **Khôi phục Checkpoint HDFS:** dừng driver sau **batch 71** ở tải 100/s, bật lại sau 60 s thì job nối tiếp từ **batch 73**, chỉ tiêu thụ đúng **9.463** tin tồn đọng, khôi phục **3.219** dòng state và kéo lag p50 về **3,6 s** ở batch 75.
 > - **Nhất quán cụm vs replay:** khi bật ES sink thật, **19/19 batch** có dữ liệu đều bulk index **`http_200`** (`lag p50 = 5,3 s`, 21 vùng kẹt / 15 `CRITICAL` khớp replay). Đối chiếu từng cửa sổ (`--trigger-once`, mẫu 10k đồng bộ) phủ kín **4.569/4.569 khóa**, khớp **99,30%** `is_evaluated`, **99,13%** `is_congested` và **98,23%** `severity` *(chênh +254 dòng ở Spark vì 1 micro-batch `availableNow` chưa loại 163 gói quá hạn giữa chừng)*.
 >
-> **Câu hỏi 3 — Tầng phục vụ có đáp ứng SLA dưới 100 ms không (`Table 14`)?**  
+> **Câu hỏi 3 — Tầng phục vụ có đáp ứng SLA dưới 100 ms không (`Table 13`)?**  
 > - **PostgreSQL 15** chỉ dùng **42,62 / 512 MiB** RAM, cấp 5 bảng lô qua circuit breaker 30 s.
 > - **Elasticsearch 8.12** lưu 263 vùng + 1.915.979 vụ NYPD; nhờ lớp **Serving cache**, độ trễ gom lưới giảm từ **160,62 ms xuống 12,06 ms (nhanh 13,3×, đạt `< 100 ms`)**, và REST **`crash_grid()`** có **TTL cache 60 s** (kiểm chứng live 200k vụ / 1.282 ô: lần đầu `240 ms`, cache hit **`0,0 ms`**). *(Lưu ý kỹ thuật: client Python `elasticsearch 9.5.1` trên máy host lệch header tương thích với server `8.12.0` nên backend gọi thẳng REST API bằng `requests`.)*
-> - **Frontend & Kiểm thử:** giản lược GeoJSON giảm **14,2 MB → 60 KB / 3,7 ms**; lazy-load `MapTab` giảm bundle JS chính từ **2,7 MB xuống 714 KB (207 KB nén)**. Toàn bộ hệ thống vượt qua **24/24 bài test 4 trụ cột** và **19/19 bài test backend FastAPI + SSE + PG + ES**."
+> - **Frontend & Kiểm thử:** giản lược GeoJSON giảm **14,2 MB → 60 KB / 3,7 ms**; lazy-load `MapTab` giảm bundle JS chính từ **2,7 MB xuống 714 KB (207 KB nén)**. Toàn bộ hệ thống vượt qua **24/24 bài test 4 trụ cột** và **20/20 bài test backend FastAPI + SSE + PG + ES**."
 
 ### 4.3. Kết lời & phân công trả lời Q&A
 
-> "Phần trình bày chi tiết của Nhóm 5 đến đây là hết ạ. Toàn bộ 7 câu hỏi trọng tâm cô từng trao đổi đã được nhóm tổng hợp chi tiết kèm số liệu và ví dụ thực tế ở **Mục 4.3** (trang 16–18). Chúng em rất mong nhận được nhận xét và câu hỏi từ cô ạ!"
+> "Phần trình bày chi tiết của Nhóm 5 đến đây là hết ạ. Toàn bộ 7 câu hỏi trọng tâm cô từng trao đổi đã được nhóm tổng hợp chi tiết kèm số liệu và ví dụ thực tế ở **Mục 4.3** (trang 17–19). Chúng em rất mong nhận được nhận xét và câu hỏi từ cô ạ!"
 
 | Câu hỏi (Mục 4.3) | Nội dung ngắn | Người phụ trách trả lời |
 | :--- | :--- | :--- |

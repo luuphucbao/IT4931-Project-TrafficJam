@@ -86,7 +86,7 @@ def print_health_dashboard(metrics: Dict[str, Any]):
     print(f"  Tổng số Blocks trên HDFS       : {metrics['total_blocks']} khối")
     print(f"  Khối chưa đủ bản sao (UnderRep): {under_rep} khối")
     print(f"  Khối hỏng / thất lạc           : {metrics['corrupt_blocks']} Corrupt / {metrics['missing_blocks']} Missing")
-    print(f"  Dung lượng lưu trữ (Total/Used): {metrics['capacity_used_gb']} GB / {metrics['capacity_total_gb']} GB ({metrics['percent_used']}% sử dụng)")
+    print(f"  Dung lượng lưu trữ (Used/Total): {metrics['capacity_used_gb']} GB / {metrics['capacity_total_gb']} GB ({metrics['percent_used']}% sử dụng)")
     print("=" * 100)
 
 
@@ -156,7 +156,7 @@ def execute_live_fault_test(datanode_to_kill: str = "datanode2"):
     metrics_fault = get_cluster_health_metrics()
     if metrics_fault:
         print(f"  -> Trạng thái sau khi tắt {datanode_to_kill}:")
-        print(f"     * NumLiveDataNodes: {metrics_fault['num_live_datanodes']}")
+        print(f"     * NumLiveDataNodes: {metrics_fault['num_live_datanodes']} (Lưu ý: NameNode mặc định chờ heartbeat timeout ~10 phút mới đổi sang Dead)")
         print(f"     * UnderReplicatedBlocks: {metrics_fault['under_replicated_blocks']}")
 
     # 3. Đọc thử dữ liệu qua datanode1 để chứng minh failover đọc không gián đoạn ở R=2
@@ -165,7 +165,9 @@ def execute_live_fault_test(datanode_to_kill: str = "datanode2"):
         ["docker", "exec", "namenode", "hdfs", "dfs", "-cat", "/bigdata/traffic/raw/dimensions/taxi_zone_lookup.csv"],
         capture_output=True, text=True, check=False
     )
+    read_ok = False
     if res.returncode == 0 and res.stdout.strip():
+        read_ok = True
         sample_lines = res.stdout.strip().splitlines()[:3]
         print(f"  ==> [THÀNH CÔNG] Dữ liệu đọc liên tục không gián đoạn! Mẫu 3 dòng đọc được:")
         for sl in sample_lines:
@@ -182,7 +184,10 @@ def execute_live_fault_test(datanode_to_kill: str = "datanode2"):
     metrics_recovered = get_cluster_health_metrics()
     if metrics_recovered:
         print_health_dashboard(metrics_recovered)
-        print("==> [KẾT LUẬN] Cơ chế Replication=2 bảo vệ dữ liệu 100% trước sự cố sập nút mạng!")
+        if read_ok:
+            print("==> [KẾT LUẬN] Cơ chế Replication=2 bảo vệ dữ liệu 100% trước sự cố sập nút mạng!")
+        else:
+            print("==> [CẢNH BÁO] Bước đọc kiểm chứng [3/4] chưa thành công — hãy kiểm tra dữ liệu trên HDFS!")
 
 
 def main():

@@ -128,6 +128,13 @@ function Row({ b, at, color }: { b: string; at: Map<string, Sri>; color: (v: num
   )
 }
 
+// "2024-02-13" -> "13/02/2024 (Thứ ba), nhanh bất thường"
+function dayLabel(date: string, day?: Daily['days'][number]) {
+  const dmy = date.split('-').reverse().join('/')
+  if (!day) return dmy
+  return `${dmy} (${day.weekday})${day.anomaly ? (day.z < 0 ? ', chậm bất thường' : ', nhanh bất thường') : ''}`
+}
+
 // Chuỗi 366 ngày kèm MA_28 và điểm bất thường |z| > 3 tính bền bằng MAD ở backend
 function DailyTrend() {
   const d = useApi<Daily>('/history/daily')
@@ -149,11 +156,12 @@ function DailyTrend() {
         <ComposedChart data={data} margin={{ left: 0, right: 12 }}>
           <XAxis dataKey="date_str" ticks={monthTicks} interval={0} tickFormatter={(s: string) => `T${Number(s.slice(5, 7))}`} {...AXIS} />
           <YAxis domain={['auto', 'auto']} {...AXIS} width={40} />
-          <Tooltip formatter={(v) => fmtDec(v, 2)} labelFormatter={(s) => String(s).split('-').reverse().join('/')} />
+          <Tooltip formatter={(v) => fmtDec(v, 2)} labelFormatter={(s, items) => dayLabel(String(s), items?.[0]?.payload)} />
           <Line dataKey="daily_speed_kmh" name="Vận tốc ngày (km/h)" stroke={COLORS.flow} strokeWidth={1} dot={false} isAnimationActive={false} />
           <Line dataKey="ma_28_speed_kmh" name="Trung bình 28 ngày" stroke={COLORS.asphalt} strokeWidth={2.4} dot={false} isAnimationActive={false} />
-          <Scatter dataKey="slow" name="Chậm bất thường" fill={COLORS.crimson} isAnimationActive={false} />
-          <Scatter dataKey="fast" name="Nhanh bất thường" fill={COLORS.sign} isAnimationActive={false} />
+          {/* tooltipType none: Scatter tự thêm dòng "date_str" vào khung chú thích; loại bất thường đã ghi ở dòng ngày */}
+          <Scatter dataKey="slow" name="Chậm bất thường" tooltipType="none" fill={COLORS.crimson} isAnimationActive={false} />
+          <Scatter dataKey="fast" name="Nhanh bất thường" tooltipType="none" fill={COLORS.sign} isAnimationActive={false} />
         </ComposedChart>
       </ResponsiveContainer>
       <div className="cols cols-wide" style={{ marginTop: '1rem' }}>

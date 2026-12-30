@@ -40,11 +40,17 @@ export default function LiveTab({ meta, stream }: { meta: Meta; stream: ReturnTy
 type EsSearchResult = {
   total: number
   took_ms?: number | null
+  window_start?: string | null // chỉ có khi tìm theo cửa sổ mới nhất
+  window_end?: string | null
   alerts: AlertRow[]
 }
 
+// "2024-01-04 00:12:00" -> "4/1/2024"
+const dmy = (ws: string) => ws.slice(0, 10).split('-').reverse().map(Number).join('/')
+
 // Tra cứu trực tiếp index traffic_realtime_alerts trên Elasticsearch (không fallback)
 function EsAlertSearch({ meta }: { meta: Meta }) {
+  const [latestOnly, setLatestOnly] = useState(true)
   const [severity, setSeverity] = useState<'ALL' | 'WARNING' | 'CRITICAL'>('ALL')
   const [nearTimesSq, setNearTimesSq] = useState(false)
   const [radiusKm, setRadiusKm] = useState('2')
@@ -55,7 +61,8 @@ function EsAlertSearch({ meta }: { meta: Meta }) {
   async function runSearch() {
     setLoading(true)
     setError(null)
-    const params = new URLSearchParams()
+    const params = new URLSearchParams({ limit: '100' })
+    if (latestOnly) params.set('latest_only', 'true')
     if (severity !== 'ALL') params.set('severity', severity)
     if (nearTimesSq) {
       params.set('lat', '40.758')
@@ -78,8 +85,16 @@ function EsAlertSearch({ meta }: { meta: Meta }) {
       <h3>Tra cứu cảnh báo nóng trực tiếp trên Elasticsearch</h3>
       <p className="caption">
         Gọi trực tiếp API <code>GET /api/alerts/search</code> vào index <code>traffic_realtime_alerts</code> (không dùng fallback khi ES tắt).
+        "Đang kẹt" là các khu vực kẹt trong cửa sổ 5 phút trọn vẹn mới nhất mà Elasticsearch đã nhận từ Spark, mỗi khu vực một dòng.
       </p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginBottom: 12 }}>
+        <label>
+          Phạm vi:{' '}
+          <select value={latestOnly ? 'latest' : 'all'} onChange={(e) => setLatestOnly(e.target.value === 'latest')}>
+            <option value="latest">Đang kẹt (cửa sổ mới nhất)</option>
+            <option value="all">Tất cả cảnh báo đã lưu</option>
+          </select>
+        </label>
         <label>
           Mức cảnh báo:{' '}
           <select value={severity} onChange={(e) => setSeverity(e.target.value as 'ALL' | 'WARNING' | 'CRITICAL')}>
@@ -114,7 +129,14 @@ function EsAlertSearch({ meta }: { meta: Meta }) {
       {result && (
         <>
           <p className="note">
-            Tìm thấy <strong>{fmtInt(result.total)}</strong> cảnh báo đang kích hoạt
+            {result.window_start && result.window_end ? (
+              <>Cửa sổ {hhmm(result.window_start)}–{hhmm(result.window_end)} ngày {dmy(result.window_start)}: <strong>{fmtInt(result.total)}</strong> khu vực kẹt khớp bộ lọc</>
+            ) : (
+              <>
+                Tìm thấy <strong>{fmtInt(result.total)}</strong> cảnh báo đã lưu
+                {result.total > result.alerts.length ? `, hiện ${fmtInt(result.alerts.length)} cảnh báo chậm nhất` : ''}
+              </>
+            )}
             {result.took_ms != null ? ` (ES xử lý ${fmtInt(result.took_ms)} ms)` : ''}.
           </p>
           {result.alerts.length > 0 && (
@@ -122,6 +144,7 @@ function EsAlertSearch({ meta }: { meta: Meta }) {
               <table>
                 <thead>
                   <tr>
+                    <th>Cửa sổ</th>
                     <th>Khu vực</th>
                     <th>Quận</th>
                     <th className="num">Vận tốc</th>
@@ -133,6 +156,7 @@ function EsAlertSearch({ meta }: { meta: Meta }) {
                 <tbody>
                   {result.alerts.map((a, i) => (
                     <tr key={`${a.location_id}-${a.window_start ?? i}`}>
+                      <td>{hhmm(a.window_start)} ngày {dmy(a.window_start)}</td>
                       <td>{a.zone_name}</td>
                       <td>{a.borough}</td>
                       <td className="num">{fmtDec(a.current_speed_kmh)} km/h</td>

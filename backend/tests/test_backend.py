@@ -260,6 +260,34 @@ class ElasticsearchServingTest(unittest.TestCase):
             self.assertEqual(out["total"], 1)
             self.assertEqual(out["alerts"][0]["location_id"], 161)
 
+    def test_search_latest_only_uses_last_written_complete_window(self):
+        from unittest import mock
+
+        def fake(hits):
+            res = mock.MagicMock(status_code=200)
+            res.json.return_value = {"took": 3, "hits": {"total": {"value": len(hits)},
+                                                         "hits": [{"_source": h} for h in hits]}}
+            return res
+
+        recent = fake([
+            {"window_start": "2024-01-04 00:14:00", "timestamp": "2026-12-29T12:06:05.790365"},
+            {"window_start": "2024-01-04 00:17:00", "timestamp": "2026-12-29T12:06:03.372163"},
+            # Lần chạy cũ gắn giờ hiện tại: window_start lớn hơn nhưng ghi từ trước, không được chọn
+            {"window_start": "2026-12-23 00:15:00", "timestamp": "2026-12-23T05:15:30"},
+        ])
+        found = fake([{"location_id": 90, "window_start": "2024-01-04 00:12:00", "severity": "WARNING"}])
+        with mock.patch.object(data.requests, "post", side_effect=[recent, found]) as m_post:
+            out = data.search_realtime_alerts(latest_only=True)
+        sent = m_post.call_args_list[1][1]["json"]
+        self.assertIn({"term": {"window_start": "2024-01-04 00:12:00"}}, sent["query"]["bool"]["filter"])
+        self.assertEqual((out["window_start"], out["window_end"]), ("2024-01-04 00:12:00", "2024-01-04 00:17:00"))
+        self.assertEqual(out["total"], 1)
+
+        with mock.patch.object(data.requests, "post", return_value=fake([])) as m_post:
+            out = data.search_realtime_alerts(latest_only=True)
+        m_post.assert_called_once()
+        self.assertEqual((out["total"], out["window_start"], out["alerts"]), (0, None, []))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -402,7 +402,7 @@
 > **Câu hỏi 3 — Tầng phục vụ có đáp ứng SLA dưới 100 ms không (`Table 13`)?**  
 > - **PostgreSQL 15** chỉ dùng **42,62 / 512 MiB** RAM, cấp 5 bảng lô qua circuit breaker 30 s.
 > - **Elasticsearch 8.12** lưu 263 vùng + 1.915.979 vụ NYPD; nhờ lớp **Serving cache**, độ trễ gom lưới giảm từ **160,62 ms xuống 12,06 ms (nhanh 13,3×, đạt `< 100 ms`)**, và REST **`crash_grid()`** có **TTL cache 60 s** (kiểm chứng live 200k vụ / 1.282 ô: lần đầu `240 ms`, cache hit **`0,0 ms`**). *(Lưu ý kỹ thuật: client Python `elasticsearch 9.5.1` trên máy host lệch header tương thích với server `8.12.0` nên backend gọi thẳng REST API bằng `requests`.)*
-> - **Frontend & Kiểm thử:** giản lược GeoJSON giảm **14,2 MB → 60 KB / 3,7 ms**; lazy-load `MapTab` giảm bundle JS chính từ **2,7 MB xuống 714 KB (207 KB nén)**. Toàn bộ hệ thống vượt qua **24/24 bài test 4 trụ cột** và **20/20 bài test backend FastAPI + SSE + PG + ES**."
+> - **Frontend & Kiểm thử:** giản lược GeoJSON giảm **14,2 MB → 60 KB / 3,7 ms**; lazy-load `MapTab` giảm bundle JS chính từ **2,7 MB xuống 714 KB (207 KB nén)**. Toàn bộ hệ thống vượt qua **24/24 bài test 4 trụ cột** và **21/21 bài test backend FastAPI + SSE + PG + ES**."
 
 ### 4.3. Kết lời & phân công trả lời Q&A
 

@@ -174,7 +174,7 @@
 \vspace{2pt}
 {\footnotesize\color{muted}\textbf{Quy ước nhãn bằng chứng trong toàn báo cáo:}
 \statusCluster{} = chạy và đo trực tiếp trên cụm Docker;
-\statusLocal{} = chạy trên động cơ cục bộ DuckDB/PyArrow;
+\statusLocal{} = chạy trên động cơ cục bộ DuckDB/PyArrow (dùng để đối chứng và vẽ biểu đồ nhanh, không phải thành phần cụm phân tán chính);
 \statusOffline{} = chưa bật dịch vụ hoặc dùng bản lưu \texttt{reports/}.}
 
 % ==============================================================================
@@ -202,7 +202,7 @@ Dữ liệu di chuyển từ taxi và xe công nghệ phát sinh liên tục v�
 \label{subsec:problem_3v}
 
 Nhóm thu thập trọn bộ năm 2024 từ các nguồn dữ liệu mở (\href{https://catalog.data.gov/dataset/2024-yellow-taxi-trip-data}{NYC TLC / Data.gov}, \href{https://catalog.data.gov/dataset/motor-vehicle-collisions-crashes}{NYPD Collisions}, \href{https://open-meteo.com/en/docs/historical-weather-api}{Open-Meteo}).
-Kết quả kiểm định tự động (\texttt{verify\_local\_dataset.py}) xác nhận đủ 29/29 tệp hợp lệ, tổng hợp tại \Cref{tab:dataset_3v}.
+Kết quả kiểm định tự động xác nhận đủ 29/29 tệp hợp lệ, tổng hợp tại \Cref{tab:dataset_3v}.
 
 \begin{table}[htbp]
   \centering
@@ -213,13 +213,13 @@ Kết quả kiểm định tự động (\texttt{verify\_local\_dataset.py}) xá
     \toprule
     \textbf{Tệp dữ liệu} & \textbf{Định dạng} & \textbf{Dung lượng} & \textbf{Số bản ghi} & \textbf{Đặc trưng 3V \& vai trò} \\
     \midrule
-    \texttt{yellow\_tripdata\_2024-}\newline\texttt{[01..12].parquet} & Parquet (ZSTD) & 660,90~MB & 41.169.720 & \textbf{Volume:} Fact chính nạp HDFS (19 cột chuẩn) \\
+    \texttt{yellow\_tripdata\_2024-}\newline\texttt{[01..12].parquet} & Parquet (ZSTD) & 660,90~MB & 41.169.720 & \textbf{Volume:} Fact chính nạp HDFS \\
     \texttt{yellow\_tripdata\_2024-}\newline\texttt{[01..12].csv} & Raw CSV & 4.237,11~MB & 41.169.720 & \textbf{Volume:} Bản thô 4,14~GiB đối chứng benchmark I/O \\
-    \texttt{stream\_sample\_10k.json} & NDJSON & 3,97~MB & 10.000 & \textbf{Velocity:} Luồng đêm giao thừa (23h39--02h03), phát lại qua Kafka \\
-    \texttt{taxi\_zones.geojson} & GeoJSON & 3,71~MB & 263 vùng & \textbf{Variety:} Đa giác ranh giới WGS84 (RFC~7946) \\
-    \texttt{taxi\_zone\_lookup.csv} & CSV & 0,01~MB & 265 dòng & \textbf{Variety:} Bảng chiều tra cứu (thêm mã 264/265) \\
-    \texttt{nyc\_weather\_2024\_full.json} & JSON & 0,73~MB & 8.784 giờ & \textbf{Variety:} 6 chuỗi khí tượng năm nhuận (GMT) \\
-    \texttt{NYPD\_Crash\_Data.parquet} & Parquet & 74,84~MB & 2.161.034 & \textbf{Variety:} Sự cố tai nạn 2012--2025 (29 cột chuỗi) \\
+    \texttt{stream\_sample\_10k.json} & NDJSON & 3,97~MB & 10.000 & \textbf{Velocity:} Luồng đêm giao thừa phát lại qua Kafka \\
+    \texttt{taxi\_zones.geojson} & GeoJSON & 3,71~MB & 263 vùng & \textbf{Variety:} Đa giác ranh giới WGS84\\
+    \texttt{taxi\_zone\_lookup.csv} & CSV & 0,01~MB & 265 dòng & \textbf{Variety:} Bảng chiều tra cứu\\
+    \texttt{nyc\_weather\_2024\_full.json} & JSON & 0,73~MB & 8.784 giờ & \textbf{Variety:} 6 chuỗi khí tượng năm nhuận\\
+    \texttt{NYPD\_Crash\_Data.parquet} & Parquet & 74,84~MB & 2.161.034 & \textbf{Variety:} Sự cố tai nạn 2012--2025\\
     \midrule
     \textbf{Dữ liệu nguồn không trùng (17 tệp)} & \textbf{Đa định dạng} & \textbf{744,16~MB} & \textbf{43.350.066} & \textbf{Tương đương $\approx$4.320\,MB nếu Taxi ở CSV thô} \\
     \emph{Đối chứng benchmark (12 tệp CSV)} & \emph{Raw CSV} & \emph{4.237,11~MB} & \emph{41.169.720} & \emph{Trùng nội dung với Taxi Parquet; chỉ dùng đo I/O} \\
@@ -246,7 +246,7 @@ Mọi lựa chọn kiến trúc và công nghệ ở Phần~2 xuất phát từ 
     Vừa phân tích lịch sử 41,17 triệu chuyến, vừa cảnh báo cửa sổ 5 phút & Không thể dùng riêng Batch (quá chậm) hay chỉ Stream (không đủ lịch sử) & Chọn \textbf{Kiến trúc Lambda}: tách Batch Layer, Speed Layer, gộp ở Serving Layer \\
     Ngưỡng kẹt xe phụ thuộc \emph{từng khu vực và từng giờ} ($263 \times 24 = 6.312$ ô) & Tính phân vị lịch sử ngay trong luồng quá tốn RAM và thiếu dữ liệu & Batch tính sẵn bảng ngưỡng 6.312 dòng; Streaming chỉ \textbf{Broadcast Join} tra bảng \\
     Chỉ đạo học phần: xử lý đơn giản, minh bạch, không lạm dụng ML/DL & Các mô hình hộp đen (GBT, Deep Learning) khó giải thích khi bảo vệ & Dùng \textbf{thống kê IQR + trung vị} \\
-    Máy cá nhân $\approx$ 16~GB RAM (WSL2 mặc định $\approx$ 7,4--7,9~GB cho Docker) & Không thể lúc nào cũng bật đủ 14 container và nạp 41,17M dòng vào ES & Phân tầng \texttt{profile} Docker; Spark cụm + DuckDB cục bộ \\
+    Máy cá nhân $\approx$ 16~GB RAM & Không thể lúc nào cũng bật đủ 14 container và nạp 41,17M dòng vào ES & Phân tầng \texttt{profile} Docker; Spark cụm + DuckDB cục bộ \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -484,21 +484,21 @@ Dữ liệu lô được phân vùng theo tháng tại \texttt{/bigdata/traffic/
 \subsection{Làm sạch ETL 5 tầng và Spatial Join đa nguồn (Trụ cột 2)}
 \label{subsec:proc_p2}
 
-Phễu làm sạch 5 tầng áp dụng cho 41.169.720 chuyến Taxi (\statusLocal{} DuckDB/PyArrow): (1) lọc mã vùng đón/trả $\in [1, 263]$; (2) quãng đường $[0{,}1;\, 100]$ dặm, cước $[\$2{,}50;\, \$500]$, tổng trả $> 0$; (3) điền khuyết \texttt{passenger\_count=1}, \texttt{RatecodeID=1}, phụ phí \texttt{=0}; (4) thời lượng $[60;\, 18.000]$\,s, vận tốc $[0{,}5;\, 150]$\,km/h, năm 2024; (5) khử trùng lặp (loại 5 dòng). Bản DuckDB giữ lại \textbf{39.038.857 chuyến sạch (94,82\%)} sau 22,23\,s (\Cref{fig:p02_funnel}); bản chạy trên cụm HDFS + Spark 3.5 (\statusCluster{}, 1 executor $\times$ 1 core / 1\,GB) giữ \textbf{39.038.895 chuyến sạch} (chênh +38 dòng $\approx$ 0,0001\% do làm tròn số thực ở biên vận tốc, cùng khử 5 dòng trùng) sau 588,46\,s (69.962 dòng/s), ghi 737,9\,MB codec \texttt{zstd} xuống \texttt{hdfs://.../cleaned/taxi}.
+Phễu làm sạch 5 tầng áp dụng cho 41.169.720 chuyến Taxi trên cụm HDFS + Spark 3.5 (\statusCluster{}, 1 executor $\times$ 1 core / 1\,GB): (1) lọc mã vùng đón/trả $\in [1, 263]$; (2) quãng đường $[0{,}1;\, 100]$ dặm, cước $[\$2{,}50;\, \$500]$, tổng trả $> 0$; (3) điền khuyết \texttt{passenger\_count=1}, \texttt{RatecodeID=1}, phụ phí \texttt{=0}; (4) thời lượng $[60;\, 18.000]$\,s, vận tốc $[0{,}5;\, 150]$\,km/h, năm 2024; (5) khử trùng lặp (loại 5 dòng). Kết quả giữ lại \textbf{39.038.895 chuyến sạch (94,82\%)} sau 588,46\,s (69.962 dòng/s), ghi 737,9\,MB codec \texttt{zstd} xuống \texttt{hdfs://.../cleaned/taxi} (\Cref{fig:p02_funnel}; đối chiếu độ khớp 99,9999\% tại \Cref{tab:batch_vs_cluster}).
 
-Với dữ liệu tai nạn NYPD, quy trình ép kiểu 29 cột chuỗi, lọc tọa độ trong khung bao NYC (\texttt{1.915.979} điểm hợp lệ) rồi đối chiếu cây \texttt{Shapely STRtree} dựng từ 263 đa giác TLC. Kết quả khớp vùng cho 1.907.362 vụ và khôi phục \textbf{456.990 / 668.540} ca thiếu \texttt{BOROUGH} (68,36\%), hạ tỷ lệ thiếu từ 30,94\% xuống 9,79\% trong 67,48\,s trên host và \textbf{31,15\,s (69.373,6 vụ/s)} trên cụm HDFS + Spark (\statusCluster{}, \Cref{fig:p02_nypd}). Song song đó, tâm hình học của 263 vùng được tính bằng công thức diện tích có dấu \emph{Shoelace} để xuất \texttt{p02\_taxi\_zone\_centroids.json} (khớp \texttt{objectid} 1..263), và dữ liệu thời tiết 8.784 giờ được đổi từ \texttt{GMT} sang \texttt{America/New\_York} trước khi join theo giờ.
+Với dữ liệu tai nạn NYPD, quy trình ép kiểu 29 cột chuỗi, lọc tọa độ trong khung bao NYC (\texttt{1.915.979} điểm hợp lệ) rồi đối chiếu cây \texttt{Shapely STRtree} dựng từ 263 đa giác TLC. Kết quả khớp vùng cho 1.907.362 vụ và khôi phục \textbf{456.990 / 668.540} ca thiếu \texttt{BOROUGH} (68,36\%), hạ tỷ lệ thiếu từ 30,94\% xuống 9,79\% trong \textbf{31,15\,s (69.373,6 vụ/s)} trên cụm HDFS + Spark (\statusCluster{}, \Cref{fig:p02_nypd}; đối chiếu bản host tại \Cref{tab:batch_vs_cluster}). Song song đó, tâm hình học của 263 vùng được tính bằng công thức diện tích có dấu \emph{Shoelace} để xuất \texttt{p02\_taxi\_zone\_centroids.json} (khớp \texttt{objectid} 1..263), và dữ liệu thời tiết 8.784 giờ được đổi từ \texttt{GMT} sang \texttt{America/New\_York} trước khi join theo giờ.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.84\textwidth]{p02_etl_cleaning_funnel.pdf}
-  \caption{Phễu làm sạch 5 tầng cho 41,17 triệu chuyến Taxi năm 2024 (\statusLocal{}).}
+  \caption{Phễu làm sạch 5 tầng cho 41,17 triệu chuyến Taxi năm 2024 (\statusLocal{} -- khớp 99,9999\% với \statusCluster{}).}
   \label{fig:p02_funnel}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.84\textwidth]{p02_nypd_spatial_join_recovery.pdf}
-  \caption{Khôi phục \texttt{BOROUGH} bị khuyết cho dữ liệu tai nạn NYPD bằng Broadcast \texttt{STRtree} (\statusLocal{}).}
+  \caption{Khôi phục \texttt{BOROUGH} bị khuyết cho dữ liệu tai nạn NYPD bằng Broadcast \texttt{STRtree} (\statusLocal{} -- khớp 456.990 vụ với \statusCluster{}).}
   \label{fig:p02_nypd}
 \end{figure}
 
@@ -516,7 +516,7 @@ Trên Spark, phân vị được tính bằng \texttt{percentile\_approx(v, [0.1
 
 \begin{table}[htbp]
   \centering
-  \caption{Kết quả phân tích lô chính năm 2024 (3 mục đầu khớp giữa \statusLocal{} và \statusCluster{}; Variety Join là \statusLocal{}).}
+  \caption{Kết quả phân tích lô chính năm 2024}
   \label{tab:p03_results}
   \footnotesize
   \begin{tabularx}{\textwidth}{@{}L{3.5cm}Y@{}}
@@ -534,14 +534,14 @@ Trên Spark, phân vị được tính bằng \texttt{percentile\_approx(v, [0.1
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.84\textwidth]{p03_iqr_speed_boxplot_24h.pdf}
-  \caption{Dải phân vị 24 giờ và ngưỡng động IQR tại Manhattan minh họa lý do không dùng ngưỡng tốc độ cứng (\statusLocal{}).}
+  \caption{Dải phân vị 24 giờ và ngưỡng động IQR tại Manhattan minh họa lý do không dùng ngưỡng tốc độ cứng (\statusLocal{} -- lệch TB 0,15\,km/h so với \statusCluster{}).}
   \label{fig:p03_iqr}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.84\textwidth]{p03_moving_average_and_peak_trend.pdf}
-  \caption{Xu hướng vận tốc 366 ngày (\texttt{MA\_7}, \texttt{MA\_28}) và phân hóa giờ cao điểm (\statusLocal{}).}
+  \caption{Xu hướng vận tốc 366 ngày (\texttt{MA\_7}, \texttt{MA\_28}) và phân hóa giờ cao điểm (\statusLocal{} -- đối chứng với \statusCluster{}, \Cref{tab:batch_vs_cluster}).}
   \label{fig:p03_ma}
 \end{figure}
 
@@ -585,7 +585,7 @@ Elasticsearch sink ghi lũy đẳng theo khóa \texttt{alert\_\{location\_id\}\_
     \draw[arr] (ok.east) -- (sw.west);
     \draw[arr] (rst.east) -| (sw.south);
   \end{tikzpicture}
-  \caption{Sơ đồ xử lý nối lại SSE và chuyển nguồn an toàn trong \texttt{backend/app/alert\_stream.py} (đã kiểm chứng bằng 6 unit test).}
+  \caption{Sơ đồ xử lý nối lại SSE và chuyển nguồn an toàn trong \texttt{backend/app/alert\_stream.py}}
   \label{fig:sse_flow}
 \end{figure}
 
